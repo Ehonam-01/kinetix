@@ -4,7 +4,6 @@ import {
   BookOpen,
   Clock,
   Coins,
-  Gift,
   TriangleAlert,
   TrendingUp,
   UserCheck,
@@ -15,7 +14,6 @@ import { listMembers } from "@/repositories/admin-members";
 import { listAllCoursesForAdmin } from "@/repositories/courses";
 import { listAuditLogs } from "@/repositories/audit-logs";
 import { listMembersInGracePeriod } from "@/repositories/subscriptions";
-import { listAllMemberRewards } from "@/repositories/member-rewards";
 import {
   getAdminOverviewStats,
   getRevenueHistory,
@@ -38,30 +36,19 @@ export default async function AdminOverviewPage() {
   // re-run on every navigation, so it can't be the only gate (Next.js
   // authentication guide, "Layouts and auth checks").
   await requireAdmin();
-  const [
-    members,
-    courses,
-    rewards,
-    recentActivity,
-    stats,
-    revenueHistory,
-    inGrace,
-  ] = await Promise.all([
-    listMembers(db),
-    listAllCoursesForAdmin(db),
-    listAllMemberRewards(db),
-    listAuditLogs(db, 8),
-    getAdminOverviewStats(db),
-    getRevenueHistory(db, 30),
-    listMembersInGracePeriod(db),
-  ]);
+  const [members, courses, recentActivity, stats, revenueHistory, inGrace] =
+    await Promise.all([
+      listMembers(db),
+      listAllCoursesForAdmin(db),
+      listAuditLogs(db, 8),
+      getAdminOverviewStats(db),
+      getRevenueHistory(db, 30),
+      listMembersInGracePeriod(db),
+    ]);
 
   const activeMembers = members.filter((m) => m.status === "ACTIVE").length;
   const pendingMembers = members.filter(
     (m) => m.status === "PENDING_PAYMENT",
-  ).length;
-  const rewardsToProcess = rewards.filter(
-    (r) => r.status === "CLAIMED" || r.status === "PROCESSING",
   ).length;
 
   return (
@@ -136,13 +123,6 @@ export default async function AdminOverviewPage() {
           value={courses.length}
           href="/admin/courses"
           color="emerald"
-        />
-        <StatCard
-          icon={Gift}
-          label="Récompenses à traiter"
-          value={rewardsToProcess}
-          href="/admin/rewards"
-          color="violet"
         />
       </div>
 

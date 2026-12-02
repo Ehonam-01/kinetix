@@ -1,162 +1,143 @@
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { Users } from "lucide-react";
 import { db } from "@/db/client";
-import type { LevelConfig } from "@/db/schema/levels";
-import {
-  listActiveLevels,
-  listLevelProgress,
-} from "@/repositories/member-levels";
-import {
-  getAncestorNames,
-  getNetworkView,
-  searchDownlineMembers,
-} from "@/repositories/network";
+import { ambassadorProfiles } from "@/db/schema/ambassador-profiles";
+import { getSiteEnv } from "@/config/env.site";
+import { getCurrentParameterValue } from "@/repositories/parameter-versions";
+import { listReferrals, type Referral } from "@/repositories/referrals";
 import { requireMemberArea } from "@/services/auth/current-user";
-import { GenealogyTree } from "./genealogy-tree";
-import { LevelSelector } from "./level-selector";
+import { cn } from "@/lib/utils";
+import { ReferralLinkCard } from "../commissions/referral-link-card";
 import { MemberContact } from "./member-contact";
 
-export default async function NetworkPage(
-  props: PageProps<"/dashboard/network">,
-) {
+const STATUS: Record<
+  Referral["subscription"],
+  { label: string; className: string }
+> = {
+  ACTIVE: {
+    label: "Abonnement actif",
+    className: "bg-emerald-500/10 text-emerald-600",
+  },
+  EXPIRED: {
+    label: "Abonnement expiré",
+    className: "bg-amber-500/10 text-amber-600",
+  },
+  NONE: { label: "Pas encore abonné", className: "bg-muted text-foreground" },
+};
+
+// "Mes filleuls": the people the ambassador brought in, with how to reach
+// them and what they earned the ambassador — the network tree is gone
+// (explicit user decision, 2026-12: affiliation only), so this replaces it
+// at the same address.
+export default async function ReferralsPage() {
   const { profile } = await requireMemberArea();
   if (profile.status !== "ACTIVE") redirect("/dashboard");
 
-  const { level, q } = await props.searchParams;
-  const query = typeof q === "string" ? q.trim() : "";
+  const ambassador = await db.query.ambassadorProfiles.findFirst({
+    where: eq(ambassadorProfiles.userId, profile.id),
+  });
+  if (!ambassador) redirect("/dashboard/become-ambassador");
 
-  const [allLevels, viewerLevels] = await Promise.all([
-    listActiveLevels(db),
-    listLevelProgress(db, profile.id),
+  const [referrals, validDays] = await Promise.all([
+    listReferrals(db, profile.id),
+    getCurrentParameterValue(db, "attribution.cookie_days"),
   ]);
-
-  const viewerCurrentLevel =
-    viewerLevels.filter((l) => l.status !== "LOCKED").at(-1)?.code ?? 1;
-  const requestedLevel = typeof level === "string" ? Number(level) : NaN;
-  // A level's own genealogy stays locked until the viewer has reached it
-  // themselves — checked here too, not just hidden in the UI, since a
-  // ?level=N in the URL is trivial to type by hand.
-  const selectedLevel =
-    allLevels.some((l) => l.code === requestedLevel) &&
-    requestedLevel <= viewerCurrentLevel
-      ? requestedLevel
-      : viewerCurrentLevel;
-
-  const selectedLevelConfig = allLevels.find((l) => l.code === selectedLevel);
-  const maxDepth =
-    (selectedLevelConfig?.config as LevelConfig | undefined)?.generationSizes
-      .length ?? 2;
-
-  const levelNameByCode = Object.fromEntries(
-    allLevels.map((l) => [l.code, l.name]),
-  );
-
-  const [network, ancestors, searchResults] = await Promise.all([
-    // Above level 1, the member's own network at that level.
-    getNetworkView(db, profile.id, maxDepth, selectedLevel),
-    getAncestorNames(db, profile.id),
-    query ? searchDownlineMembers(db, profile.id, query) : Promise.resolve([]),
-  ]);
-
-  // A single unambiguous match is shown as its own subtree (still fully
-  // within the viewer's downline, so no new access-control concern — see
-  // searchDownlineMembers) rather than just a name/level row. Several
-  // matches stay a plain list: rendering N full subtrees at once wouldn't
-  // read as a search result anymore.
-  const searchedMember =
-    query && searchResults.length === 1 ? searchResults[0] : null;
-  const searchedMemberNetwork = searchedMember
-    ? await getNetworkView(db, searchedMember.userId, maxDepth, selectedLevel)
-    : null;
-
-  if (!network) {
-    return (
-      <p className="text-muted-foreground text-sm">
-        Vous n&apos;êtes pas encore placé dans l&apos;arbre binaire.
-      </p>
-    );
-  }
+  const subscribed = referrals.filter((r) => r.subscription === "ACTIVE");
+  const earned = referrals.reduce((sum, r) => sum + r.commissionTotal, 0);
 
   return (
     <div className="space-y-6">
-      <LevelSelector
-        levels={allLevels}
-        selectedLevel={selectedLevel}
-        viewerCurrentLevel={viewerCurrentLevel}
+      <div>
+        <h1 className="text-2xl font-semibold">Mes filleuls</h1>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Les personnes inscrites avec ton lien ou ton pseudo de parrain.
+        </p>
+      </div>
+
+      <ReferralLinkCard
+        url={`${getSiteEnv().SITE_URL}/r/${ambassador.referralCode}`}
+        validDays={validDays}
       />
 
-      {query && (
-        <div className="space-y-2">
-          <p className="text-muted-foreground text-sm">
-            {searchResults.length} résultat(s) pour « {q} » dans votre réseau
-          </p>
-          {!searchedMember && searchResults.length > 0 && (
-            <div className="divide-y rounded-2xl border">
-              {searchResults.map((r) => (
-                <div
-                  key={r.userId}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className="font-medium">{r.username}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {r.fullName} · génération {r.relativeGeneration}
-                    </p>
-                    <MemberContact phone={r.phone} memberName={r.fullName} />
-                  </div>
-                  <span className="text-muted-foreground text-xs">
-                    {r.currentLevelCode
-                      ? `${levelNameByCode[r.currentLevelCode]} (niveau ${r.currentLevelCode})`
-                      : "Aucun niveau"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {searchedMember && searchedMemberNetwork ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm">
-            <div className="min-w-0 space-y-1">
-              <p className="font-medium">{searchedMember.username}</p>
-              <p className="text-muted-foreground text-xs">
-                {searchedMember.fullName} · génération{" "}
-                {searchedMember.relativeGeneration} par rapport à vous
-              </p>
-              <MemberContact
-                phone={searchedMember.phone}
-                memberName={searchedMember.fullName}
-              />
-            </div>
-            <span className="text-muted-foreground text-xs">
-              {searchedMember.currentLevelCode
-                ? `${levelNameByCode[searchedMember.currentLevelCode]} (niveau ${searchedMember.currentLevelCode})`
-                : "Aucun niveau"}
-            </span>
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          {
+            label: "Filleuls",
+            value: referrals.length.toLocaleString("fr-FR"),
+          },
+          {
+            label: "Abonnés actifs",
+            value: subscribed.length.toLocaleString("fr-FR"),
+          },
+          {
+            label: "Commissions",
+            value: `${earned.toLocaleString("fr-FR")} F`,
+          },
+        ].map((stat) => (
+          <div key={stat.label} className="bg-card rounded-2xl border p-4">
+            <p className="text-muted-foreground text-xs">{stat.label}</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">
+              {stat.value}
+            </p>
           </div>
-          <GenealogyTree
-            network={searchedMemberNetwork}
-            maxDepth={maxDepth}
-            selectedLevel={selectedLevel}
-            levelNameByCode={levelNameByCode}
-          />
+        ))}
+      </div>
+
+      {referrals.length === 0 ? (
+        <div className="text-muted-foreground flex flex-col items-center gap-2 rounded-2xl border border-dashed px-6 py-10 text-center text-sm">
+          <Users className="size-8 opacity-60" />
+          <p>
+            Personne ne s&apos;est encore inscrit avec ton lien. Partage-le sur
+            WhatsApp ou tes réseaux pour gagner tes premières commissions.
+          </p>
         </div>
       ) : (
-        <>
-          {ancestors.length > 0 && (
-            <p className="text-muted-foreground text-sm">
-              Au-dessus de vous dans l&apos;arbre :{" "}
-              {ancestors.map((a) => a.username).join(" → ")}
-            </p>
-          )}
-          <GenealogyTree
-            network={network}
-            maxDepth={maxDepth}
-            selectedLevel={selectedLevel}
-            levelNameByCode={levelNameByCode}
-          />
-        </>
+        <ul className="divide-y rounded-2xl border">
+          {referrals.map((r) => {
+            const status = STATUS[r.subscription];
+            return (
+              <li
+                key={r.userId}
+                className="flex flex-wrap items-start justify-between gap-3 px-4 py-3 text-sm"
+              >
+                <div className="min-w-0 space-y-1">
+                  <p className="font-medium">
+                    {r.fullName}{" "}
+                    <span className="text-muted-foreground font-normal">
+                      @{r.username}
+                    </span>
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    Inscrit le{" "}
+                    {r.joinedAt.toLocaleDateString("fr-FR", {
+                      dateStyle: "medium",
+                    })}
+                    {r.accountType === "LEARNER" && r.subscription === "NONE"
+                      ? " · a acheté une formation"
+                      : ""}
+                  </p>
+                  <MemberContact phone={r.phone} memberName={r.fullName} />
+                </div>
+                <div className="flex flex-col items-end gap-1.5">
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                      status.className,
+                    )}
+                  >
+                    {status.label}
+                  </span>
+                  {r.commissionTotal > 0 && (
+                    <span className="text-xs font-medium tabular-nums">
+                      +{r.commissionTotal.toLocaleString("fr-FR")} F gagnés
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

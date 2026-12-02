@@ -8,6 +8,7 @@ import { refunds } from "@/db/schema/refunds";
 import { sales } from "@/db/schema/sales";
 import { creditBalance } from "@/services/mlm/credit-balance";
 import { propagateSaleVolume } from "@/services/mlm/propagate-sale-volume";
+import { NETWORK_ENABLED } from "@/config/compensation";
 import { logAdminAction } from "@/services/admin/audit-log";
 import { assertMaxLength, LONG_TEXT_MAX } from "@/services/admin/input-limits";
 
@@ -98,11 +99,14 @@ export async function refundSale(
         );
       }
 
-      await propagateSaleVolume(
-        tx,
-        sale.ambassadorUserId,
-        -sale.businessVolume,
-      );
+      // Team volume only fed the old network (config/compensation.ts).
+      if (NETWORK_ENABLED) {
+        await propagateSaleVolume(
+          tx,
+          sale.ambassadorUserId,
+          -sale.businessVolume,
+        );
+      }
     }
 
     await logAdminAction(tx, {

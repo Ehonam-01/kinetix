@@ -14,6 +14,7 @@ import { getCurrentParameterValue } from "@/repositories/parameter-versions";
 import { graceEndsAtFor } from "@/repositories/subscriptions";
 import { createCommissionEvent } from "@/services/mlm/commission";
 import { propagateSaleVolume } from "@/services/mlm/propagate-sale-volume";
+import { NETWORK_ENABLED } from "@/config/compensation";
 import {
   AMBASSADOR_TERMS_VERSION,
   canJoinAmbassadorProgramAutomatically,
@@ -267,11 +268,15 @@ export async function confirmSubscriptionPurchase(
       }
     }
 
-    await propagateSaleVolume(
-      tx,
-      ambassadorUserId,
-      subscription.businessVolume,
-    );
+    // Team volume only fed the old network's generations
+    // (config/compensation.ts).
+    if (NETWORK_ENABLED) {
+      await propagateSaleVolume(
+        tx,
+        ambassadorUserId,
+        subscription.businessVolume,
+      );
+    }
   }
 
   return subscription;

@@ -3,12 +3,11 @@ import Link from "next/link";
 import {
   BookOpen,
   CalendarClock,
-  Gift,
   HandCoins,
   LifeBuoy,
-  Layers,
+  ShoppingBag,
   Sparkles,
-  TrendingUp,
+  Users,
   Wallet,
 } from "lucide-react";
 import { db } from "@/db/client";
@@ -19,8 +18,7 @@ import {
   getBalanceHistory,
   getDirectSaleCommissionTotal,
 } from "@/repositories/financial-transactions";
-import { listLevelProgress } from "@/repositories/member-levels";
-import { listMemberRewards } from "@/repositories/member-rewards";
+import { listReferrals } from "@/repositories/referrals";
 import {
   getSubscriptionStatus,
   listSubscriptionsForAmbassador,
@@ -185,30 +183,19 @@ export default async function DashboardPage() {
     balance,
     balanceHistory,
     directCommissionTotal,
-    levelProgress,
     courses,
-    rewards,
+    referrals,
     subscriptionReferrals,
   ] = await Promise.all([
     getBalance(db, profile.id),
     getBalanceHistory(db, profile.id, 30),
     getDirectSaleCommissionTotal(db, profile.id),
-    listLevelProgress(db, profile.id),
     listCoursesForUser(db, profile.id),
-    listMemberRewards(db, profile.id),
+    listReferrals(db, profile.id),
     listSubscriptionsForAmbassador(db, profile.id),
   ]);
 
-  const currentLevel = levelProgress
-    .filter((l) => l.status !== "LOCKED")
-    .at(-1);
   const accessibleCourseCount = courses.filter((c) => c.accessible).length;
-  const eligibleRewardCount = rewards.filter(
-    (r) => r.status === "ELIGIBLE",
-  ).length;
-  const totalTeamBv = levelProgress
-    .flatMap((l) => l.generations)
-    .reduce((sum, g) => sum + g.bvTotal, 0);
   const recentReferrals = subscriptionReferrals.slice(0, 5);
 
   return (
@@ -226,24 +213,24 @@ export default async function DashboardPage() {
         />
         <StatCard
           icon={HandCoins}
-          label="Commissions directes"
+          label="Commissions gagnées"
           value={`${directCommissionTotal.toLocaleString("fr-FR")} F`}
           href="/dashboard/commissions"
           color="cyan"
         />
         <StatCard
-          icon={TrendingUp}
-          label="Points totaux (équipe)"
-          value={totalTeamBv.toLocaleString("fr-FR")}
-          href="/dashboard/levels"
-          color="rose"
+          icon={Users}
+          label="Filleuls"
+          value={referrals.length}
+          href="/dashboard/network"
+          color="violet"
         />
         <StatCard
-          icon={Layers}
-          label="Niveau actuel"
-          value={currentLevel ? currentLevel.code : "—"}
-          href="/dashboard/levels"
-          color="violet"
+          icon={ShoppingBag}
+          label="Abonnements apportés"
+          value={subscriptionReferrals.length}
+          href="/dashboard/commissions"
+          color="rose"
         />
         <StatCard
           icon={BookOpen}
@@ -251,13 +238,6 @@ export default async function DashboardPage() {
           value={accessibleCourseCount}
           href="/dashboard/courses"
           color="emerald"
-        />
-        <StatCard
-          icon={Gift}
-          label="Récompenses à réclamer"
-          value={eligibleRewardCount}
-          href="/dashboard/rewards"
-          color="amber"
         />
       </div>
 
@@ -312,7 +292,9 @@ export default async function DashboardPage() {
                     })}
                   </p>
                 </div>
-                <span>{r.businessVolume.toLocaleString("fr-FR")} pts</span>
+                <span className="tabular-nums">
+                  {r.pricePaid.toLocaleString("fr-FR")} F
+                </span>
               </div>
             ))}
           </div>

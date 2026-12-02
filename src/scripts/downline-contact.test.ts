@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { NETWORK_ENABLED } from "@/config/compensation";
 import * as schema from "@/db/schema";
 import {
   createSimulationDb,
@@ -46,7 +47,8 @@ async function member(username: string, sponsor?: string, phone?: string) {
   return id;
 }
 
-describe("downline contact", () => {
+// The network tree is switched off (config/compensation.ts).
+describe.skipIf(!NETWORK_ENABLED)("downline contact", () => {
   beforeAll(async () => {
     const { client, db } = await createSimulationDb();
     localClient = client;

@@ -958,12 +958,13 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
     expect(sponsorship?.sponsorId).toBe(sponsor.id);
   });
 
-  it("a paid subscription is never rolled back by an ambassador opt-in that can't be honored", async () => {
+  it("a paid subscription activates, and the ambassador opt-in is honored without a sponsor", async () => {
     const { checkSubscriptionConfirmedAction } =
       await import("@/app/dashboard/subscription/actions");
     // A tree root already exists (earlier tests may have created one; make
     // sure of it), and this member wants to be an ambassador but has no
-    // sponsorship on file — the exact production case.
+    // sponsorship on file — what used to block the opt-in, before the
+    // network was switched off (config/compensation.ts).
     const existingRoot = await localDb.query.binaryNodes.findFirst({
       where: sql`${schema.binaryNodes.binaryParentId} IS NULL`,
     });
@@ -1003,7 +1004,12 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
     const ambassador = await localDb.query.ambassadorProfiles.findFirst({
       where: eq(schema.ambassadorProfiles.userId, member.id),
     });
-    expect(ambassador).toBeUndefined();
+    expect(ambassador).toBeTruthy();
+    // No place in the (dormant) tree.
+    const node = await localDb.query.binaryNodes.findFirst({
+      where: eq(schema.binaryNodes.userId, member.id),
+    });
+    expect(node).toBeUndefined();
   });
 
   it("sanity — nothing in this suite reached a real network host", async () => {

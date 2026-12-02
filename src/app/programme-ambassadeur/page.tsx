@@ -3,13 +3,10 @@ import { db } from "@/db/client";
 import { Navbar } from "@/app/_components/navbar";
 import { Footer } from "@/app/_components/footer";
 import { SITE_NAME } from "@/config/site";
-import { listActiveLevels } from "@/repositories/member-levels";
 import { getCompensationData } from "./data";
 import { PaHero } from "./_components/pa-hero";
 import { PaProgramIntro } from "./_components/pa-program-intro";
 import { PaCompensation } from "./_components/pa-compensation";
-import { PaProgression } from "./_components/pa-progression";
-import { PaRewards } from "./_components/pa-rewards";
 import { PaBenefits } from "./_components/pa-benefits";
 import { PaObjections } from "./_components/pa-objections";
 import { PaFinalCta } from "./_components/pa-final-cta";
@@ -48,13 +45,9 @@ export const metadata: Metadata = {
 export const revalidate = 600;
 
 export default async function ProgrammeAmbassadeurPage() {
-  const [compensation, activeLevels] = await Promise.all([
-    getCompensationData(db),
-    listActiveLevels(db),
-  ]);
-  // The plan's real levels, from the database (Bronze to Platine since the
-  // plan stopped at level 4, migration 0055) — never a hand-typed list.
-  const levelNames = activeLevels.map((l) => l.name);
+  // Affiliation only since 2026-12 (config/compensation.ts): no levels,
+  // generations or level rewards to present any more.
+  const compensation = await getCompensationData(db);
 
   return (
     <>
@@ -63,9 +56,7 @@ export default async function ProgrammeAmbassadeurPage() {
         <PaHero />
         <PaProgramIntro />
         <PaCompensation data={compensation} />
-        <PaProgression levels={compensation.levels} />
-        <PaRewards levels={compensation.levels} />
-        <PaBenefits levelNames={levelNames} />
+        <PaBenefits />
         <PaObjections />
         <PaFinalCta />
       </main>

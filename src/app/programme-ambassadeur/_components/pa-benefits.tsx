@@ -3,20 +3,15 @@ import { Reveal } from "@/app/_components/reveal";
 
 const BENEFITS = [
   "Un lien de parrainage personnel à partager",
-  "Une commission sur chaque souscription directe que tu apportes",
-  "Des commissions de génération sur le volume de ton équipe",
-  "Un tableau de bord pour suivre tes souscriptions et commissions",
+  "Une commission sur chaque abonnement que tu apportes",
+  "Une commission sur les formations achetées avec ton lien",
+  "La liste de tes filleuls et de leurs achats",
+  "Un tableau de bord pour suivre tes ventes et commissions",
   "Des retraits vers mobile money",
 ];
 
-export function PaBenefits({ levelNames }: { levelNames: string[] }) {
-  const benefits =
-    levelNames.length > 1
-      ? [
-          ...BENEFITS,
-          `Un parcours de progression, du niveau ${levelNames[0]} à ${levelNames.at(-1)}`,
-        ]
-      : BENEFITS;
+export function PaBenefits() {
+  const benefits = BENEFITS;
   return (
     <section className="py-16 sm:py-24">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">

@@ -4,14 +4,12 @@ import {
   CalendarClock,
   CreditCard,
   GraduationCap,
-  Gift,
   Landmark,
   LayoutGrid,
   MessagesSquare,
-  Layers,
   LifeBuoy,
   Settings,
-  Share2,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -37,8 +35,8 @@ export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
   { href: "/dashboard", label: "Vue d'ensemble", icon: LayoutGrid },
   {
     href: "/dashboard/network",
-    label: "Mon réseau",
-    icon: Share2,
+    label: "Mes filleuls",
+    icon: Users,
     ambassadorOnly: true,
   },
   {
@@ -60,12 +58,6 @@ export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
     ambassadorOnly: true,
   },
   {
-    href: "/dashboard/levels",
-    label: "Niveaux",
-    icon: Layers,
-    ambassadorOnly: true,
-  },
-  {
     href: "/dashboard/courses",
     label: "Cours",
     icon: BookOpen,
@@ -84,12 +76,6 @@ export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
     icon: CalendarClock,
     learner: true,
     learnerLabel: "Passer à l'abonnement",
-  },
-  {
-    href: "/dashboard/rewards",
-    label: "Récompenses",
-    icon: Gift,
-    ambassadorOnly: true,
   },
   {
     href: "/dashboard/support",

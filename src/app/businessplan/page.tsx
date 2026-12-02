@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { db } from "@/db/client";
 import { SITE_NAME } from "@/config/site";
+import { NETWORK_ENABLED } from "@/config/compensation";
+import { redirect } from "next/navigation";
 import { getSiteEnv } from "@/config/env.site";
 import { listActiveLevels } from "@/repositories/member-levels";
 import {
@@ -112,6 +114,10 @@ async function getPlan() {
 type Plan = Awaited<ReturnType<typeof getPlan>>;
 
 export default async function BusinessPlanPage() {
+  // This page presents the old network plan (levels, generations, team
+  // rewards), switched off since 2026-12 (config/compensation.ts): old
+  // links land on the ambassador program instead.
+  if (!NETWORK_ENABLED) redirect("/programme-ambassadeur");
   const plan = await getPlan();
   const siteUrl = getSiteEnv().SITE_URL;
   const faqs = buildFaqs(plan);

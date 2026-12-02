@@ -18,12 +18,10 @@ describe("findDashboardSectionLabel", () => {
     );
   });
 
-  it("resolves the network page regardless of its search params", () => {
-    // findDashboardSectionLabel only ever receives the pathname (see
-    // dashboard-topbar.tsx's usePathname()), never the query string, so a
-    // route like /dashboard/network?level=2 is passed in as plain
-    // "/dashboard/network".
-    expect(findDashboardSectionLabel("/dashboard/network")).toBe("Mon réseau");
+  it("resolves the referrals page to the Mes filleuls section", () => {
+    expect(findDashboardSectionLabel("/dashboard/network")).toBe(
+      "Mes filleuls",
+    );
   });
 
   it("resolves the transfer page to the Transférer section", () => {

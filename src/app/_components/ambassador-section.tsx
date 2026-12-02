@@ -57,8 +57,8 @@ export function AmbassadorSection() {
 
         <Reveal delayMs={150}>
           <p className="text-muted-foreground mx-auto mt-8 max-w-xl text-center text-sm leading-relaxed">
-            Le programme prévoit aussi des bonus liés à la performance de ton
-            équipe, en plus des commissions sur tes propres recommandations.
+            Tu es rémunéré sur les achats réels des personnes que tu recommandes
+            : abonnements et formations.
           </p>
         </Reveal>
 

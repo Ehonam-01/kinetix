@@ -17,6 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import { NewGenerationRuleForm } from "./new-generation-rule-form";
 import { NewRuleForm } from "./new-rule-form";
 import { requireAdmin } from "@/services/auth/current-user";
+import { NETWORK_ENABLED } from "@/config/compensation";
 
 function describeDirectSaleRule(
   rule: Awaited<ReturnType<typeof listEffectiveDirectSaleRules>>[number],
@@ -129,57 +130,62 @@ export default async function AdminCommissionRulesPage() {
         </div>
       </div>
 
-      <Separator />
+      {/* Generation rules belong to the old network, switched off
+          (config/compensation.ts): kept in the database, not offered. */}
+      {NETWORK_ENABLED && <Separator />}
 
-      <div className="space-y-6">
-        <p className="text-muted-foreground text-sm">
-          Commission versée quand une génération (niveaux 2 à 4) est qualifiée —
-          par défaut, l&apos;effectif complet suffit (comportement historique).
-          Une règle ici peut resserrer la condition : volume minimum, ou
-          effectif complet ET volume minimum ensemble (section 14/16/17).
-        </p>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Nouvelle règle — génération</CardTitle>
-            <CardDescription>
-              Une règle par (niveau, génération) — en créer une ferme la
-              précédente pour ce même couple.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <NewGenerationRuleForm
-              levels={activeLevelCodes.filter((code) => code >= 2)}
-            />
-          </CardContent>
-        </Card>
-
-        <div className="space-y-3">
+      {NETWORK_ENABLED && (
+        <div className="space-y-6">
           <p className="text-muted-foreground text-sm">
-            {generationRules.length} règle(s) génération actuellement
-            effective(s) — les autres (niveau, génération) restent au barème
-            historique (voir Paramètres).
+            Commission versée quand une génération (niveaux 2 à 4) est qualifiée
+            — par défaut, l&apos;effectif complet suffit (comportement
+            historique). Une règle ici peut resserrer la condition : volume
+            minimum, ou effectif complet ET volume minimum ensemble (section
+            14/16/17).
           </p>
-          {generationRules.map((rule) => {
-            const { amount, conditions } = describeGenerationRule(rule);
-            return (
-              <Card key={rule.id}>
-                <CardHeader>
-                  <CardTitle className="text-base">
-                    Niveau {rule.levelCode} · Génération {rule.generation} —{" "}
-                    {amount}
-                  </CardTitle>
-                  <CardDescription>
-                    Condition : {conditions}
-                    {rule.cap != null &&
-                      ` · plafond ${rule.cap.toLocaleString("fr-FR")} F`}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            );
-          })}
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Nouvelle règle — génération</CardTitle>
+              <CardDescription>
+                Une règle par (niveau, génération) — en créer une ferme la
+                précédente pour ce même couple.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <NewGenerationRuleForm
+                levels={activeLevelCodes.filter((code) => code >= 2)}
+              />
+            </CardContent>
+          </Card>
+
+          <div className="space-y-3">
+            <p className="text-muted-foreground text-sm">
+              {generationRules.length} règle(s) génération actuellement
+              effective(s) — les autres (niveau, génération) restent au barème
+              historique (voir Paramètres).
+            </p>
+            {generationRules.map((rule) => {
+              const { amount, conditions } = describeGenerationRule(rule);
+              return (
+                <Card key={rule.id}>
+                  <CardHeader>
+                    <CardTitle className="text-base">
+                      Niveau {rule.levelCode} · Génération {rule.generation} —{" "}
+                      {amount}
+                    </CardTitle>
+                    <CardDescription>
+                      Condition : {conditions}
+                      {rule.cap != null &&
+                        ` · plafond ${rule.cap.toLocaleString("fr-FR")} F`}
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

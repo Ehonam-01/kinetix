@@ -284,6 +284,7 @@ export type AmbassadorSubscriptionSummary = {
   id: string;
   buyerUsername: string;
   businessVolume: number;
+  pricePaid: number;
   createdAt: Date;
 };
 
@@ -299,6 +300,7 @@ export async function listSubscriptionsForAmbassador(
       id: subscriptions.id,
       buyerUsername: profiles.username,
       businessVolume: subscriptions.businessVolume,
+      pricePaid: subscriptions.pricePaid,
       createdAt: subscriptions.createdAt,
     })
     .from(subscriptions)

@@ -3,6 +3,7 @@
 // (services/auth/register.ts).
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { NETWORK_ENABLED } from "@/config/compensation";
 import {
   createSimulationDb,
   seedBaselineParameters,
@@ -21,7 +22,8 @@ vi.mock("@/db/client", () => ({
   },
 }));
 
-describe("network root (pglite)", () => {
+// The network tree is switched off (config/compensation.ts).
+describe.skipIf(!NETWORK_ENABLED)("network root (pglite)", () => {
   beforeAll(async () => {
     const { client, db } = await createSimulationDb();
     localClient = client;

@@ -6,9 +6,7 @@ import {
   getBalance,
   listTransactions,
 } from "@/repositories/financial-transactions";
-import { listLevelProgress } from "@/repositories/member-levels";
-import { listMemberRewards } from "@/repositories/member-rewards";
-import { getNetworkView } from "@/repositories/network";
+import { listReferrals } from "@/repositories/referrals";
 import { findProfileById } from "@/repositories/profiles";
 import { getSubscriptionStatus } from "@/repositories/subscriptions";
 import { buttonVariants } from "@/components/ui/button";
@@ -42,13 +40,6 @@ const STATUS_LABEL: Record<string, string> = {
   DELETED: "Supprimé",
 };
 
-const REWARD_STATUS_LABEL: Record<string, string> = {
-  ELIGIBLE: "À réclamer",
-  CLAIMED: "Réclamée",
-  PROCESSING: "En cours de livraison",
-  DELIVERED: "Livrée",
-};
-
 export default async function AdminMemberDetailPage(
   props: PageProps<"/admin/members/[userId]">,
 ) {
@@ -60,23 +51,14 @@ export default async function AdminMemberDetailPage(
   const member = await findProfileById(userId);
   if (!member) notFound();
 
-  const [
-    email,
-    balance,
-    levelProgress,
-    rewards,
-    transactions,
-    network,
-    subscription,
-  ] = await Promise.all([
-    findAuthEmailByUserId(db, userId),
-    getBalance(db, userId),
-    listLevelProgress(db, userId),
-    listMemberRewards(db, userId),
-    listTransactions(db, userId, 10),
-    getNetworkView(db, userId, 2),
-    getSubscriptionStatus(db, userId),
-  ]);
+  const [email, balance, referrals, transactions, subscription] =
+    await Promise.all([
+      findAuthEmailByUserId(db, userId),
+      getBalance(db, userId),
+      listReferrals(db, userId),
+      listTransactions(db, userId, 10),
+      getSubscriptionStatus(db, userId),
+    ]);
 
   const creditPreview = subscription.active
     ? null
@@ -110,10 +92,6 @@ export default async function AdminMemberDetailPage(
           };
         })()
       : null;
-
-  const currentLevel = levelProgress
-    .filter((l) => l.status !== "LOCKED")
-    .at(-1);
 
   return (
     <div className="space-y-6">
@@ -163,18 +141,18 @@ export default async function AdminMemberDetailPage(
         </Card>
         <Card size="sm">
           <CardContent className="space-y-1">
-            <CardDescription>Niveau actuel</CardDescription>
+            <CardDescription>Filleuls</CardDescription>
             <CardTitle className="text-lg">
-              {currentLevel ? `Niveau ${currentLevel.code}` : "Aucun"}
+              {referrals.length}
+              <span className="text-muted-foreground text-sm font-normal">
+                {" "}
+                dont{" "}
+                {
+                  referrals.filter((r) => r.subscription === "ACTIVE").length
+                }{" "}
+                abonné(s)
+              </span>
             </CardTitle>
-            {member.becameAncestorAt && (
-              <p className="text-primary text-xs font-medium">
-                🏆 Ancêtre depuis le{" "}
-                {member.becameAncestorAt.toLocaleDateString("fr-FR", {
-                  dateStyle: "medium",
-                })}
-              </p>
-            )}
           </CardContent>
         </Card>
         <Card size="sm">
@@ -224,29 +202,29 @@ export default async function AdminMemberDetailPage(
         )}
       </Card>
 
-      {network && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Réseau</CardTitle>
-            <CardDescription>
-              {network.leftSubtreeCount} à gauche · {network.rightSubtreeCount}{" "}
-              à droite · {network.children.length} enfant(s) direct(s)
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
-
       <div>
-        <h2 className="text-lg font-medium">Récompenses</h2>
-        {rewards.length === 0 ? (
-          <p className="text-muted-foreground mt-2 text-sm">Aucune.</p>
+        <h2 className="text-lg font-medium">Filleuls</h2>
+        {referrals.length === 0 ? (
+          <p className="text-muted-foreground mt-2 text-sm">Aucun.</p>
         ) : (
           <ul className="mt-2 space-y-1 text-sm">
-            {rewards.map((r) => (
-              <li key={r.id} className="flex justify-between">
-                <span>{r.reward?.name ?? "Récompense"}</span>
-                <span className="text-muted-foreground">
-                  {REWARD_STATUS_LABEL[r.status]}
+            {referrals.map((r) => (
+              <li key={r.userId} className="flex justify-between gap-3">
+                <Link
+                  href={`/admin/members/${r.userId}`}
+                  className="hover:underline"
+                >
+                  {r.fullName}{" "}
+                  <span className="text-muted-foreground">@{r.username}</span>
+                </Link>
+                <span className="text-muted-foreground shrink-0">
+                  {r.subscription === "ACTIVE"
+                    ? "Abonné"
+                    : r.subscription === "EXPIRED"
+                      ? "Expiré"
+                      : "Non abonné"}
+                  {r.commissionTotal > 0 &&
+                    ` · ${r.commissionTotal.toLocaleString("fr-FR")} F`}
                 </span>
               </li>
             ))}

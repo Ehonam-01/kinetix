@@ -223,7 +223,9 @@ export default async function CommissionsPage() {
                       })}
                     </p>
                   </div>
-                  <span>{s.businessVolume.toLocaleString("fr-FR")} pts</span>
+                  <span className="tabular-nums">
+                    {s.pricePaid.toLocaleString("fr-FR")} F
+                  </span>
                 </div>
               ))}
             </div>

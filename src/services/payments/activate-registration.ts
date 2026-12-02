@@ -9,6 +9,7 @@ import { getCurrentParameterValue } from "@/repositories/parameter-versions";
 import { createRootNode, placeMember } from "@/services/genealogy/place-member";
 import { createCommissionEvent } from "@/services/mlm/commission";
 import { unlockLevel } from "@/services/mlm/unlock-level";
+import { NETWORK_ENABLED } from "@/config/compensation";
 
 // The section 5 flow, made atomic: payment confirmed -> account activated
 // -> binary placement -> level 1 unlocked -> direct commission to the
@@ -45,15 +46,18 @@ export async function activateRegistration(tx: Executor, paymentId: string) {
     where: eq(sponsorships.userId, memberId),
   });
 
-  if (sponsorship) {
-    await placeMember(tx, memberId, sponsorship.sponsorId);
-  } else {
-    // No sponsor only ever happens for the platform's very first member —
-    // createRootNode refuses a second call once a root exists.
-    await createRootNode(tx, memberId);
-  }
+  // The old network (config/compensation.ts): no tree, no levels.
+  if (NETWORK_ENABLED) {
+    if (sponsorship) {
+      await placeMember(tx, memberId, sponsorship.sponsorId);
+    } else {
+      // No sponsor only ever happens for the platform's very first member —
+      // createRootNode refuses a second call once a root exists.
+      await createRootNode(tx, memberId);
+    }
 
-  await unlockLevel(tx, memberId, 1);
+    await unlockLevel(tx, memberId, 1);
+  }
 
   if (sponsorship) {
     const rate = await getCurrentParameterValue(tx, "commission.direct");

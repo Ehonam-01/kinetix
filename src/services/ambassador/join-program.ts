@@ -9,6 +9,7 @@ import { sponsorships } from "@/db/schema/sponsorships";
 import { assignSponsor } from "@/services/genealogy/assign-sponsor";
 import { createRootNode, placeMember } from "@/services/genealogy/place-member";
 import { unlockLevel } from "@/services/mlm/unlock-level";
+import { NETWORK_ENABLED } from "@/config/compensation";
 
 // Bumped whenever the ambassador program's terms actually change — the
 // caller is expected to pass this explicitly rather than the service
@@ -83,7 +84,11 @@ export async function joinAmbassadorProgram(
     sponsorId = sponsorProfile.id;
   }
 
-  if (sponsorId) {
+  // A sponsor named now must be an active ambassador. One recorded at
+  // sign-up no longer has to be: with affiliation only (config/
+  // compensation.ts) there's no team to join, and a lapsed sponsor simply
+  // doesn't earn on this member's purchases.
+  if (sponsorId && !recordedSponsorship) {
     const sponsorAmbassador = await tx.query.ambassadorProfiles.findFirst({
       where: eq(ambassadorProfiles.userId, sponsorId),
     });
@@ -121,16 +126,19 @@ export async function joinAmbassadorProgram(
     });
   }
 
-  if (sponsorId) {
-    await placeMember(tx, userId, sponsorId);
-  } else {
-    // No sponsor only ever happens for the platform's very first
-    // ambassador — createRootNode refuses a second call once a root
-    // exists, same guard activate-registration.ts already relies on.
-    await createRootNode(tx, userId);
-  }
+  // The old network (config/compensation.ts): no tree, no levels.
+  if (NETWORK_ENABLED) {
+    if (sponsorId) {
+      await placeMember(tx, userId, sponsorId);
+    } else {
+      // No sponsor only ever happens for the platform's very first
+      // ambassador — createRootNode refuses a second call once a root
+      // exists, same guard activate-registration.ts already relies on.
+      await createRootNode(tx, userId);
+    }
 
-  await unlockLevel(tx, userId, 1);
+    await unlockLevel(tx, userId, 1);
+  }
 
   return ambassador;
 }
@@ -149,6 +157,9 @@ export async function canJoinAmbassadorProgramAutomatically(
   tx: Executor,
   userId: string,
 ): Promise<boolean> {
+  // Affiliation only (config/compensation.ts): nothing about the sponsor
+  // or the tree can stand in the way any more.
+  if (!NETWORK_ENABLED) return true;
   const sponsorship = await tx.query.sponsorships.findFirst({
     where: eq(sponsorships.userId, userId),
   });
