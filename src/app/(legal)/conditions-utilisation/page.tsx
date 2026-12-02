@@ -225,16 +225,32 @@ export default function ConditionsUtilisationPage() {
         <List>
           <li>
             L&apos;adhésion est gratuite et facultative. Elle nécessite un
-            Abonnement actif et un Parrain lui-même Ambassadeur actif. Le lien
-            de parrainage personnel de l&apos;Ambassadeur utilise son pseudo.
+            Abonnement actif. Le lien de parrainage personnel de
+            l&apos;Ambassadeur utilise son pseudo.
           </li>
           <li>
-            Les commissions sont versées uniquement sur des souscriptions
-            réellement payées : jamais pour le simple fait d&apos;inscrire une
-            personne. La commission de vente directe est versée sur la toute
-            première souscription d&apos;un filleul ; les commissions de
-            génération dépendent du niveau atteint. Les taux et conditions en
-            vigueur sont publiés sur la page{" "}
+            L&apos;Ambassadeur perçoit une commission sur les achats réellement
+            payés par les personnes qu&apos;il a parrainées : leur premier
+            abonnement, chacun de leurs renouvellements, et les formations
+            achetées à l&apos;unité. Aucune commission n&apos;est versée pour le
+            simple fait d&apos;inscrire une personne, ni sur une période
+            d&apos;abonnement offerte par la Plateforme.
+          </li>
+          <li>
+            La commission sur un renouvellement est versée au Parrain enregistré
+            du Membre. Pour les autres achats, la vente est attribuée en
+            priorité au Parrain désigné à l&apos;inscription ; à défaut, à
+            l&apos;Ambassadeur dont le lien a été utilisé en dernier, dans la
+            limite de la durée d&apos;attribution affichée sur la page du
+            programme.
+          </li>
+          <li>
+            Seul un Ambassadeur dont l&apos;Abonnement est en cours (période de
+            grâce comprise) perçoit des commissions. Une commission non perçue
+            pour cette raison est définitivement perdue.
+          </li>
+          <li>
+            Les taux et conditions en vigueur sont publiés sur la page{" "}
             <Link href="/programme-ambassadeur" className="underline">
               Programme ambassadeur
             </Link>
@@ -242,23 +258,21 @@ export default function ConditionsUtilisationPage() {
             aux commissions déjà acquises.
           </li>
           <li>
-            Une vente est attribuée en priorité au Parrain désigné à
-            l&apos;inscription. À défaut, elle est attribuée à
-            l&apos;Ambassadeur dont le lien a été utilisé en dernier, dans la
-            limite de la durée d&apos;attribution affichée sur la page du
-            programme.
+            Chaque mois, un Ambassadeur dont les ventes confirmées qui lui sont
+            attribuées atteignent un palier publié à l&apos;avance perçoit la
+            prime de ce palier (la prime du plus haut palier atteint, sans
+            cumul). Un classement mensuel des Ambassadeurs, établi sur le
+            montant de ces ventes, est affiché à titre d&apos;émulation. Le mois
+            est arrêté à sa fin et validé par la Plateforme avant le versement
+            des primes sur le Solde. Une vente remboursée ou contestée est
+            retirée du total ; une prime obtenue par fraude peut être annulée.
           </li>
           <li>
             <strong>Aucun revenu n&apos;est garanti.</strong> Les gains
-            dépendent uniquement des souscriptions réelles générées.
-            L&apos;Ambassadeur s&apos;interdit toute promesse de gains, tout
-            argument trompeur, le démarchage abusif (spam), la création de faux
-            comptes et l&apos;auto-parrainage.
-          </li>
-          <li>
-            Des récompenses matérielles peuvent être attribuées à certains
-            niveaux, selon le catalogue en vigueur. Elles doivent être réclamées
-            depuis l&apos;espace membre, avec une adresse de livraison exacte.
+            dépendent uniquement des ventes réelles générées. L&apos;Ambassadeur
+            s&apos;interdit toute promesse de gains, tout argument trompeur, le
+            démarchage abusif (spam), la création de faux comptes et
+            l&apos;auto-parrainage.
           </li>
           <li>
             L&apos;Ambassadeur agit en toute indépendance : il n&apos;est ni
@@ -267,9 +281,9 @@ export default function ConditionsUtilisationPage() {
             déclarations fiscales et sociales liées à ses gains.
           </li>
           <li>
-            Toute commission obtenue par fraude, ou liée à un paiement remboursé
-            ou contesté, peut être annulée. En cas de manquement, le statut
-            d&apos;Ambassadeur peut être suspendu ou retiré.
+            Toute commission ou prime obtenue par fraude, ou liée à un paiement
+            remboursé ou contesté, peut être annulée. En cas de manquement, le
+            statut d&apos;Ambassadeur peut être suspendu ou retiré.
           </li>
         </List>
       </Section>
@@ -316,8 +330,8 @@ export default function ConditionsUtilisationPage() {
               Pensez à retirer votre Solde avant : il ne pourra plus l&apos;être
               après la suppression.
             </strong>{" "}
-            Les données nécessaires à l&apos;historique financier et au réseau
-            des autres Membres sont conservées sous forme anonymisée.
+            Les données nécessaires à l&apos;historique financier et au
+            classement des autres Membres sont conservées sous forme anonymisée.
           </li>
         </List>
       </Section>

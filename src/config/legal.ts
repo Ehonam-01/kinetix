@@ -19,7 +19,7 @@ export const LEGAL_ENTITY = {
   jurisdiction: "d'Angleterre et du pays de Galles",
 } as const;
 
-export const LEGAL_LAST_UPDATED = "30 septembre 2026";
+export const LEGAL_LAST_UPDATED = "2 décembre 2026";
 
 export function isPlaceholder(value: string): boolean {
   return value.includes("[");

@@ -72,10 +72,9 @@ export default function ConfidentialitePage() {
             conservées pour le suivi et effacées si vous supprimez votre compte.
           </li>
           <li>
-            <strong>Parrainage et réseau</strong> : votre Parrain, votre
-            position dans le réseau, et, si vous arrivez par un lien de
-            parrainage, un identifiant de visite anonyme, la date et la page
-            concernée.
+            <strong>Parrainage</strong> : votre Parrain, les personnes que vous
+            avez parrainées, et, si vous arrivez par un lien de parrainage, un
+            identifiant de visite anonyme, la date et la page concernée.
           </li>
           <li>
             <strong>Paiements et Solde</strong> : numéro mobile money, opérateur
@@ -136,15 +135,15 @@ export default function ConfidentialitePage() {
         <List>
           <li>
             <strong>Les autres Membres</strong> voient uniquement ce qui est
-            nécessaire au fonctionnement du réseau et de la communauté : votre
-            pseudo et votre nom apparaissent dans le réseau de vos parrains et
-            filleuls, et votre numéro WhatsApp est visible des membres situés
-            au-dessus de vous dans le réseau (votre parrain et sa lignée), pour
-            qu&apos;ils puissent vous contacter et vous accompagner ; et votre
-            nom s&apos;affiche lorsqu&apos;une personne saisit votre pseudo pour
-            vous désigner comme parrain ou vous envoyer un transfert. Si vous
-            êtes mentor, votre profil public (nom, domaine, présentation, avis)
-            est visible des Membres.
+            nécessaire au fonctionnement du parrainage et de la communauté :
+            votre Parrain voit votre nom, votre pseudo, votre numéro WhatsApp et
+            l&apos;état de votre abonnement, pour pouvoir vous contacter et vous
+            accompagner ; les Ambassadeurs voient le prénom et l&apos;initiale
+            du nom des Ambassadeurs du classement mensuel, et leur montant de
+            ventes ; et votre nom s&apos;affiche lorsqu&apos;une personne saisit
+            votre pseudo pour vous désigner comme parrain ou vous envoyer un
+            transfert. Si vous êtes mentor, votre profil public (nom, domaine,
+            présentation, avis) est visible des Membres.
           </li>
           <li>
             <strong>Les Membres qui suivent la même formation</strong> voient
