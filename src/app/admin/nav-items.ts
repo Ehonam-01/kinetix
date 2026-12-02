@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
   Star,
   TrendingUp,
+  Trophy,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -56,6 +57,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     label: "Règles de commission",
     icon: Percent,
   },
+  { href: "/admin/classement", label: "Classement", icon: Trophy },
   { href: "/admin/mentors", label: "Mentorat", icon: GraduationCap },
   { href: "/admin/trainers", label: "Formateurs", icon: Presentation },
   { href: "/admin/orientation", label: "Orientation", icon: Compass },

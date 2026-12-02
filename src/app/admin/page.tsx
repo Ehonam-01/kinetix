@@ -6,6 +6,7 @@ import {
   Coins,
   TriangleAlert,
   TrendingUp,
+  Trophy,
   UserCheck,
   UserPlus,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import { listMembers } from "@/repositories/admin-members";
 import { listAllCoursesForAdmin } from "@/repositories/courses";
 import { listAuditLogs } from "@/repositories/audit-logs";
 import { listMembersInGracePeriod } from "@/repositories/subscriptions";
+import { listMonthsToClose, monthLabel } from "@/repositories/leaderboard";
 import {
   getAdminOverviewStats,
   getRevenueHistory,
@@ -36,15 +38,23 @@ export default async function AdminOverviewPage() {
   // re-run on every navigation, so it can't be the only gate (Next.js
   // authentication guide, "Layouts and auth checks").
   await requireAdmin();
-  const [members, courses, recentActivity, stats, revenueHistory, inGrace] =
-    await Promise.all([
-      listMembers(db),
-      listAllCoursesForAdmin(db),
-      listAuditLogs(db, 8),
-      getAdminOverviewStats(db),
-      getRevenueHistory(db, 30),
-      listMembersInGracePeriod(db),
-    ]);
+  const [
+    members,
+    courses,
+    recentActivity,
+    stats,
+    revenueHistory,
+    inGrace,
+    monthsToClose,
+  ] = await Promise.all([
+    listMembers(db),
+    listAllCoursesForAdmin(db),
+    listAuditLogs(db, 8),
+    getAdminOverviewStats(db),
+    getRevenueHistory(db, 30),
+    listMembersInGracePeriod(db),
+    listMonthsToClose(db),
+  ]);
 
   const activeMembers = members.filter((m) => m.status === "ACTIVE").length;
   const pendingMembers = members.filter(
@@ -53,6 +63,24 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="space-y-8">
+      {monthsToClose.length > 0 && (
+        <Link
+          href="/admin/classement"
+          className="border-brand-accent/40 bg-brand-accent/10 hover:bg-brand-accent/15 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm"
+        >
+          <span className="flex items-center gap-2.5">
+            <Trophy className="text-brand-accent size-4 shrink-0" />
+            <span>
+              Classement de{" "}
+              <strong>{monthsToClose.map(monthLabel).join(", ")}</strong> à
+              valider : les primes seront versées à la validation.
+            </span>
+          </span>
+          <span className="font-medium underline underline-offset-2">
+            Valider
+          </span>
+        </Link>
+      )}
       {inGrace.length > 0 && (
         <Link
           href="/admin/subscriptions#grace"

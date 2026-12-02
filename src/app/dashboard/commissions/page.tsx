@@ -30,7 +30,7 @@ const TYPE_LABEL: Record<string, string> = {
   // DIRECT_SALE_COMMISSION of a course sold on its own: see saleIdOf.
   GENERATION_COMMISSION: "Commission de génération (volume)",
   COMMISSION_REVERSAL: "Commission annulée",
-  REWARD: "Récompense en espèces",
+  REWARD: "Prime du classement",
   PAYMENT: "Paiement",
   REFUND: "Remboursement",
   WITHDRAWAL: "Retrait",

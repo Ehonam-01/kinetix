@@ -9,6 +9,7 @@ import {
   MessagesSquare,
   LifeBuoy,
   Settings,
+  Trophy,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -37,6 +38,12 @@ export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
     href: "/dashboard/network",
     label: "Mes filleuls",
     icon: Users,
+    ambassadorOnly: true,
+  },
+  {
+    href: "/dashboard/classement",
+    label: "Classement",
+    icon: Trophy,
     ambassadorOnly: true,
   },
   {

@@ -7,6 +7,7 @@ import {
   LifeBuoy,
   ShoppingBag,
   Sparkles,
+  Trophy,
   Users,
   Wallet,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import {
   getDirectSaleCommissionTotal,
 } from "@/repositories/financial-transactions";
 import { listReferrals } from "@/repositories/referrals";
+import { getMonthlyRanking, monthOf } from "@/repositories/leaderboard";
 import {
   getSubscriptionStatus,
   listSubscriptionsForAmbassador,
@@ -186,6 +188,7 @@ export default async function DashboardPage() {
     courses,
     referrals,
     subscriptionReferrals,
+    ranking,
   ] = await Promise.all([
     getBalance(db, profile.id),
     getBalanceHistory(db, profile.id, 30),
@@ -193,7 +196,9 @@ export default async function DashboardPage() {
     listCoursesForUser(db, profile.id),
     listReferrals(db, profile.id),
     listSubscriptionsForAmbassador(db, profile.id),
+    getMonthlyRanking(db, monthOf(new Date())),
   ]);
+  const myRank = ranking.find((r) => r.userId === profile.id)?.rank ?? null;
 
   const accessibleCourseCount = courses.filter((c) => c.accessible).length;
   const recentReferrals = subscriptionReferrals.slice(0, 5);
@@ -238,6 +243,13 @@ export default async function DashboardPage() {
           value={accessibleCourseCount}
           href="/dashboard/courses"
           color="emerald"
+        />
+        <StatCard
+          icon={Trophy}
+          label="Classement du mois"
+          value={myRank ? (myRank === 1 ? "1er" : `${myRank}e`) : "—"}
+          href="/dashboard/classement"
+          color="amber"
         />
       </div>
 

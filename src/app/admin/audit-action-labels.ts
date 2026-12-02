@@ -31,6 +31,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   COURSE_SALES_PAGE_UPDATED: "Page de vente de formation modifiée",
   COURSE_THUMBNAIL_UPDATED: "Miniature de formation modifiée",
   COMMISSION_RULE_CREATED: "Règle de commission créée",
+  LEADERBOARD_PRIZES_UPDATED: "Primes du classement modifiées",
+  LEADERBOARD_MONTH_CLOSED: "Mois du classement clôturé, primes versées",
   SALE_REFUNDED: "Vente remboursée",
   WITHDRAWAL_APPROVED: "Retrait validé",
   WITHDRAWAL_REJECTED: "Retrait refusé",
