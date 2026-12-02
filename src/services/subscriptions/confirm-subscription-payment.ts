@@ -8,8 +8,10 @@ import { profiles } from "@/db/schema/profiles";
 import { subscriptions } from "@/db/schema/subscriptions";
 import {
   computeDirectSaleCommission,
+  getEffectiveRenewalRule,
   getEffectiveSubscriptionRule,
 } from "@/repositories/commission-rules";
+import { sponsorships } from "@/db/schema/sponsorships";
 import { getCurrentParameterValue } from "@/repositories/parameter-versions";
 import { graceEndsAtFor } from "@/repositories/subscriptions";
 import { createCommissionEvent } from "@/services/mlm/commission";
@@ -74,6 +76,24 @@ export async function computeSubscriptionCommission(
   };
 }
 
+// A renewal's commission (getEffectiveRenewalRule, 10 % by default): on
+// the price actually paid for the new year.
+export async function computeRenewalCommission(
+  executor: Executor,
+  input: { pricePaid: number; businessVolume: number },
+) {
+  const rule = await getEffectiveRenewalRule(executor);
+  if (!rule) return null;
+  const bvValueInCfa = await getCurrentParameterValue(
+    executor,
+    "bv.value_in_cfa",
+  );
+  return {
+    rule,
+    amount: computeDirectSaleCommission(rule, { ...input, bvValueInCfa }),
+  };
+}
+
 // Calendar-year arithmetic, not a fixed 365-day duration: a fixed
 // millisecond offset silently shortchanges a subscriber by a day whenever
 // the period crosses a leap day (e.g. 2027-09-15 -> 2028-09-15 is 366 days,
@@ -100,8 +120,12 @@ export function addOneYear(date: Date): Date {
 // later, so it always strictly grows — what lets getSubscriptionStatus just
 // check the single most-recent row (repositories/subscriptions.ts).
 //
-// Commission timing — explicit user decision: an ambassador is paid once,
-// on the buyer's very first subscription ever, never again on a renewal.
+// Commission timing — explicit user decision (2026-12): the sponsor earns
+// the first subscription's rate (30 % by default) on the buyer's very first
+// subscription, and the renewal rate (10 % by default) on each renewal
+// actually paid — only to the sponsor recorded for the buyer, never to
+// whoever's link the member last clicked, and never on a year an admin
+// gave away.
 // BV propagation is NOT limited to the first subscription though: every
 // confirmed period (initial or renewal) is a real sale event that
 // contributes to the ambassador's own upline generations, same as every
@@ -265,6 +289,34 @@ export async function confirmSubscriptionPurchase(
             commissionRuleId: commission.rule.id,
           },
         });
+      }
+    } else if (
+      !isFirstSubscription &&
+      !splitUntil &&
+      payment.method !== "ADMIN_CREDIT"
+    ) {
+      const sponsorship = await tx.query.sponsorships.findFirst({
+        where: eq(sponsorships.userId, buyerUserId),
+      });
+      if (sponsorship?.sponsorId === ambassadorUserId) {
+        const commission = await computeRenewalCommission(tx, {
+          pricePaid: subscription.pricePaid,
+          businessVolume: subscription.businessVolume,
+        });
+        if (commission && commission.amount > 0) {
+          await createCommissionEvent(tx, {
+            beneficiaryUserId: ambassadorUserId,
+            sourceUserId: buyerUserId,
+            type: "DIRECT_SALE",
+            amount: commission.amount,
+            dedupeKey: `DIRECT_SALE:RENEWAL:${subscription.id}`,
+            metadata: {
+              subscriptionId: subscription.id,
+              commissionRuleId: commission.rule.id,
+              renewal: true,
+            },
+          });
+        }
       }
     }
 

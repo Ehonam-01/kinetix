@@ -126,6 +126,30 @@ export async function getEffectiveCourseSaleRule(
   );
 }
 
+// A subscription renewal (explicit user decision, 2026-12: 10 %, editable
+// in the admin): its own DIRECT_SALE rule under this category, distinct
+// from the first subscription's default rule.
+export const SUBSCRIPTION_RENEWAL_CATEGORY = "RENOUVELLEMENT";
+
+export async function getEffectiveRenewalRule(
+  executor: Executor,
+): Promise<EffectiveCommissionRule | null> {
+  const rule = await executor.query.commissionRules.findFirst({
+    where: and(
+      eq(commissionRules.scope, "DIRECT_SALE"),
+      isNull(commissionRules.courseId),
+      eq(commissionRules.category, SUBSCRIPTION_RENEWAL_CATEGORY),
+      lte(commissionRules.effectiveFrom, sql`now()`),
+      or(
+        isNull(commissionRules.effectiveTo),
+        sql`${commissionRules.effectiveTo} > now()`,
+      ),
+    ),
+    orderBy: desc(commissionRules.effectiveFrom),
+  });
+  return rule ?? null;
+}
+
 // GENERATION scope is keyed by (levelCode, generation) exactly — no
 // resolution-order ambiguity like DIRECT_SALE's course/category/default
 // chain, since a generation only ever belongs to one level. Returns null

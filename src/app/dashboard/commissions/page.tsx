@@ -26,7 +26,7 @@ const TYPE_LABEL: Record<string, string> = {
   DIRECT_COMMISSION: "Commission directe",
   LEVEL_1_BONUS: "Bonus fin de niveau 1",
   LEVEL_COMMISSION: "Commission de génération",
-  DIRECT_SALE_COMMISSION: "Commission sur souscription directe",
+  DIRECT_SALE_COMMISSION: "Commission sur premier abonnement",
   // DIRECT_SALE_COMMISSION of a course sold on its own: see saleIdOf.
   GENERATION_COMMISSION: "Commission de génération (volume)",
   COMMISSION_REVERSAL: "Commission annulée",
@@ -50,6 +50,11 @@ const STATUS_LABEL: Record<string, string> = {
 function saleIdOf(metadata: unknown) {
   const saleId = (metadata as { saleId?: unknown } | null)?.saleId;
   return typeof saleId === "string" ? saleId : null;
+}
+
+// A subscription renewal's commission (confirm-subscription-payment.ts).
+function isRenewal(metadata: unknown) {
+  return (metadata as { renewal?: unknown } | null)?.renewal === true;
 }
 
 function formatXof(amount: number) {
@@ -175,7 +180,10 @@ export default async function CommissionsPage() {
                 <p className="font-medium">
                   {tx.type === "DIRECT_SALE_COMMISSION" && saleIdOf(tx.metadata)
                     ? "Commission sur vente de formation"
-                    : (TYPE_LABEL[tx.type] ?? tx.type)}
+                    : tx.type === "DIRECT_SALE_COMMISSION" &&
+                        isRenewal(tx.metadata)
+                      ? "Commission sur renouvellement"
+                      : (TYPE_LABEL[tx.type] ?? tx.type)}
                 </p>
                 {courseTitleBySale.get(saleIdOf(tx.metadata) ?? "") && (
                   <p className="text-muted-foreground text-xs">

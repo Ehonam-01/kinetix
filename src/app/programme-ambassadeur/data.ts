@@ -2,6 +2,8 @@ import "server-only";
 import { getLaunchOffer } from "@/services/pricing/launch-offer";
 import type { Executor } from "@/db/executor";
 import {
+  COURSE_SALE_CATEGORY,
+  SUBSCRIPTION_RENEWAL_CATEGORY,
   computeDirectSaleCommission,
   listEffectiveDirectSaleRules,
   listEffectiveGenerationRules,
@@ -28,6 +30,9 @@ export type CompensationLevel = {
 
 export type CompensationData = {
   directRatePercent: number | null;
+  // Renewals and courses sold alone (explicit user decision, 2026-12).
+  renewalRatePercent: number | null;
+  courseRatePercent: number | null;
   levels: CompensationLevel[];
   example: { price: number; commission: number } | null;
 };
@@ -60,6 +65,14 @@ export async function getCompensationData(
     defaultDirectRule?.commissionType === "PERCENTAGE"
       ? defaultDirectRule.rate / 100
       : null;
+  const percentOfCategory = (category: string) => {
+    const rule = directRules.find(
+      (r) => r.courseId === null && r.category === category,
+    );
+    return rule?.commissionType === "PERCENTAGE" && rule.rate > 0
+      ? rule.rate / 100
+      : null;
+  };
 
   // Generation pay per level, from the rules actually applied — all of a
   // level's generations, so a level whose generations pay differently
@@ -118,5 +131,11 @@ export async function getCompensationData(
     };
   }
 
-  return { directRatePercent, levels: compensationLevels, example };
+  return {
+    directRatePercent,
+    renewalRatePercent: percentOfCategory(SUBSCRIPTION_RENEWAL_CATEGORY),
+    courseRatePercent: percentOfCategory(COURSE_SALE_CATEGORY),
+    levels: compensationLevels,
+    example,
+  };
 }

@@ -21,6 +21,8 @@ type ClaimedCommission = {
   referral_username: string | null;
   // Set for a course sold on its own (services/lms/course-purchase.ts).
   course_title: string | null;
+  // A subscription renewal (confirm-subscription-payment.ts).
+  is_renewal: boolean;
 };
 
 const fmt = (amount: number) => `${amount.toLocaleString("fr-FR")} F`;
@@ -41,6 +43,18 @@ function buildEmail(c: ClaimedCommission, availableBalance: number) {
         `Ta commission de <strong>${fmt(c.amount)}</strong> a été ajoutée à ton solde.`,
         `Solde disponible : <strong>${fmt(availableBalance)}</strong>. Tu peux le retirer vers mobile money depuis ton espace, ou l'utiliser pour payer un abonnement.`,
         "Continue à partager ton lien : chaque formation vendue te rapporte une commission.",
+      ],
+    };
+  }
+  if (c.is_renewal) {
+    return {
+      subject: `+${fmt(c.amount)} : ton filleul a renouvelé son abonnement`,
+      lines: [
+        `Bonne nouvelle ${firstName} !`,
+        `${referral} vient de renouveler son abonnement Kinetix Africa.`,
+        `Ta commission de renouvellement de <strong>${fmt(c.amount)}</strong> a été ajoutée à ton solde.`,
+        `Solde disponible : <strong>${fmt(availableBalance)}</strong>. Tu peux le retirer vers mobile money depuis ton espace, ou l'utiliser pour payer un abonnement.`,
+        "Chaque année où tes filleuls renouvellent, tu touches à nouveau une commission.",
       ],
     };
   }
@@ -96,7 +110,8 @@ export async function sendCommissionEmails(): Promise<{
         (SELECT full_name FROM profiles WHERE id = ce.source_user_id) AS referral_name,
         (SELECT username FROM profiles WHERE id = ce.source_user_id) AS referral_username,
         (SELECT c.title FROM sales s JOIN courses c ON c.id = s.course_id
-          WHERE ce.dedupe_key = 'DIRECT_SALE:' || s.id::text) AS course_title
+          WHERE ce.dedupe_key = 'DIRECT_SALE:' || s.id::text) AS course_title,
+        (ce.dedupe_key LIKE 'DIRECT_SALE:RENEWAL:%') AS is_renewal
     `);
     if (claimed.length === 0) return { sent, failed };
 

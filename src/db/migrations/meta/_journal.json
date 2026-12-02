@@ -617,6 +617,13 @@
       "when": 1795440030119,
       "tag": "0087_course_sales_page",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796222269520,
+      "tag": "0088_affiliation_rates",
+      "breakpoints": true
     }
   ]
 }

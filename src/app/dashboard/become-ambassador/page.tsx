@@ -32,9 +32,9 @@ export default async function BecomeAmbassadorPage(
       <CardHeader>
         <CardTitle>Devenir ambassadeur</CardTitle>
         <CardDescription>
-          Gratuit. Vous gardez l&apos;accès à votre abonnement quoi qu&apos;il
-          arrive — rejoindre le programme ajoute un lien de parrainage, une
-          équipe et des commissions sur les souscriptions que vous apportez.
+          Gratuit. Tu gardes l&apos;accès à ton abonnement quoi qu&apos;il
+          arrive : rejoindre le programme ajoute un lien de parrainage et des
+          commissions sur les abonnements et formations que tu apportes.
         </CardDescription>
       </CardHeader>
       <CardContent>

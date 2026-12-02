@@ -25,11 +25,11 @@ export function PaCompensation({ data }: { data: CompensationData }) {
           <Reveal delayMs={100}>
             <div className="border-border bg-card mt-12 rounded-2xl border p-6 sm:p-8">
               <h3 className="font-heading text-lg font-semibold">
-                Commission directe
+                Premier abonnement
               </h3>
               <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-                Lorsqu&apos;un ambassadeur apporte directement un nouvel abonné
-                grâce à son lien personnel, à sa toute première souscription :
+                Lorsqu&apos;une personne que tu as parrainée prend son tout
+                premier abonnement :
               </p>
               <p className="text-primary mt-4 text-4xl font-bold">
                 {data.directRatePercent}&nbsp;%
@@ -72,11 +72,50 @@ export function PaCompensation({ data }: { data: CompensationData }) {
               <p className="text-muted-foreground mt-4 text-xs">
                 Exemples donnés à titre pédagogique, avec un prix d&apos;exemple
                 et le taux en vigueur : ce n&apos;est pas une promesse de gains.
-                La commission se calcule sur le prix réellement payé. La
-                commission n&apos;est versée que sur la première souscription de
-                chaque abonné réellement apporté, selon les règles du programme
-                ambassadeur.
+                La commission se calcule sur le prix réellement payé, selon les
+                règles du programme ambassadeur.
               </p>
+            </div>
+          </Reveal>
+        )}
+
+        {(data.renewalRatePercent != null ||
+          data.courseRatePercent != null) && (
+          <Reveal delayMs={150}>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {data.renewalRatePercent != null && (
+                <div className="border-border bg-card rounded-2xl border p-6">
+                  <h3 className="font-heading text-lg font-semibold">
+                    Chaque renouvellement
+                  </h3>
+                  <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                    Tous les ans, quand ton filleul renouvelle son abonnement :
+                  </p>
+                  <p className="text-primary mt-4 text-3xl font-bold">
+                    {data.renewalRatePercent}&nbsp;%
+                    <span className="text-muted-foreground ml-2 text-base font-normal">
+                      du prix payé
+                    </span>
+                  </p>
+                </div>
+              )}
+              {data.courseRatePercent != null && (
+                <div className="border-border bg-card rounded-2xl border p-6">
+                  <h3 className="font-heading text-lg font-semibold">
+                    Formations vendues
+                  </h3>
+                  <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                    Quand une personne achète une formation à l&apos;unité avec
+                    ton lien :
+                  </p>
+                  <p className="text-primary mt-4 text-3xl font-bold">
+                    {data.courseRatePercent}&nbsp;%
+                    <span className="text-muted-foreground ml-2 text-base font-normal">
+                      du prix payé
+                    </span>
+                  </p>
+                </div>
+              )}
             </div>
           </Reveal>
         )}

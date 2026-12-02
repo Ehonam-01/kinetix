@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import {
   COURSE_SALE_CATEGORY,
+  SUBSCRIPTION_RENEWAL_CATEGORY,
   listEffectiveDirectSaleRules,
   listEffectiveGenerationRules,
 } from "@/repositories/commission-rules";
@@ -16,6 +17,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { NewGenerationRuleForm } from "./new-generation-rule-form";
 import { NewRuleForm } from "./new-rule-form";
+import { AffiliationRateForm } from "./affiliation-rate-form";
 import { requireAdmin } from "@/services/auth/current-user";
 import { NETWORK_ENABLED } from "@/config/compensation";
 
@@ -68,15 +70,54 @@ export default async function AdminCommissionRulesPage() {
     (r) => r.levelCode == null || activeLevelCodes.includes(r.levelCode),
   );
   const titleByCourseId = new Map(courses.map((c) => [c.id, c.title]));
+  // The three affiliation rates (explicit user decision, 2026-12): each one
+  // the currently effective rule of its scope, shown as a percentage.
+  const percentOf = (category: string | null) => {
+    const rule = directSaleRules.find(
+      (r) => r.courseId === null && r.category === category,
+    );
+    return rule?.commissionType === "PERCENTAGE" ? rule.rate / 100 : null;
+  };
 
   return (
     <div className="space-y-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>Taux d&apos;affiliation</CardTitle>
+          <CardDescription>
+            Versés au parrain sur les achats de ses filleuls, s&apos;il est
+            ambassadeur et que son propre abonnement est en cours. Un nouveau
+            taux s&apos;applique aux ventes à partir de maintenant : aucune
+            commission déjà versée n&apos;est recalculée.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="divide-y">
+          <AffiliationRateForm
+            label="Premier abonnement"
+            hint="Sur le prix payé du tout premier abonnement du filleul."
+            category={null}
+            currentPercent={percentOf(null)}
+          />
+          <AffiliationRateForm
+            label="Renouvellement"
+            hint="Sur le prix payé de chaque renouvellement, au parrain enregistré du filleul. Rien sur une année offerte par l'admin."
+            category={SUBSCRIPTION_RENEWAL_CATEGORY}
+            currentPercent={percentOf(SUBSCRIPTION_RENEWAL_CATEGORY)}
+          />
+          <AffiliationRateForm
+            label="Formation vendue seule"
+            hint="Sur le prix d'une formation achetée à l'unité, sans abonnement."
+            category={COURSE_SALE_CATEGORY}
+            currentPercent={percentOf(COURSE_SALE_CATEGORY)}
+          />
+        </CardContent>
+      </Card>
+
       <div className="space-y-6">
         <p className="text-muted-foreground text-sm">
-          Commission versée à l&apos;ambassadeur dont le lien a mené à un achat
-          direct (section 11). Créer une règle ferme la précédente pour la même
-          portée à partir de maintenant — aucune commission déjà versée
-          n&apos;est recalculée.
+          Règles avancées : un taux propre à une formation, ou un montant fixe.
+          Créer une règle ferme la précédente pour la même portée à partir de
+          maintenant.
         </p>
 
         <Card>
@@ -117,9 +158,11 @@ export default async function AdminCommissionRulesPage() {
                         "Formation supprimée")
                       : rule.category === COURSE_SALE_CATEGORY
                         ? "Formations vendues seules (sans abonnement)"
-                        : rule.category
-                          ? `Catégorie : ${rule.category}`
-                          : "Règle par défaut (abonnement)"}
+                        : rule.category === SUBSCRIPTION_RENEWAL_CATEGORY
+                          ? "Renouvellements d'abonnement"
+                          : rule.category
+                            ? `Catégorie : ${rule.category}`
+                            : "Premier abonnement (règle par défaut)"}
                     {rule.cap != null &&
                       ` · plafond ${rule.cap.toLocaleString("fr-FR")} F`}
                   </CardDescription>
