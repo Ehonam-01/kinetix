@@ -1,7 +1,8 @@
 // The monthly best-sellers leaderboard (explicit user decision, 2026-12):
 // ambassadors ranked by the amount of their confirmed sales, admins never
 // ranked, a refunded sale taken out, and closing a month credits each
-// prize once — never twice.
+// ambassador the prize of the highest tier of sales they reached — once,
+// never twice.
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -129,16 +130,42 @@ describe("leaderboard (pglite)", () => {
     ]);
   });
 
-  it("closes a finished month once: each prize credited to its winner", async () => {
-    const { monthOf } = await import("@/repositories/leaderboard");
-    const { closeLeaderboardMonth, setLeaderboardPrizes } =
+  it("refuses tiers that don't go up", async () => {
+    const { setLeaderboardTiers } =
+      await import("@/services/admin/leaderboard");
+    await expect(
+      setLeaderboardTiers(admin, [
+        { threshold: 60000, amount: 6000 },
+        { threshold: 30000, amount: 2000 },
+      ]),
+    ).rejects.toThrow("seuil");
+    await expect(
+      setLeaderboardTiers(admin, [
+        { threshold: 30000, amount: 6000 },
+        { threshold: 60000, amount: 2000 },
+      ]),
+    ).rejects.toThrow("prime");
+  });
+
+  it("closes a finished month once: each ambassador paid the tier reached", async () => {
+    const { monthOf, tierFor } = await import("@/repositories/leaderboard");
+    const { closeLeaderboardMonth, setLeaderboardTiers } =
       await import("@/services/admin/leaderboard");
     const month = monthOf(new Date());
 
     // The month in progress can't be closed.
     await expect(closeLeaderboardMonth(admin, month)).rejects.toThrow();
 
-    await setLeaderboardPrizes(admin, [20000, 10000, 5000]);
+    const tiers = [
+      { threshold: 30000, amount: 2000 },
+      { threshold: 60000, amount: 6000 },
+      { threshold: 200000, amount: 20000 },
+    ];
+    await setLeaderboardTiers(admin, tiers);
+    expect(tierFor(tiers, 29999)).toBeNull();
+    expect(tierFor(tiers, 60000)?.amount).toBe(6000);
+    // Kofi now 70 000 F (2nd tier), Ama 35 000 F (1st tier).
+    await sell(kofi, 1);
     // A few days into the next month.
     const { end } = (await import("@/repositories/leaderboard")).monthBounds(
       month,
@@ -147,8 +174,8 @@ describe("leaderboard (pglite)", () => {
     vi.setSystemTime(new Date(end.getTime() + 2 * 86_400_000));
 
     const { totalPaid } = await closeLeaderboardMonth(admin, month);
-    // Two ranked ambassadors: the 3rd prize goes to nobody.
-    expect(totalPaid).toBe(30000);
+    // The highest tier reached only, not the sum; the admin never paid.
+    expect(totalPaid).toBe(8000);
     const rewards = await localDb.query.financialTransactions.findMany({
       where: eq(schema.financialTransactions.type, "REWARD"),
     });
@@ -157,8 +184,8 @@ describe("leaderboard (pglite)", () => {
         .map((r: { userId: string; amount: number }) => [r.userId, r.amount])
         .sort((a: number[], b: number[]) => Number(b[1]) - Number(a[1])),
     ).toEqual([
-      [ama, 20000],
-      [kofi, 10000],
+      [kofi, 6000],
+      [ama, 2000],
     ]);
 
     await expect(closeLeaderboardMonth(admin, month)).rejects.toThrow();

@@ -6,11 +6,13 @@ import { ambassadorProfiles } from "@/db/schema/ambassador-profiles";
 import {
   getMonthlyRanking,
   listLeaderboardClosings,
-  listLeaderboardPrizes,
+  listLeaderboardTiers,
   monthBounds,
   monthLabel,
   monthOf,
+  nextTierFor,
   publicName,
+  tierFor,
 } from "@/repositories/leaderboard";
 import { requireMemberArea } from "@/services/auth/current-user";
 import { cn } from "@/lib/utils";
@@ -23,9 +25,9 @@ function placeLabel(rank: number) {
 }
 
 // The monthly best-sellers leaderboard as an ambassador sees it (explicit
-// user decision, 2026-12): the prizes, their own place and what separates
-// them from the next one, the top of the month — first name and initial
-// only — and last month's winners.
+// user decision, 2026-12): what they sold, the prize tier reached and how
+// far the next one is, the tiers, the top of the month — first name and
+// initial only — and last month's prize winners.
 export default async function LeaderboardPage() {
   const { profile } = await requireMemberArea();
   if (profile.status !== "ACTIVE") redirect("/dashboard");
@@ -36,35 +38,36 @@ export default async function LeaderboardPage() {
 
   const now = new Date();
   const month = monthOf(now);
-  const [ranking, prizes, closings] = await Promise.all([
+  const [ranking, tiers, closings] = await Promise.all([
     getMonthlyRanking(db, month),
-    listLeaderboardPrizes(db),
+    listLeaderboardTiers(db),
     listLeaderboardClosings(db, 1),
   ]);
-  const prizeByRank = new Map(prizes.map((p) => [p.rank, p.amount]));
   const daysLeft = Math.max(
     1,
     Math.ceil((monthBounds(month).end.getTime() - now.getTime()) / 86_400_000),
   );
 
   const mine = ranking.find((r) => r.userId === profile.id) ?? null;
-  const ahead = mine ? (ranking[mine.rank - 2] ?? null) : null;
-  // Where the prizes stop: the amount to beat to get into them.
-  const lastPrized = prizes.length > 0 ? ranking[prizes.length - 1] : null;
+  const sold = mine?.salesAmount ?? 0;
+  const reached = tierFor(tiers, sold);
+  const next = nextTierFor(tiers, sold);
   const lastClosed = closings[0] ?? null;
+  // Progress towards the next tier, from the one already reached.
+  const from = reached?.threshold ?? 0;
+  const progress = next
+    ? Math.min(100, Math.round(((sold - from) / (next.threshold - from)) * 100))
+    : 100;
 
   let nudge: string;
-  if (!mine) {
-    nudge =
-      prizes.length > 0 && ranking.length < prizes.length
-        ? "Une seule vente ce mois-ci et tu entres dans les places récompensées."
-        : lastPrized
-          ? `Vends pour plus de ${fmt(lastPrized.salesAmount)} ce mois-ci pour entrer dans les places récompensées.`
-          : "Ta première vente du mois te fait entrer dans le classement.";
-  } else if (mine.rank === 1) {
-    nudge = "Tu es en tête ce mois-ci. Garde ta place jusqu'à la fin du mois !";
+  if (tiers.length === 0) {
+    nudge = mine
+      ? "Continue : chaque vente te fait monter dans le classement."
+      : "Ta première vente du mois te fait entrer dans le classement.";
+  } else if (next) {
+    nudge = `Encore ${fmt(next.threshold - sold)} de ventes ce mois-ci et tu débloques une prime de ${fmt(next.amount)}.`;
   } else {
-    nudge = `${fmt(ahead!.salesAmount - mine.salesAmount + 1)} de ventes en plus et tu passes ${placeLabel(mine.rank - 1)}.`;
+    nudge = `Tu as atteint le plus haut palier : ${fmt(reached!.amount)} de prime ce mois-ci. Bravo !`;
   }
 
   return (
@@ -80,45 +83,71 @@ export default async function LeaderboardPage() {
 
       <div className="from-primary to-primary/75 text-primary-foreground rounded-2xl bg-linear-to-br p-5 shadow-lg sm:p-6">
         <p className="text-primary-foreground/80 text-sm">
-          Ta place ce mois-ci
+          Tes ventes ce mois-ci
         </p>
         <p className="mt-1 text-3xl font-bold tabular-nums">
-          {mine ? placeLabel(mine.rank) : "Pas encore classé"}
+          {fmt(sold)}
           {mine && (
             <span className="text-primary-foreground/80 ml-2 text-base font-normal">
-              {fmt(mine.salesAmount)} vendus
+              · {placeLabel(mine.rank)} du classement
             </span>
           )}
         </p>
-        {mine && prizeByRank.has(mine.rank) && (
+        {reached && (
           <p className="mt-1 text-sm font-medium">
-            Prime en jeu à cette place : {fmt(prizeByRank.get(mine.rank)!)}
+            Prime acquise : {fmt(reached.amount)}
           </p>
+        )}
+        {next && (
+          <div
+            className="bg-primary-foreground/20 mt-4 h-2 overflow-hidden rounded-full"
+            role="progressbar"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Progression vers le prochain palier"
+          >
+            <div
+              className="bg-brand-accent h-full rounded-full"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
         )}
         <p className="text-primary-foreground/90 mt-3 text-sm">{nudge}</p>
       </div>
 
-      {prizes.length > 0 && (
+      {tiers.length > 0 && (
         <section className="bg-card rounded-2xl border p-5">
           <h2 className="flex items-center gap-2 font-semibold">
             <Trophy className="text-brand-accent size-4" />
             Les primes du mois
           </h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {prizes.map((p) => (
+          <ul className="mt-3 divide-y text-sm">
+            {tiers.map((t) => (
               <li
-                key={p.rank}
-                className="bg-muted/60 rounded-xl px-3 py-2 text-sm"
+                key={t.threshold}
+                className={cn(
+                  "flex justify-between gap-3 py-2",
+                  reached?.threshold === t.threshold && "font-semibold",
+                )}
               >
-                <span className="font-semibold">{placeLabel(p.rank)}</span> :{" "}
-                <span className="tabular-nums">{fmt(p.amount)}</span>
+                <span>
+                  {fmt(t.threshold)} vendus
+                  {sold >= t.threshold && (
+                    <span className="ml-2 text-xs text-emerald-600">
+                      atteint
+                    </span>
+                  )}
+                </span>
+                <span className="tabular-nums">prime {fmt(t.amount)}</span>
               </li>
             ))}
           </ul>
           <p className="text-muted-foreground mt-3 text-xs">
-            Versées sur ton solde après la validation du classement en début de
-            mois suivant, retirables comme une commission. Une vente remboursée
-            est retirée du classement.
+            Tu touches la prime du plus haut palier atteint, quel que soit ton
+            rang. Elle est versée sur ton solde après la validation du mois,
+            début du mois suivant, et se retire comme une commission. Une vente
+            remboursée est retirée de ton total.
           </p>
         </section>
       )}
@@ -171,7 +200,7 @@ export default async function LeaderboardPage() {
       {lastClosed && lastClosed.winners.length > 0 && (
         <section className="bg-card rounded-2xl border p-5">
           <h2 className="font-semibold">
-            Gagnants de {monthLabel(lastClosed.month)}
+            Primes versées pour {monthLabel(lastClosed.month)}
           </h2>
           <ul className="mt-3 space-y-1.5 text-sm">
             {lastClosed.winners.map((w) => (

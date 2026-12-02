@@ -2,12 +2,14 @@ import Link from "next/link";
 import { db } from "@/db/client";
 import {
   getMonthlyRanking,
-  LEADERBOARD_MAX_PRIZES,
+  LEADERBOARD_MAX_TIERS,
   listLeaderboardClosings,
-  listLeaderboardPrizes,
+  listLeaderboardTiers,
   listMonthsToClose,
   monthLabel,
   monthOf,
+  tierFor,
+  type LeaderboardTier,
   type RankedAmbassador,
 } from "@/repositories/leaderboard";
 import { requireAdmin } from "@/services/auth/current-user";
@@ -18,17 +20,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { PrizesForm } from "./prizes-form";
+import { TiersForm } from "./tiers-form";
 import { CloseMonthButton } from "./close-month-button";
 
 const fmt = (amount: number) => `${amount.toLocaleString("fr-FR")} F`;
 
 function RankingTable({
   ranking,
-  prizeByRank,
+  tiers,
 }: {
   ranking: RankedAmbassador[];
-  prizeByRank: Map<number, number>;
+  tiers: LeaderboardTier[];
 }) {
   if (ranking.length === 0) {
     return (
@@ -57,7 +59,9 @@ function RankingTable({
             {fmt(r.salesAmount)}
           </span>
           <span className="w-24 shrink-0 text-right text-xs text-emerald-600 tabular-nums">
-            {prizeByRank.has(r.rank) ? `+${fmt(prizeByRank.get(r.rank)!)}` : ""}
+            {tierFor(tiers, r.salesAmount)
+              ? `+${fmt(tierFor(tiers, r.salesAmount)!.amount)}`
+              : ""}
           </span>
         </li>
       ))}
@@ -66,18 +70,17 @@ function RankingTable({
 }
 
 // The monthly best-sellers leaderboard (explicit user decision, 2026-12):
-// the prizes by place, the month in progress, the months to validate (the
+// the tiers of sales and their prizes, the month in progress, the months to validate (the
 // prizes are paid only then), and the months already paid.
 export default async function AdminLeaderboardPage() {
   await requireAdmin();
   const currentMonth = monthOf(new Date());
-  const [prizes, current, toClose, closings] = await Promise.all([
-    listLeaderboardPrizes(db),
+  const [tiers, current, toClose, closings] = await Promise.all([
+    listLeaderboardTiers(db),
     getMonthlyRanking(db, currentMonth),
     listMonthsToClose(db),
     listLeaderboardClosings(db),
   ]);
-  const prizeByRank = new Map(prizes.map((p) => [p.rank, p.amount]));
   const pending = await Promise.all(
     toClose.map(async (month) => ({
       month,
@@ -89,24 +92,24 @@ export default async function AdminLeaderboardPage() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Primes par place</CardTitle>
+          <CardTitle>Paliers de primes</CardTitle>
           <CardDescription>
-            Affichées aux ambassadeurs dès maintenant. Un mois est payé avec les
-            primes en vigueur au moment où tu le valides.
+            Chaque ambassadeur dont les ventes du mois atteignent un palier
+            touche sa prime, quel que soit son rang. Affichés aux ambassadeurs
+            dès maintenant ; un mois est payé avec les paliers en vigueur au
+            moment où tu le valides.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <PrizesForm
-            current={prizes.map((p) => p.amount)}
-            max={LEADERBOARD_MAX_PRIZES}
-          />
+          <TiersForm current={tiers} max={LEADERBOARD_MAX_TIERS} />
         </CardContent>
       </Card>
 
       {pending.map(({ month, ranking }) => {
-        const total = ranking
-          .slice(0, prizes.length)
-          .reduce((sum, r) => sum + (prizeByRank.get(r.rank) ?? 0), 0);
+        const total = ranking.reduce(
+          (sum, r) => sum + (tierFor(tiers, r.salesAmount)?.amount ?? 0),
+          0,
+        );
         return (
           <Card key={month} className="border-brand-accent/50">
             <CardHeader>
@@ -118,7 +121,7 @@ export default async function AdminLeaderboardPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <RankingTable ranking={ranking} prizeByRank={prizeByRank} />
+              <RankingTable ranking={ranking} tiers={tiers} />
               <CloseMonthButton
                 month={month}
                 label={monthLabel(month)}
@@ -139,7 +142,7 @@ export default async function AdminLeaderboardPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <RankingTable ranking={current} prizeByRank={prizeByRank} />
+          <RankingTable ranking={current} tiers={tiers} />
         </CardContent>
       </Card>
 

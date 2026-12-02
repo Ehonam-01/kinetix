@@ -3,7 +3,7 @@ import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Executor } from "@/db/executor";
 import {
   leaderboardClosings,
-  leaderboardPrizes,
+  leaderboardTiers,
   leaderboardWinners,
 } from "@/db/schema/leaderboard";
 import { profiles } from "@/db/schema/profiles";
@@ -18,8 +18,28 @@ import { graceEndsAtFor } from "./subscriptions";
 // and can't be closed.
 export const LEADERBOARD_START_MONTH = "2026-12-01";
 
-// At most this many places can carry a prize.
-export const LEADERBOARD_MAX_PRIZES = 10;
+// At most this many tiers of sales.
+export const LEADERBOARD_MAX_TIERS = 10;
+
+export type LeaderboardTier = { threshold: number; amount: number };
+
+// The highest tier a month's sales reach (tiers sorted by threshold), or
+// null below the first one. One tier only: reaching a higher one replaces
+// the lower prize, it doesn't add to it.
+export function tierFor(
+  tiers: LeaderboardTier[],
+  salesAmount: number,
+): LeaderboardTier | null {
+  return tiers.filter((t) => salesAmount >= t.threshold).at(-1) ?? null;
+}
+
+// The next tier to reach, or null once the highest is reached.
+export function nextTierFor(
+  tiers: LeaderboardTier[],
+  salesAmount: number,
+): LeaderboardTier | null {
+  return tiers.find((t) => salesAmount < t.threshold) ?? null;
+}
 
 // "YYYY-MM-01" for the month containing `at`.
 export function monthOf(at: Date): string {
@@ -150,11 +170,16 @@ export async function getMonthlyRanking(
     }));
 }
 
-export async function listLeaderboardPrizes(executor: Executor) {
+export async function listLeaderboardTiers(
+  executor: Executor,
+): Promise<LeaderboardTier[]> {
   return executor
-    .select({ rank: leaderboardPrizes.rank, amount: leaderboardPrizes.amount })
-    .from(leaderboardPrizes)
-    .orderBy(asc(leaderboardPrizes.rank));
+    .select({
+      threshold: leaderboardTiers.threshold,
+      amount: leaderboardTiers.amount,
+    })
+    .from(leaderboardTiers)
+    .orderBy(asc(leaderboardTiers.threshold));
 }
 
 export async function findLeaderboardClosing(

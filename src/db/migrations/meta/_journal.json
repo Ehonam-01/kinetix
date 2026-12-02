@@ -631,6 +631,13 @@
       "when": 1796224783055,
       "tag": "0089_leaderboard",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796226918905,
+      "tag": "0090_leaderboard_tiers",
+      "breakpoints": true
     }
   ]
 }

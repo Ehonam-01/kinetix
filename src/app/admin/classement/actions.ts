@@ -2,15 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/services/auth/current-user";
+import type { LeaderboardTier } from "@/repositories/leaderboard";
 import {
   closeLeaderboardMonth,
-  setLeaderboardPrizes,
+  setLeaderboardTiers,
 } from "@/services/admin/leaderboard";
 
-export async function setLeaderboardPrizesAction(amounts: number[]) {
+export async function setLeaderboardTiersAction(tiers: LeaderboardTier[]) {
   const { profile } = await requireAdmin();
   try {
-    await setLeaderboardPrizes(profile.id, amounts);
+    await setLeaderboardTiers(profile.id, tiers);
     revalidatePath("/admin/classement");
     revalidatePath("/dashboard/classement");
     return { error: null };

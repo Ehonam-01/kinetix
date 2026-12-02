@@ -13,13 +13,28 @@ import { profiles } from "./profiles";
 
 // The monthly best-sellers leaderboard (explicit user decision, 2026-12):
 // ambassadors ranked by the amount of their confirmed sales each month,
-// cash prizes for the first places. The ranking itself is never stored
+// cash prizes by tier of sales. The ranking itself is never stored
 // while the month runs — it's computed from the commissions paid
-// (repositories/leaderboard.ts); only the admin's prizes and each closed
+// (repositories/leaderboard.ts); only the admin's tiers and each closed
 // month's winners are.
 
-// The prize for each place, set by the admin (/admin/classement). Read at
-// closing time: a month is paid with the prizes in force when it's closed.
+// The prizes are tiers of sales (explicit user decision, 2026-12): every
+// ambassador whose sales in the month reach a threshold earns that tier's
+// prize — the highest tier reached only, whatever their rank. Set by the
+// admin (/admin/classement), read at closing time: a month is paid with
+// the tiers in force when it's closed.
+export const leaderboardTiers = pgTable("leaderboard_tiers", {
+  // F CFA of sales in the month.
+  threshold: integer("threshold").primaryKey(),
+  amount: integer("amount").notNull(),
+  updatedBy: uuid("updated_by").references(() => profiles.id),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// A prize per place, the first design (migration 0089), replaced by the
+// tiers above before any prize was set: left in place, unused.
 export const leaderboardPrizes = pgTable("leaderboard_prizes", {
   rank: smallint("rank").primaryKey(),
   amount: integer("amount").notNull(),
@@ -62,6 +77,8 @@ export const leaderboardWinners = pgTable(
     // What they sold that month, as ranked.
     salesAmount: integer("sales_amount").notNull(),
     prize: integer("prize").notNull(),
+    // The tier reached (its threshold).
+    tierThreshold: integer("tier_threshold"),
     // The ledger row that credited the prize to their balance.
     financialTransactionId: uuid("financial_transaction_id").references(
       () => financialTransactions.id,
