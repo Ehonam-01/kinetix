@@ -31,6 +31,7 @@ import { getSupportWhatsapp } from "@/repositories/payment-settings";
 import {
   getWorkshop,
   listSessionsWithAvailability,
+  withoutPastSessions,
 } from "@/repositories/workshops";
 import {
   AUDIENCES,
@@ -239,6 +240,11 @@ function EventInfo({
 
 // One card per city: its date and hours, its place, its price. The seats
 // left are on the form, live.
+// "14 h – 18 h" never split across two lines.
+function keepHoursTogether(text: string) {
+  return text.replace(/(\d+) h/g, "$1 h").replace(/h – (\d)/g, "h – $1");
+}
+
 function SessionCards({
   sessions,
   className,
@@ -246,11 +252,14 @@ function SessionCards({
   sessions: LiveSession[];
   className?: string;
 }) {
+  // As many columns as sessions (up to 3), so two sessions fill the row
+  // instead of leaving an empty third column.
   return (
     <ul
       className={cn(
         "grid gap-3 text-left",
-        sessions.length > 1 && "sm:grid-cols-3",
+        sessions.length === 2 && "sm:grid-cols-2",
+        sessions.length > 2 && "sm:grid-cols-3",
         className,
       )}
     >
@@ -275,7 +284,7 @@ function SessionCards({
               aria-hidden="true"
               className="text-brand-accent mt-0.5 size-4 shrink-0"
             />
-            {session.when}
+            {keepHoursTogether(session.when)}
           </p>
           <p className="text-muted-foreground mt-1 flex items-start gap-1.5 text-sm">
             <MapPin
@@ -346,18 +355,6 @@ const INCLUDED_ICONS = [
   Users,
   Award,
 ];
-
-// A session that's over leaves the page (explicit user decision: Lomé
-// once the 28 November session was done). Its participants keep their own
-// page (merci). Should every session be over, they all stay, so the page
-// never shows an empty programme.
-function withoutPastSessions<T extends { session: { endsAt: Date } }>(
-  rows: T[],
-): T[] {
-  const now = Date.now();
-  const upcoming = rows.filter((row) => row.session.endsAt.getTime() > now);
-  return upcoming.length > 0 ? upcoming : rows;
-}
 
 export default async function AtelierVideoIaPage() {
   const [workshop, supportWhatsapp] = await Promise.all([
@@ -442,7 +439,14 @@ export default async function AtelierVideoIaPage() {
             <EventInfo {...eventInfo} className="order-2 mt-4" />
             <SessionCards
               sessions={sessions}
-              className="order-2 mx-auto mt-4 max-w-4xl"
+              className={cn(
+                "order-2 mx-auto mt-4 w-full",
+                sessions.length > 2
+                  ? "max-w-4xl"
+                  : sessions.length === 2
+                    ? "max-w-3xl lg:max-w-xl"
+                    : "max-w-sm",
+              )}
             />
 
             <div className="relative order-1 mx-auto mt-5 w-full max-w-3xl lg:max-w-xl">

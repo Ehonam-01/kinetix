@@ -7,6 +7,7 @@ import { getSupportWhatsapp } from "@/repositories/payment-settings";
 import {
   getWorkshop,
   listSessionsWithAvailability,
+  withoutPastSessions,
 } from "@/repositories/workshops";
 import { WHATSAPP_REGISTER_TEXT } from "../_components/content";
 import {
@@ -39,9 +40,9 @@ export default async function AtelierInscriptionPage() {
     getWorkshop(db),
     getSupportWhatsapp(db),
   ]);
-  const sessions = (await listSessionsWithAvailability(db, workshop.id)).map(
-    toLiveSession,
-  );
+  const sessions = withoutPastSessions(
+    await listSessionsWithAvailability(db, workshop.id),
+  ).map(toLiveSession);
 
   return (
     <WorkshopLiveProvider

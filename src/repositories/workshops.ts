@@ -77,6 +77,19 @@ export async function listSessionsWithAvailability(
   );
 }
 
+// What visitors are offered: a session that's over leaves the sales page
+// and the registration form (explicit user decision: Lomé once the 28
+// November session was done). Its participants keep their own page
+// (merci). Should every session be over, they all stay, so the page never
+// shows an empty programme.
+export function withoutPastSessions<T extends { session: { endsAt: Date } }>(
+  rows: T[],
+): T[] {
+  const now = Date.now();
+  const upcoming = rows.filter((row) => row.session.endsAt.getTime() > now);
+  return upcoming.length > 0 ? upcoming : rows;
+}
+
 export async function countPaidRegistrations(
   executor: Executor,
   workshopId: string,
