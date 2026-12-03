@@ -6,6 +6,7 @@ import { payments } from "@/db/schema/payments";
 import { getCurrentParameterValue } from "@/repositories/parameter-versions";
 import { resolveSaleAttribution } from "@/services/attribution/resolve-referral";
 import { getActivePaymentProvider } from "@/services/payments/provider-selector";
+import { bictorysSupports } from "@/config/bictorys-country-operators";
 import { saspayProvider } from "@/services/payments/saspay";
 import { isSaspayEnabled } from "@/repositories/payment-settings";
 import { OTHER_COUNTRY } from "@/config/paydunya-countries";
@@ -85,6 +86,14 @@ export async function initiateSubscriptionPayment(input: {
     input.country === OTHER_COUNTRY
       ? saspayProvider
       : await getActivePaymentProvider(db);
+  if (
+    provider.name === "BICTORYS" &&
+    !bictorysSupports(input.country, input.operator)
+  ) {
+    throw new Error(
+      "Ce pays ou cet opérateur n'est pas disponible pour le moment. Choisis-en un autre dans la liste.",
+    );
+  }
   const discount = workshopCode
     ? await reserveWorkshopDiscount(db, workshopCode)
     : 0;

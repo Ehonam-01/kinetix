@@ -9,6 +9,8 @@ import {
 } from "@/config/paydunya-countries";
 import { MOBILE_MONEY_OPERATOR_OPTIONS } from "@/config/mobile-money-operators";
 import { PAYDUNYA_OPERATORS_BY_COUNTRY } from "@/config/paydunya-country-operators";
+import { BICTORYS_COUNTRY_OPTIONS } from "@/config/bictorys-countries";
+import { OPERATORS_BY_COUNTRY as BICTORYS_OPERATORS_BY_COUNTRY } from "@/config/bictorys-country-operators";
 import {
   PAYDUNYA_REQUIRES_ADDRESS,
   PAYDUNYA_REQUIRES_OTP,
@@ -27,7 +29,6 @@ import { trackMarketingEvent } from "@/lib/marketing-events";
 
 const POLL_INTERVAL_MS = 4000;
 const MAX_POLLS = 75;
-const COUNTRY_OPTIONS = PAYDUNYA_COUNTRY_OPTIONS;
 
 // Starts the charge: the full subscription by default, or one deposit
 // towards an installment plan (installment-panel.tsx).
@@ -46,6 +47,7 @@ export function PaydunyaSubscribeForm({
   submitLabel = "Payer",
   otherCountries = false,
   workshopDiscount = false,
+  provider = "PAYDUNYA",
 }: {
   price: number;
   start?: StartPayment;
@@ -55,7 +57,18 @@ export function PaydunyaSubscribeForm({
   otherCountries?: boolean;
   // Offers the field for the code a workshop participant received.
   workshopDiscount?: boolean;
+  // The provider that will charge: while Bictorys is active, only its own
+  // countries and operators are offered (no Cameroun, Expresso, Wizall,
+  // Djamo or Celtiis Cash, which only PayDunya takes).
+  provider?: string;
 }) {
+  const bictorys = provider === "BICTORYS";
+  const COUNTRY_OPTIONS = bictorys
+    ? BICTORYS_COUNTRY_OPTIONS
+    : PAYDUNYA_COUNTRY_OPTIONS;
+  const operatorsByCountry: Record<string, string[]> = bictorys
+    ? BICTORYS_OPERATORS_BY_COUNTRY
+    : PAYDUNYA_OPERATORS_BY_COUNTRY;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [country, setCountry] = useState("");
@@ -84,7 +97,7 @@ export function PaydunyaSubscribeForm({
 
   const availableOperators = country
     ? MOBILE_MONEY_OPERATOR_OPTIONS.filter((o) =>
-        (PAYDUNYA_OPERATORS_BY_COUNTRY[country] ?? []).includes(o.value),
+        (operatorsByCountry[country] ?? []).includes(o.value),
       )
     : MOBILE_MONEY_OPERATOR_OPTIONS;
 

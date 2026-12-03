@@ -18,3 +18,11 @@ export const OPERATORS_BY_COUNTRY: Record<string, Operator[]> = {
   ML: ["ORANGE_MONEY", "MOOV_MONEY"],
   TG: ["TOGOCELL", "MOOV_MONEY", "MOBICASH"],
 };
+
+// What Bictorys can actually charge: a country of its own list with one of
+// that country's operators. Anything else (Cameroun, Expresso, Wizall,
+// Djamo, Celtiis Cash: PayDunya only) is refused before a payment starts.
+export function bictorysSupports(country?: string, operator?: string) {
+  if (!country || !operator) return false;
+  return (OPERATORS_BY_COUNTRY[country] ?? []).includes(operator as Operator);
+}

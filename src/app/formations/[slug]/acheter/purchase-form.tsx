@@ -9,16 +9,19 @@ export function CoursePurchaseForm({
   courseId,
   price,
   otherCountries,
+  provider,
 }: {
   courseId: string;
   price: number;
   otherCountries: boolean;
+  provider: string;
 }) {
   return (
     <PaydunyaSubscribeForm
       price={price}
       submitLabel={`Payer ${price.toLocaleString("fr-FR")} F`}
       otherCountries={otherCountries}
+      provider={provider}
       start={(country, operator, phone, otp, address) =>
         buyCourseAction(courseId, country, operator, phone, otp, address)
       }

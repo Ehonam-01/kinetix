@@ -20,6 +20,7 @@ import { isSaspayEnabled } from "@/repositories/payment-settings";
 import { hasActiveSubscription } from "@/repositories/subscriptions";
 import { resolveSaleAttribution } from "@/services/attribution/resolve-referral";
 import { getActivePaymentProvider } from "@/services/payments/provider-selector";
+import { bictorysSupports } from "@/config/bictorys-country-operators";
 import { saspayProvider } from "@/services/payments/saspay";
 
 // A course bought on its own, for life (explicit user decision): its
@@ -95,6 +96,14 @@ export async function initiateCoursePurchase(input: {
     input.country === OTHER_COUNTRY
       ? saspayProvider
       : await getActivePaymentProvider(db);
+  if (
+    provider.name === "BICTORYS" &&
+    !bictorysSupports(input.country, input.operator)
+  ) {
+    throw new Error(
+      "Ce pays ou cet opérateur n'est pas disponible pour le moment. Choisis-en un autre dans la liste.",
+    );
+  }
   // Same rule as the subscription: the sponsor named at sign-up when an
   // active ambassador, else the referral link followed.
   const attribution = await resolveSaleAttribution(

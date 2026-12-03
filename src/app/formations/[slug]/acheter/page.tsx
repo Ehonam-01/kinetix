@@ -10,7 +10,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import { cn } from "@/lib/utils";
 import { getPublicCourse, hasCourseAccess } from "@/repositories/courses";
-import { isSaspayEnabled } from "@/repositories/payment-settings";
+import {
+  getActiveProviderKey,
+  isSaspayEnabled,
+} from "@/repositories/payment-settings";
 import { getCurrentUser } from "@/services/auth/current-user";
 import { coursePurchaseRefusal } from "@/services/lms/course-purchase";
 import { CoursePurchaseForm } from "./purchase-form";
@@ -91,6 +94,7 @@ export default async function BuyCoursePage(
         courseId={course.id}
         price={price}
         otherCountries={await isSaspayEnabled(db)}
+        provider={await getActiveProviderKey(db)}
       />
     );
   }
