@@ -67,7 +67,7 @@ import {
 
 const TITLE = `Kinetix AI Video Masterclass — ${SITE_NAME}`;
 const DESCRIPTION =
-  "Crée ta première publicité vidéo professionnelle avec l'IA en une demi-journée, et découvre comment transformer cette compétence en source de revenus. Atelier 100 % pratique à Lomé (28 novembre), Kara (5 décembre) et Notsé (6 décembre).";
+  "Crée ta première publicité vidéo professionnelle avec l'IA en une demi-journée, et découvre comment transformer cette compétence en source de revenus. Atelier 100 % pratique à Kara (5 décembre) et Notsé (6 décembre).";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -347,15 +347,28 @@ const INCLUDED_ICONS = [
   Award,
 ];
 
+// A session that's over leaves the page (explicit user decision: Lomé
+// once the 28 November session was done). Its participants keep their own
+// page (merci). Should every session be over, they all stay, so the page
+// never shows an empty programme.
+function withoutPastSessions<T extends { session: { endsAt: Date } }>(
+  rows: T[],
+): T[] {
+  const now = Date.now();
+  const upcoming = rows.filter((row) => row.session.endsAt.getTime() > now);
+  return upcoming.length > 0 ? upcoming : rows;
+}
+
 export default async function AtelierVideoIaPage() {
   const [workshop, supportWhatsapp] = await Promise.all([
     getWorkshop(db),
     getSupportWhatsapp(db),
   ]);
-  const [sessionRows, testimonials] = await Promise.all([
+  const [allSessionRows, testimonials] = await Promise.all([
     listSessionsWithAvailability(db, workshop.id),
     listTestimonials(db, workshop.id, { publishedOnly: true }),
   ]);
+  const sessionRows = withoutPastSessions(allSessionRows);
   const sessions = sessionRows.map(toLiveSession);
   const whatsappUrl = (text: string) =>
     supportWhatsapp ? whatsappHref(supportWhatsapp, text) : null;
