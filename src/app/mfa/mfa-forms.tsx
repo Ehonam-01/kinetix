@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,13 +52,17 @@ function CodeField({
 
 // Runs a code check once per code: a code already being checked isn't sent
 // twice (the 6th digit and a click on the button arriving together). After
-// a refusal, the field is emptied and focused for the next try.
+// a refusal, the field is emptied and focused for the next try. Once the
+// code is accepted, « Code accepté » shows at once and /admin opens: the
+// transition stays pending until it has loaded.
 function useCodeSubmit(
   check: (code: string) => Promise<{ error?: string | null } | undefined>,
 ) {
   const [pending, startTransition] = useTransition();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const router = useRouter();
   const inFlight = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -66,18 +71,20 @@ function useCodeSubmit(
     inFlight.current = value;
     setError(null);
     startTransition(async () => {
-      // Only returns on failure — success redirects to /admin.
       const result = await check(value);
       if (result?.error) {
         setError(result.error);
         setCode("");
         inFlight.current = null;
         setTimeout(() => inputRef.current?.focus(), 0);
+        return;
       }
+      setAccepted(true);
+      router.replace("/admin");
     });
   }
 
-  return { pending, code, setCode, error, submit, inputRef };
+  return { pending, accepted, code, setCode, error, submit, inputRef };
 }
 
 export function MfaEnrollForm() {
@@ -154,7 +161,11 @@ export function MfaEnrollForm() {
         disabled={confirm.pending || confirm.code.length !== 6}
         onClick={() => confirm.submit(confirm.code)}
       >
-        {confirm.pending ? "Vérification..." : "Activer"}
+        {confirm.accepted
+          ? "Code accepté, ouverture de l'administration..."
+          : confirm.pending
+            ? "Vérification..."
+            : "Activer"}
       </Button>
     </div>
   );
@@ -184,7 +195,11 @@ export function MfaVerifyForm() {
         disabled={verify.pending || verify.code.length !== 6}
         onClick={() => verify.submit(verify.code)}
       >
-        {verify.pending ? "Vérification..." : "Valider"}
+        {verify.accepted
+          ? "Code accepté, ouverture de l'administration..."
+          : verify.pending
+            ? "Vérification..."
+            : "Valider"}
       </Button>
     </div>
   );

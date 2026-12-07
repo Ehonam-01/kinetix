@@ -73,18 +73,35 @@ export async function startMfaEnrollmentAction() {
   };
 }
 
-async function verifyCode(factorId: string, rawCode: string) {
-  const { profile } = await requireAdminAccount();
-  if (await isRateLimited("otpConfirm", `user:${profile.id}`)) {
-    return { error: RATE_LIMIT_MESSAGE };
-  }
+// Success returns { error: null } and the browser opens /admin itself
+// (mfa-forms.tsx): a redirect here made the action's response wait for the
+// whole admin dashboard to render, with the form stuck on « Vérification... ».
+// The network round trips are cut to the minimum: the factor comes from the
+// user Supabase already returned for this request (no listFactors, which
+// asks Supabase for the user again), and the rate limit is checked while
+// the challenge is created — the code itself is only sent after both.
+async function verifyCode(
+  profileId: string,
+  factorId: string,
+  rawCode: string,
+): Promise<{ error: string | null }> {
   const code = codeSchema.safeParse(rawCode);
   if (!code.success) return { error: "Saisissez le code à 6 chiffres." };
 
   const supabase = await createClient();
-  // Supabase itself checks that the factor belongs to this user.
-  const { error } = await supabase.auth.mfa.challengeAndVerify({
+  const [limited, challenge] = await Promise.all([
+    isRateLimited("otpConfirm", `user:${profileId}`),
+    // Supabase itself checks that the factor belongs to this user.
+    supabase.auth.mfa.challenge({ factorId }),
+  ]);
+  if (limited) return { error: RATE_LIMIT_MESSAGE };
+  if (challenge.error || !challenge.data) {
+    console.error("Défi MFA impossible :", challenge.error);
+    return { error: "Vérification impossible pour le moment. Réessayez." };
+  }
+  const { error } = await supabase.auth.mfa.verify({
     factorId,
+    challengeId: challenge.data.id,
     code: code.data,
   });
   if (error) return { error: "Code incorrect ou expiré." };
@@ -93,12 +110,12 @@ async function verifyCode(factorId: string, rawCode: string) {
   (await cookies()).set(
     ADMIN_SESSION_COOKIE,
     signAdminSession(
-      profile.id,
+      profileId,
       getSupabaseAdminEnv().SUPABASE_SERVICE_ROLE_KEY,
     ),
     adminSessionCookieOptions,
   );
-  redirect("/admin");
+  return { error: null };
 }
 
 // First-time setup: confirms the factor just enrolled by scanning the QR code.
@@ -106,16 +123,17 @@ export async function confirmMfaEnrollmentAction(
   factorId: string,
   code: string,
 ) {
-  return verifyCode(factorId, code);
+  const { profile } = await requireAdminAccount();
+  return verifyCode(profile.id, factorId, code);
 }
 
 // Every later admin sign-in: the factor id is looked up server-side, never
 // taken from the browser.
 export async function verifyMfaAction(code: string) {
-  await requireAdminAccount();
-  const supabase = await createClient();
-  const { data } = await supabase.auth.mfa.listFactors();
-  const factor = data?.totp?.[0];
+  const { profile, authUser } = await requireAdminAccount();
+  const factor = (authUser.factors ?? []).find(
+    (f) => f.factor_type === "totp" && f.status === "verified",
+  );
   if (!factor) return { error: "Aucune double authentification configurée." };
-  return verifyCode(factor.id, code);
+  return verifyCode(profile.id, factor.id, code);
 }
