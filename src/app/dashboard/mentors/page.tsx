@@ -3,6 +3,7 @@ import { Compass } from "lucide-react";
 import { goalLabel } from "@/config/goals";
 import { db } from "@/db/client";
 import {
+  findMentorProfileByUserId,
   listApprovedMentors,
   listDistinctMentorCategories,
 } from "@/repositories/mentors";
@@ -41,13 +42,19 @@ export default async function MentorsPage(
     mentorCategories,
     serviceCategories,
     mentorships,
+    ownMentorProfile,
   ] = await Promise.all([
     listApprovedMentors(db, { category: categoryFilter }),
     listPublishedServices(db, { category: categoryFilter }),
     listDistinctMentorCategories(db),
     listPublishedServiceCategories(db),
     listMentorshipsForMentee(db, profile.id),
+    findMentorProfileByUserId(db, profile.id),
   ]);
+  // A mentor already validated manages their services from here; the
+  // others are invited to become one (their request page shows where it
+  // stands).
+  const isMentor = ownMentorProfile?.status === "APPROVED";
   const categories = [
     ...new Set([...mentorCategories, ...serviceCategories]),
   ].sort((a, b) => a.localeCompare(b, "fr"));
@@ -82,10 +89,14 @@ export default async function MentorsPage(
           </p>
         </div>
         <Link
-          href="/dashboard/become-mentor"
+          href={
+            isMentor
+              ? "/dashboard/become-mentor/services"
+              : "/dashboard/become-mentor"
+          }
           className={cn(buttonVariants({ variant: "outline" }))}
         >
-          Devenir mentor
+          {isMentor ? "Gérer mes services" : "Devenir mentor"}
         </Link>
       </div>
 
