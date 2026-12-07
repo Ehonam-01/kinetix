@@ -1,5 +1,4 @@
-import { db } from "@/db/client";
-import { countPendingMentorRequests } from "@/repositories/mentors";
+import { getAdminSidebarBadges } from "@/services/admin/sidebar-badges";
 import { requireAdmin } from "@/services/auth/current-user";
 import { MobileSidebarProvider } from "@/components/mobile-sidebar-context";
 import { AdminSidebar } from "./admin-sidebar";
@@ -9,9 +8,7 @@ import { AdminIdleLogout } from "./idle-logout";
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const { profile } = await requireAdmin();
   // Badges in the sidebar, like unread messages: what awaits the admin.
-  const badges = {
-    "/admin/mentors": await countPendingMentorRequests(db),
-  };
+  const badges = await getAdminSidebarBadges();
 
   return (
     <MobileSidebarProvider>
