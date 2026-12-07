@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { mentorProfiles } from "@/db/schema/mentor-profiles";
 import { mentorships } from "@/db/schema/mentorships";
+import { findPublishedService } from "@/repositories/mentor-services";
 import { findMentorshipForPair } from "@/repositories/mentorships";
 
 // A mentee's request to be accompanied by a specific APPROVED mentor — the
@@ -14,9 +15,18 @@ import { findMentorshipForPair } from "@/repositories/mentorships";
 // only exists after DECLINED, which resets the row (status back to
 // REQUESTED) rather than inserting a second one, since mentorUserId +
 // menteeUserId is unique on mentorships.
-export async function requestMentorship(menteeUserId: string, mentorUserId: string) {
+//
+// From a service's page, the option chosen is named on the request
+// (requestedOffer), worded as it reads at that moment.
+export async function requestMentorship(
+  menteeUserId: string,
+  mentorUserId: string,
+  offer?: { serviceId: string; optionId: string },
+) {
   if (menteeUserId === mentorUserId) {
-    throw new Error("Vous ne pouvez pas demander un accompagnement à vous-même.");
+    throw new Error(
+      "Vous ne pouvez pas demander un accompagnement à vous-même.",
+    );
   }
 
   const mentorProfile = await db.query.mentorProfiles.findFirst({
@@ -24,6 +34,16 @@ export async function requestMentorship(menteeUserId: string, mentorUserId: stri
   });
   if (!mentorProfile || mentorProfile.status !== "APPROVED") {
     throw new Error("Ce mentor n'est plus disponible.");
+  }
+
+  let requestedOffer: string | null = null;
+  if (offer) {
+    const service = await findPublishedService(db, offer.serviceId);
+    const option = service?.options.find((o) => o.id === offer.optionId);
+    if (!service || service.mentorUserId !== mentorUserId || !option) {
+      throw new Error("Cette formule n'est plus proposée.");
+    }
+    requestedOffer = `${service.title} — ${option.name} (${option.price.toLocaleString("fr-FR")} F)`;
   }
 
   const existing = await findMentorshipForPair(db, mentorUserId, menteeUserId);
@@ -38,7 +58,12 @@ export async function requestMentorship(menteeUserId: string, mentorUserId: stri
   if (existing) {
     const [updated] = await db
       .update(mentorships)
-      .set({ status: "REQUESTED", requestedAt: sql`now()`, respondedAt: null })
+      .set({
+        status: "REQUESTED",
+        requestedAt: sql`now()`,
+        respondedAt: null,
+        requestedOffer,
+      })
       .where(eq(mentorships.id, existing.id))
       .returning();
     return updated;
@@ -46,7 +71,7 @@ export async function requestMentorship(menteeUserId: string, mentorUserId: stri
 
   const [created] = await db
     .insert(mentorships)
-    .values({ mentorUserId, menteeUserId })
+    .values({ mentorUserId, menteeUserId, requestedOffer })
     .returning();
   return created;
 }

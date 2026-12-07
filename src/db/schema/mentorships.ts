@@ -41,6 +41,10 @@ export const mentorships = pgTable(
       .notNull()
       .defaultNow(),
     respondedAt: timestamp("responded_at", { withTimezone: true }),
+    // The service and option chosen on its page, as worded when requested
+    // ("Création de SaaS — Pack 4 séances (18 000 F)"); null for a request
+    // made from the mentor's card.
+    requestedOffer: text("requested_offer"),
   },
   (table) => [
     uniqueIndex("mentorships_mentor_mentee_unique").on(

@@ -39,3 +39,4 @@ export * from "./course-reviews";
 export * from "./workshops";
 export * from "./site-testimonials";
 export * from "./leaderboard";
+export * from "./mentor-services";

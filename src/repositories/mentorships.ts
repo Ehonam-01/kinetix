@@ -36,6 +36,7 @@ export type PendingMentorshipRequest = {
   menteeUsername: string;
   menteeFullName: string;
   requestedAt: Date;
+  requestedOffer: string | null;
 };
 
 // become-mentor's incoming-requests list for an APPROVED mentor — oldest
@@ -52,6 +53,7 @@ export function listPendingMentorshipRequestsForMentor(
       menteeUsername: profiles.username,
       menteeFullName: profiles.fullName,
       requestedAt: mentorships.requestedAt,
+      requestedOffer: mentorships.requestedOffer,
     })
     .from(mentorships)
     .innerJoin(profiles, eq(profiles.id, mentorships.menteeUserId))
@@ -64,7 +66,10 @@ export function listPendingMentorshipRequestsForMentor(
     .orderBy(desc(mentorships.requestedAt));
 }
 
-export type MentorRating = { averageRating: number | null; reviewCount: number };
+export type MentorRating = {
+  averageRating: number | null;
+  reviewCount: number;
+};
 
 // dashboard/mentors needs an average+count per card — one grouped query for
 // every visible mentor instead of one per card.
@@ -88,7 +93,8 @@ export async function listMentorRatings(
     rows.map((row) => [
       row.mentorUserId,
       {
-        averageRating: row.averageRating !== null ? Number(row.averageRating) : null,
+        averageRating:
+          row.averageRating !== null ? Number(row.averageRating) : null,
         reviewCount: Number(row.reviewCount),
       },
     ]),

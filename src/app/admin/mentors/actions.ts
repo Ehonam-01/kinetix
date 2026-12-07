@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/services/auth/current-user";
 import { approveMentorRequest } from "@/services/admin/approve-mentor-request";
 import { rejectMentorRequest } from "@/services/admin/reject-mentor-request";
+import { reviewMentorService } from "@/services/admin/review-mentor-service";
 
 export async function approveMentorRequestAction(mentorProfileId: string) {
   const { profile } = await requireAdmin();
@@ -27,6 +28,29 @@ export async function rejectMentorRequestAction(
   try {
     await rejectMentorRequest(profile.id, mentorProfileId, reason);
     revalidatePath("/admin/mentors");
+    return { error: null };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Une erreur est survenue.",
+    };
+  }
+}
+
+export async function reviewMentorServiceAction(
+  serviceId: string,
+  approve: boolean,
+  reason = "",
+) {
+  const { profile } = await requireAdmin();
+  try {
+    await reviewMentorService(
+      profile.id,
+      serviceId,
+      approve ? { approve: true } : { approve: false, reason },
+    );
+    revalidatePath("/admin/mentors");
+    revalidatePath("/dashboard/mentors");
+    revalidatePath("/dashboard/become-mentor/services");
     return { error: null };
   } catch (err) {
     return {

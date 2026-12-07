@@ -7,6 +7,10 @@ import {
   listDistinctMentorCategories,
 } from "@/repositories/mentors";
 import {
+  listPublishedServiceCategories,
+  listPublishedServices,
+} from "@/repositories/mentor-services";
+import {
   listMenteeReviewsByMentorship,
   listMentorRatings,
   listMentorReviews,
@@ -18,6 +22,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { StarRatingDisplay } from "@/components/star-rating";
 import { cn } from "@/lib/utils";
 import { MentorshipAction } from "./mentorship-action";
+import { ServiceCard } from "./service-card";
 
 export default async function MentorsPage(
   props: PageProps<"/dashboard/mentors">,
@@ -30,17 +35,35 @@ export default async function MentorsPage(
   const categoryFilter =
     typeof category === "string" && category ? category : undefined;
 
-  const [mentors, categories, mentorships] = await Promise.all([
+  const [
+    allMentors,
+    services,
+    mentorCategories,
+    serviceCategories,
+    mentorships,
+  ] = await Promise.all([
     listApprovedMentors(db, { category: categoryFilter }),
+    listPublishedServices(db, { category: categoryFilter }),
     listDistinctMentorCategories(db),
+    listPublishedServiceCategories(db),
     listMentorshipsForMentee(db, profile.id),
   ]);
+  const categories = [
+    ...new Set([...mentorCategories, ...serviceCategories]),
+  ].sort((a, b) => a.localeCompare(b, "fr"));
+  // A mentor with services on sale shows through them; the others keep
+  // their profile card below.
+  const withServices = new Set(services.map((s) => s.mentorUserId));
+  const mentors = allMentors.filter((m) => !withServices.has(m.userId));
+  const mentorCount = new Set([
+    ...allMentors.map((m) => m.userId),
+    ...withServices,
+  ]).size;
 
   const [ratings, myReviews, recentReviewsByMentor] = await Promise.all([
-    listMentorRatings(
-      db,
-      mentors.map((m) => m.userId),
-    ),
+    listMentorRatings(db, [
+      ...new Set([...mentors.map((m) => m.userId), ...withServices]),
+    ]),
     listMenteeReviewsByMentorship(db, profile.id),
     Promise.all(mentors.map((m) => listMentorReviews(db, m.userId, 2))).then(
       (lists) => new Map(mentors.map((m, i) => [m.userId, lists[i]])),
@@ -53,8 +76,8 @@ export default async function MentorsPage(
         <div>
           <h1 className="text-2xl font-semibold">Mentors</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {mentors.length} mentor{mentors.length > 1 ? "s" : ""} validé
-            {mentors.length > 1 ? "s" : ""} — des membres expérimentés prêts à
+            {mentorCount} mentor{mentorCount > 1 ? "s" : ""} validé
+            {mentorCount > 1 ? "s" : ""} — des membres expérimentés prêts à
             accompagner d&apos;autres membres.
           </p>
         </div>
@@ -112,10 +135,31 @@ export default async function MentorsPage(
         </button>
       </form>
 
+      {services.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Services de mentorat</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {services.map((service) => (
+              <ServiceCard
+                key={service.id}
+                service={service}
+                rating={ratings.get(service.mentorUserId) ?? null}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {services.length > 0 && mentors.length > 0 && (
+        <h2 className="text-lg font-semibold">Autres mentors</h2>
+      )}
+
       {mentors.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          Aucun mentor pour ce domaine pour le moment.
-        </p>
+        services.length === 0 && (
+          <p className="text-muted-foreground text-sm">
+            Aucun mentor pour ce domaine pour le moment.
+          </p>
+        )
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {mentors.map((mentor) => {

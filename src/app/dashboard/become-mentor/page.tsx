@@ -1,4 +1,8 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { listServicesForMentor } from "@/repositories/mentor-services";
 import { db } from "@/db/client";
 import { findMentorProfileByUserId } from "@/repositories/mentors";
 import {
@@ -24,10 +28,12 @@ export default async function BecomeMentorPage() {
   const existing = await findMentorProfileByUserId(db, profile.id);
 
   if (existing?.status === "APPROVED") {
-    const [requests, reviews] = await Promise.all([
+    const [requests, reviews, services] = await Promise.all([
       listPendingMentorshipRequestsForMentor(db, profile.id),
       listMentorReviews(db, profile.id),
+      listServicesForMentor(db, profile.id),
     ]);
+    const serviceCount = services.length;
     const averageRating =
       reviews.length > 0
         ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
@@ -43,6 +49,25 @@ export default async function BecomeMentorPage() {
               <strong>{existing.category}</strong>.
             </CardDescription>
           </CardHeader>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Mes services</CardTitle>
+            <CardDescription>
+              {serviceCount === 0
+                ? "Crée tes services de mentorat, avec une image, une description et tes formules de prix."
+                : `${serviceCount} service${serviceCount > 1 ? "s" : ""} créé${serviceCount > 1 ? "s" : ""}.`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href="/dashboard/become-mentor/services"
+              className={cn(buttonVariants({ size: "sm" }))}
+            >
+              Gérer mes services
+            </Link>
+          </CardContent>
         </Card>
 
         <Card>

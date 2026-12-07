@@ -31,7 +31,10 @@ async function loadImage(file: File): Promise<{
   }
 }
 
-export async function resizeImageForUpload(file: File): Promise<File> {
+export async function resizeImageForUpload(
+  file: File,
+  maxSide: number = MAX_SIDE,
+): Promise<File> {
   if (!file.type.startsWith("image/")) return file;
 
   let image;
@@ -43,9 +46,9 @@ export async function resizeImageForUpload(file: File): Promise<File> {
   }
 
   const longest = Math.max(image.width, image.height);
-  if (file.size <= KEEP_AS_IS_BYTES && longest <= MAX_SIDE) return file;
+  if (file.size <= KEEP_AS_IS_BYTES && longest <= maxSide) return file;
 
-  const ratio = Math.min(1, MAX_SIDE / longest);
+  const ratio = Math.min(1, maxSide / longest);
   const width = Math.round(image.width * ratio);
   const height = Math.round(image.height * ratio);
   const canvas = document.createElement("canvas");

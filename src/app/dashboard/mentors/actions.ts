@@ -6,10 +6,13 @@ import { requestMentorship } from "@/services/mentorship/request-mentorship";
 import { submitMentorReview } from "@/services/mentorship/submit-mentor-review";
 import { submitMentorReviewSchema } from "@/schemas/mentor-review";
 
-export async function requestMentorshipAction(mentorUserId: string) {
+export async function requestMentorshipAction(
+  mentorUserId: string,
+  offer?: { serviceId: string; optionId: string },
+) {
   const { profile } = await requireActiveMember();
   try {
-    await requestMentorship(profile.id, mentorUserId);
+    await requestMentorship(profile.id, mentorUserId, offer);
     revalidatePath("/dashboard/mentors");
     revalidatePath("/dashboard/become-mentor");
     return { error: null };

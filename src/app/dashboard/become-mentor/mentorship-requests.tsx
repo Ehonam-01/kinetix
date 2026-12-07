@@ -41,6 +41,11 @@ export function MentorshipRequests({
             <p className="text-muted-foreground text-xs">
               @{request.menteeUsername}
             </p>
+            {request.requestedOffer && (
+              <p className="mt-1 text-sm">
+                Formule choisie : {request.requestedOffer}
+              </p>
+            )}
           </div>
           <div className="flex gap-2">
             <Button
