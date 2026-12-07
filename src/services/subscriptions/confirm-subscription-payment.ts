@@ -243,10 +243,10 @@ export async function confirmSubscriptionPurchase(
       .where(eq(profiles.id, buyerUserId));
   }
 
-  // Registration's "Devenir ambassadeur" checkbox (profiles.wants_ambassador)
-  // is only ever acted on here: payment is mandatory before anyone can join
-  // the program (explicit product decision), and this is the first moment
-  // the buyer is actually ACTIVE. Reuses this same transaction —
+  // Every paying member gets an affiliate link (explicit user decision,
+  // 7 December 2026: no more "Devenir ambassadeur" choice, whatever
+  // profiles.wants_ambassador says): this is the first moment the buyer is
+  // actually ACTIVE. Reuses this same transaction —
   // joinAmbassadorProgram takes an Executor for exactly this call site.
   // Silently skipped if they're already an ambassador (e.g. a renewal, or
   // they joined manually from the dashboard before this payment landed).
@@ -256,7 +256,7 @@ export async function confirmSubscriptionPurchase(
   // the subscription is still activated and the member can join later from
   // dashboard/become-ambassador. A throw here used to roll back a real,
   // already-taken payment and leave the member stuck on the frozen screen.
-  if (buyerProfile?.wantsAmbassador) {
+  if (buyerProfile) {
     const alreadyAmbassador = await tx.query.ambassadorProfiles.findFirst({
       where: eq(ambassadorProfiles.userId, buyerUserId),
     });

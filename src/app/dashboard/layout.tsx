@@ -1,7 +1,6 @@
-import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { ambassadorProfiles } from "@/db/schema/ambassador-profiles";
 import { getSubscriptionStatus } from "@/repositories/subscriptions";
+import { ensureAmbassador } from "@/services/ambassador/ensure-ambassador";
 import { requireUser } from "@/services/auth/current-user";
 import { MobileSidebarProvider } from "@/components/mobile-sidebar-context";
 import { InstallAppBanner } from "@/components/pwa/install-app-banner";
@@ -45,9 +44,9 @@ export default async function DashboardLayout({
     profile.role !== "ADMIN"
       ? getSubscriptionStatus(db, profile.id)
       : Promise.resolve(null),
-    db.query.ambassadorProfiles.findFirst({
-      where: eq(ambassadorProfiles.userId, profile.id),
-    }),
+    // Every active member has an affiliate link: created here the first
+    // time it's missing (services/ambassador/ensure-ambassador.ts).
+    ensureAmbassador(profile),
   ]);
 
   // Payment is mandatory before dashboard access at all (explicit product

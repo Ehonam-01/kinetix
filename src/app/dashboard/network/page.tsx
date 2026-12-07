@@ -1,12 +1,11 @@
-import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { Users } from "lucide-react";
 import { db } from "@/db/client";
-import { ambassadorProfiles } from "@/db/schema/ambassador-profiles";
 import { getSiteEnv } from "@/config/env.site";
 import { getCurrentParameterValue } from "@/repositories/parameter-versions";
 import { listReferrals, type Referral } from "@/repositories/referrals";
 import { requireMemberArea } from "@/services/auth/current-user";
+import { ensureAmbassador } from "@/services/ambassador/ensure-ambassador";
 import { cn } from "@/lib/utils";
 import { ReferralLinkCard } from "../commissions/referral-link-card";
 import { MemberContact } from "./member-contact";
@@ -34,10 +33,9 @@ export default async function ReferralsPage() {
   const { profile } = await requireMemberArea();
   if (profile.status !== "ACTIVE") redirect("/dashboard");
 
-  const ambassador = await db.query.ambassadorProfiles.findFirst({
-    where: eq(ambassadorProfiles.userId, profile.id),
-  });
-  if (!ambassador) redirect("/dashboard/become-ambassador");
+  // Every active member has an affiliate link (ensure-ambassador.ts).
+  const ambassador = await ensureAmbassador(profile);
+  if (!ambassador) redirect("/dashboard");
 
   const [referrals, validDays] = await Promise.all([
     listReferrals(db, profile.id),

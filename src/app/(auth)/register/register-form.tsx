@@ -146,36 +146,6 @@ export function RegisterForm({
               </p>
             )}
           </div>
-          {!learner && (
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">
-                Souhaites-tu aussi devenir ambassadeur ?
-              </legend>
-              <div className="flex gap-4 text-sm">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    value="true"
-                    defaultChecked
-                    {...register("wantsAmbassador", {
-                      setValueAs: (value) => value === "true",
-                    })}
-                  />
-                  Oui
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    value="false"
-                    {...register("wantsAmbassador", {
-                      setValueAs: (value) => value === "true",
-                    })}
-                  />
-                  Non
-                </label>
-              </div>
-            </fieldset>
-          )}
           {serverError && (
             <p className="text-destructive text-sm">{serverError}</p>
           )}

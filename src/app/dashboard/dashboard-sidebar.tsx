@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldCheck, Sparkles, X } from "lucide-react";
+import { ShieldCheck, X } from "lucide-react";
 import { Logo } from "@/app/_components/logo";
 import { cn } from "@/lib/utils";
 import { useMobileSidebar } from "@/components/mobile-sidebar-context";
@@ -90,16 +90,6 @@ export function DashboardSidebar({
         )}
 
         <div className="border-sidebar-border mt-auto space-y-3 border-t pt-4">
-          {!isAmbassador && !isLearner && (
-            <Link
-              href="/dashboard/become-ambassador"
-              onClick={() => setOpen(false)}
-              className="text-sidebar-primary hover:bg-sidebar-accent flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium"
-            >
-              <Sparkles className="size-4" />
-              Devenir ambassadeur
-            </Link>
-          )}
           {isAdmin && (
             <Link
               href="/admin"

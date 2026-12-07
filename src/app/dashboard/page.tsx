@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import Link from "next/link";
 import {
   BookOpen,
@@ -6,13 +5,11 @@ import {
   HandCoins,
   LifeBuoy,
   ShoppingBag,
-  Sparkles,
   Trophy,
   Users,
   Wallet,
 } from "lucide-react";
 import { db } from "@/db/client";
-import { ambassadorProfiles } from "@/db/schema/ambassador-profiles";
 import { listCoursesForUser } from "@/repositories/courses";
 import {
   getBalance,
@@ -26,6 +23,7 @@ import {
   listSubscriptionsForAmbassador,
 } from "@/repositories/subscriptions";
 import { requireMemberArea } from "@/services/auth/current-user";
+import { ensureAmbassador } from "@/services/ambassador/ensure-ambassador";
 import { getLatestOrientationRequest } from "@/services/orientation/orientation-requests";
 import { countTicketsWithNewReply } from "@/services/support/support-tickets";
 import { goalLabel } from "@/config/goals";
@@ -66,9 +64,7 @@ export default async function DashboardPage() {
   const goal = goalLabel(profile.goal);
   const [ambassador, orientationRequest, newSupportReplies] = await Promise.all(
     [
-      db.query.ambassadorProfiles.findFirst({
-        where: eq(ambassadorProfiles.userId, profile.id),
-      }),
+      ensureAmbassador(profile),
       goal ? getLatestOrientationRequest(profile.id) : Promise.resolve(null),
       countTicketsWithNewReply(profile.id),
     ],
@@ -153,30 +149,6 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
         )}
-
-        <Card className="from-primary to-primary/70 text-primary-foreground overflow-hidden border-none bg-linear-to-br">
-          <CardHeader>
-            <CardTitle className="text-primary-foreground flex items-center gap-2">
-              <Sparkles className="size-4" />
-              Devenir ambassadeur
-            </CardTitle>
-            <CardDescription className="text-primary-foreground/80">
-              Gratuit. Obtenez un lien de parrainage et gagnez des commissions
-              sur les abonnements que vous recommandez.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link
-              href="/dashboard/become-ambassador"
-              className={cn(
-                buttonVariants(),
-                "bg-background text-foreground hover:bg-background/90",
-              )}
-            >
-              Rejoindre le programme
-            </Link>
-          </CardContent>
-        </Card>
       </div>
     );
   }

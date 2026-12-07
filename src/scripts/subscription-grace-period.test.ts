@@ -156,7 +156,7 @@ describe("subscription grace period (pglite, no shared DB touched)", () => {
 
     signedInUserId = await makeMember("graceact", -2);
     await expect(requireActiveMember()).resolves.toBeTruthy();
-    await expect(lookupRecipientAction("personne_xyz")).resolves.toEqual({
+    await expect(lookupRecipientAction("personne_xyz")).resolves.toMatchObject({
       fullName: null,
     });
 

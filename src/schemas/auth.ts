@@ -32,11 +32,6 @@ export const registerSchema = z.object({
   // attached to the platform's own account, the root of the network
   // (services/auth/register.ts).
   sponsorUsername: usernameSchema.optional().or(z.literal("")),
-  // "Devenir ambassadeur" checkbox (register-form.tsx) — an intent captured
-  // now, acted on later once the subscription payment actually confirms
-  // (services/subscriptions/confirm-subscription-payment.ts): payment is
-  // mandatory before anyone can join the program.
-  wantsAmbassador: z.boolean().optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 

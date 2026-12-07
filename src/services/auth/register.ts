@@ -2,7 +2,6 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { getTrustedOrigin } from "@/lib/trusted-origin";
 import { db } from "@/db/client";
-import { ambassadorProfiles } from "@/db/schema/ambassador-profiles";
 import { profiles } from "@/db/schema/profiles";
 import { isPasswordPwned, PWNED_PASSWORD_MESSAGE } from "@/lib/pwned-password";
 import { createClient } from "@/lib/supabase/server";
@@ -35,14 +34,8 @@ export async function registerUser(
     learnerMentorServiceId?: string | null;
   } = {},
 ) {
-  const {
-    fullName,
-    email,
-    whatsapp,
-    password,
-    sponsorUsername,
-    wantsAmbassador: wantsAmbassadorInput,
-  } = registerSchema.parse(input);
+  const { fullName, email, whatsapp, password, sponsorUsername } =
+    registerSchema.parse(input);
   const learnerCourseSlug = extra.learnerCourseSlug ?? null;
   const learnerMentorServiceId = extra.learnerMentorServiceId ?? null;
   const learnerNext = learnerCourseSlug
@@ -50,8 +43,10 @@ export async function registerUser(
     : learnerMentorServiceId
       ? `/mentorat/${learnerMentorServiceId}`
       : null;
-  // A learner joins no programme.
-  const wantsAmbassador = learnerNext ? false : wantsAmbassadorInput;
+  // Every member gets an affiliate link once their subscription is paid
+  // (explicit user decision, 7 December 2026: no more "Devenir
+  // ambassadeur" question). A learner joins no programme.
+  const wantsAmbassador = !learnerNext;
 
   // The sponsor comes from the page (a ?sponsor= link, or the referral
   // link the visitor followed), never typed any more. None, or one that no
@@ -69,25 +64,6 @@ export async function registerUser(
     };
   }
   const sponsorId = sponsorProfile.id;
-
-  // Same requirement join-program.ts enforces when the actual join happens
-  // (once the subscription payment confirms — payment is mandatory before
-  // anyone joins the program, wants_ambassador is only ever acted on
-  // there), checked eagerly here for the same reason as the sponsor pseudo
-  // above: failing now is loud and recoverable, failing at payment-webhook
-  // time would roll back an already-paid subscription over a missing
-  // sponsor.
-  if (wantsAmbassador) {
-    const sponsorAmbassador = await db.query.ambassadorProfiles.findFirst({
-      where: eq(ambassadorProfiles.userId, sponsorId),
-    });
-    if (!sponsorAmbassador || sponsorAmbassador.status !== "ACTIVE") {
-      return {
-        error:
-          "La personne qui t'a recommandé Kinetix n'est pas ambassadeur : réponds « Non » à « Devenir ambassadeur », tu pourras le demander plus tard depuis ton espace.",
-      };
-    }
-  }
 
   // Made from the name. The profile row itself isn't created until email
   // confirmation (ensure-profile.ts), which re-resolves a collision if one
@@ -109,7 +85,7 @@ export async function registerUser(
         full_name: fullName,
         username,
         sponsor_id: sponsorId,
-        wants_ambassador: wantsAmbassador ?? false,
+        wants_ambassador: wantsAmbassador,
         whatsapp,
         ...(extra.goal ? { goal: extra.goal } : {}),
         // Kept with the account: the new member came without any referral
