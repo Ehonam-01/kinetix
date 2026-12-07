@@ -74,11 +74,13 @@ export async function listServicesForMentor(
 // What the directory may show: a published service of a mentor still
 // approved and whose subscription is running (grace period included).
 // Without one, their services wait for the renewal (explicit user
-// decision of 12 November 2026).
+// decision of 12 November 2026). An admin mentor (the platform's own
+// account, which never subscribes) is exempt, as from every other
+// subscription gate.
 const onSale = and(
   eq(mentorServices.status, "PUBLISHED"),
   eq(mentorProfiles.status, "APPROVED"),
-  sql`exists (select 1 from ${subscriptions} s where s.user_id = ${mentorServices.mentorUserId} and s.expires_at > now() - make_interval(days => ${GRACE_PERIOD_DAYS}))`,
+  sql`(exists (select 1 from ${subscriptions} s where s.user_id = ${mentorServices.mentorUserId} and s.expires_at > now() - make_interval(days => ${GRACE_PERIOD_DAYS})) or exists (select 1 from ${profiles} p where p.id = ${mentorServices.mentorUserId} and p.role = 'ADMIN'))`,
 );
 
 export type DirectoryService = MentorServiceWithOptions & {

@@ -185,4 +185,14 @@ describe("mentor services (pglite)", () => {
       .where(eq(schema.subscriptions.userId, mentor));
     expect(await listPublishedServices(localDb)).toHaveLength(0);
   });
+
+  it("keeps an admin mentor's services on sale without a subscription", async () => {
+    const { listPublishedServices } =
+      await import("@/repositories/mentor-services");
+    await localDb
+      .update(schema.profiles)
+      .set({ role: "ADMIN" })
+      .where(eq(schema.profiles.id, mentor));
+    expect(await listPublishedServices(localDb)).toHaveLength(1);
+  });
 });
