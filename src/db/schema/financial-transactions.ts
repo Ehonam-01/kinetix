@@ -33,6 +33,12 @@ export const financialTransactionTypeEnum = pgEnum(
     "DIRECT_SALE_COMMISSION",
     "GENERATION_COMMISSION",
     "COMMISSION_REVERSAL",
+    // A mentor's share of a service sold on the site, and the referrer's
+    // share of it (db/schema/mentor-service-orders.ts), credited once the
+    // hold is over. Their own types, not DIRECT_SALE_COMMISSION: they are
+    // neither subscription sales nor counted in the monthly ranking.
+    "MENTOR_SALE",
+    "MENTOR_REFERRAL",
   ],
 );
 

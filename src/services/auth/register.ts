@@ -30,6 +30,9 @@ export async function registerUser(
     // account, not a member (explicit user decision), brought back to the
     // course's purchase page once the email is confirmed.
     learnerCourseSlug?: string | null;
+    // Signing up to buy this mentoring service (its id): a learner account
+    // too, brought back to the service's page.
+    learnerMentorServiceId?: string | null;
   } = {},
 ) {
   const {
@@ -43,8 +46,14 @@ export async function registerUser(
     wantsAmbassador: wantsAmbassadorInput,
   } = registerSchema.parse(input);
   const learnerCourseSlug = extra.learnerCourseSlug ?? null;
+  const learnerMentorServiceId = extra.learnerMentorServiceId ?? null;
+  const learnerNext = learnerCourseSlug
+    ? `/formations/${learnerCourseSlug}/acheter`
+    : learnerMentorServiceId
+      ? `/mentorat/${learnerMentorServiceId}`
+      : null;
   // A learner joins no programme.
-  const wantsAmbassador = learnerCourseSlug ? false : wantsAmbassadorInput;
+  const wantsAmbassador = learnerNext ? false : wantsAmbassadorInput;
 
   // Resolved and validated up front so a typo'd sponsor pseudo fails loudly
   // at registration time, instead of silently dropping the attribution
@@ -123,10 +132,15 @@ export async function registerUser(
           : {}),
         ...(learnerCourseSlug
           ? { account_type: "LEARNER", learner_course: learnerCourseSlug }
-          : {}),
+          : learnerMentorServiceId
+            ? {
+                account_type: "LEARNER",
+                learner_mentor_service: learnerMentorServiceId,
+              }
+            : {}),
       },
-      emailRedirectTo: learnerCourseSlug
-        ? `${origin}/auth/callback?next=${encodeURIComponent(`/formations/${learnerCourseSlug}/acheter`)}`
+      emailRedirectTo: learnerNext
+        ? `${origin}/auth/callback?next=${encodeURIComponent(learnerNext)}`
         : `${origin}/auth/callback`,
     },
   });

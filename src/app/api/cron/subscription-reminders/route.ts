@@ -7,6 +7,7 @@ import { sendLevelCompletedEmails } from "@/services/notifications/level-complet
 import { sendExpiryReminders } from "@/services/subscriptions/send-expiry-reminders";
 import { processInstallmentDeadlines } from "@/services/subscriptions/installments";
 import { reconcilePendingSaspayPayments } from "@/services/payments/saspay-reconcile";
+import { releaseDueMentorOrders } from "@/services/mentorship/service-purchase";
 
 // Triggered by Vercel Cron (vercel.json) — Vercel automatically sends
 // `Authorization: Bearer ${CRON_SECRET}` on every scheduled invocation once
@@ -41,7 +42,11 @@ export async function GET(request: Request) {
   // End of the launch price, when its date is programmed: reminders 7
   // days, 3 days and the last day before.
   const launchOffer = await sendLaunchOfferReminders();
+  // Mentoring services sold on the site: the mentor's share (and the
+  // referrer's) once the hold after the purchase is over.
+  const mentorOrders = await releaseDueMentorOrders();
   return NextResponse.json({
+    mentorOrders,
     ...result,
     launchOffer,
     levelEmails,

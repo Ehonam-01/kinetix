@@ -5,6 +5,8 @@ import { GOAL_COOKIE_NAME, isGoalValue } from "@/config/goals";
 import { isIpRateLimited, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
 import { db } from "@/db/client";
 import { getPublicCourse } from "@/repositories/courses";
+import { findPublishedService } from "@/repositories/mentor-services";
+import { isUuid } from "@/lib/utils";
 import { registerSchema } from "@/schemas/auth";
 import {
   lookupSponsorByUsername,
@@ -16,8 +18,13 @@ import {
 } from "@/services/marketing/campaign-tracking";
 
 // formation: the slug of the course this visitor came to buy on its own
-// (a learner account), checked here.
-export async function registerAction(input: unknown, formation?: string) {
+// (a learner account), checked here. mentorat: likewise, the id of the
+// mentoring service they came to buy.
+export async function registerAction(
+  input: unknown,
+  formation?: string,
+  mentorat?: string,
+) {
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Données invalides" };
@@ -44,10 +51,20 @@ export async function registerAction(input: unknown, formation?: string) {
     learnerCourseSlug = course.course.slug;
   }
 
+  let learnerMentorServiceId: string | null = null;
+  if (!learnerCourseSlug && mentorat) {
+    const service = isUuid(mentorat)
+      ? await findPublishedService(db, mentorat)
+      : null;
+    if (!service) return { error: "Ce service n'est plus disponible." };
+    learnerMentorServiceId = service.id;
+  }
+
   const result = await registerUser(parsed.data, {
     goal,
     marketingVisitId,
     learnerCourseSlug,
+    learnerMentorServiceId,
   });
   if (!result.error && goal) cookieStore.delete(GOAL_COOKIE_NAME);
   return result;

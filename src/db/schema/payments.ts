@@ -33,6 +33,9 @@ export const paymentPurposeEnum = pgEnum("payment_purpose", [
   // A seat at a paid workshop (db/schema/workshops.ts). The participant has
   // no account, so these are the only payments without a beneficiary.
   "WORKSHOP",
+  // A mentoring service option bought on the site
+  // (db/schema/mentor-service-orders.ts).
+  "MENTOR_SERVICE",
 ]);
 
 export const paymentStatusEnum = pgEnum("payment_status", [

@@ -50,6 +50,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   MENTOR_REQUEST_REJECTED: "Demande de mentorat refusée",
   MENTOR_SERVICE_APPROVED: "Service de mentorat publié",
   MENTOR_SERVICE_REJECTED: "Service de mentorat refusé",
+  MENTOR_ORDER_CANCELLED: "Vente de mentorat annulée (remboursée)",
   ORIENTATION_REQUEST_HANDLED: "Demande d'orientation traitée",
   SUPPORT_TICKET_REPLIED: "Réponse à un ticket support",
   SUPPORT_TICKET_CLOSED: "Ticket support fermé",

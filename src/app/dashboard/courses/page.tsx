@@ -134,6 +134,12 @@ export default async function CoursesPage(
                   Voir le catalogue
                 </Link>
               )}
+              {/* Mentoring services bought live outside the dashboard
+                  (app/mentorat/achats). */}
+              {" · "}
+              <Link href="/mentorat/achats" className="text-primary underline">
+                Mes achats de mentorat
+              </Link>
             </>
           ) : (
             "Aucune formation disponible pour le moment."

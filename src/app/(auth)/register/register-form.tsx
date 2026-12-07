@@ -22,13 +22,18 @@ export function RegisterForm({
   defaultSponsorUsername,
   header,
   formation,
+  mentorat,
 }: {
   defaultSponsorUsername?: string;
   header: ReactNode;
   // Signing up to buy this course on its own (its slug): a learner
   // account, nothing about the ambassador programme.
   formation?: string;
+  // Signing up to buy this mentoring service (its id): a learner account
+  // as well.
+  mentorat?: string;
 }) {
+  const learner = Boolean(formation || mentorat);
   const [pending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
   // Set once the account is created: who to congratulate and where the
@@ -77,7 +82,7 @@ export function RegisterForm({
   function onSubmit(values: RegisterInput) {
     setServerError(null);
     startTransition(async () => {
-      const result = await registerAction(values, formation);
+      const result = await registerAction(values, formation, mentorat);
       if (result.error) {
         setServerError(result.error);
       } else {
@@ -228,7 +233,7 @@ export function RegisterForm({
               </p>
             )}
           </div>
-          {!formation && (
+          {!learner && (
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">
                 Souhaites-tu aussi devenir ambassadeur ?
@@ -264,7 +269,7 @@ export function RegisterForm({
           <Button type="submit" disabled={pending} className="w-full">
             {pending
               ? "Inscription..."
-              : formation
+              : learner
                 ? "Créer mon compte"
                 : "Nous rejoindre"}
           </Button>

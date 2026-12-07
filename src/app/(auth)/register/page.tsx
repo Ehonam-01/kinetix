@@ -7,6 +7,8 @@ import {
 } from "@/services/attribution/resolve-referral";
 import { db } from "@/db/client";
 import { getPublicCourse } from "@/repositories/courses";
+import { findPublishedService } from "@/repositories/mentor-services";
+import { isUuid } from "@/lib/utils";
 import { formatPrice } from "@/lib/format-price";
 import { splitTranches } from "@/lib/split-payment";
 import { getLaunchOffer } from "@/services/pricing/launch-offer";
@@ -15,15 +17,30 @@ import { RegisterForm } from "./register-form";
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sponsor?: string; formation?: string }>;
+  searchParams: Promise<{
+    sponsor?: string;
+    formation?: string;
+    mentorat?: string;
+  }>;
 }) {
-  const { sponsor, formation } = await searchParams;
+  const { sponsor, formation, mentorat } = await searchParams;
   // ?formation=<slug>: signing up to buy that course on its own (a learner
   // account, explicit user decision), only for a course sold that way.
   const course = formation ? await getPublicCourse(db, formation) : null;
   const learnerCourse =
     course?.course.slug && course.course.salePrice !== null
       ? course.course
+      : null;
+  // ?mentorat=<id>: signing up to buy that mentoring service, a learner
+  // account as well.
+  const mentorService =
+    !learnerCourse && isUuid(mentorat)
+      ? await findPublishedService(db, mentorat)
+      : null;
+  const learnerNext = learnerCourse
+    ? `/formations/${learnerCourse.slug}/acheter`
+    : mentorService
+      ? `/mentorat/${mentorService.id}`
       : null;
   // ?sponsor= (an explicit sponsor-specific registration link) wins when
   // present; otherwise, prefill from the visitor's own referral-link cookie
@@ -44,10 +61,11 @@ export default async function RegisterPage({
     <RegisterForm
       defaultSponsorUsername={defaultSponsorUsername}
       formation={learnerCourse?.slug ?? undefined}
+      mentorat={mentorService?.id}
       header={
         <CardHeader>
           <CardTitle>
-            {learnerCourse ? "Crée ton compte" : "Nous rejoindre"}
+            {learnerNext ? "Crée ton compte" : "Nous rejoindre"}
           </CardTitle>
           {learnerCourse && (
             <CardDescription>
@@ -55,7 +73,13 @@ export default async function RegisterPage({
               veux. Tu paies juste après avoir confirmé ton adresse email.
             </CardDescription>
           )}
-          {!learnerCourse && (
+          {mentorService && (
+            <CardDescription>
+              Pour acheter « {mentorService.title} » et retrouver le contact de
+              ton mentor. Tu paies juste après avoir confirmé ton adresse email.
+            </CardDescription>
+          )}
+          {!learnerNext && (
             <CardDescription>
               Abonnement annuel : {formatPrice(price)} en une fois
               {tranches && (
@@ -79,8 +103,8 @@ export default async function RegisterPage({
             Déjà inscrit ?{" "}
             <Link
               href={
-                learnerCourse
-                  ? `/login?next=${encodeURIComponent(`/formations/${learnerCourse.slug}/acheter`)}`
+                learnerNext
+                  ? `/login?next=${encodeURIComponent(learnerNext)}`
                   : "/login"
               }
               className="text-primary underline underline-offset-4"

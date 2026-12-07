@@ -37,6 +37,8 @@ const TYPE_LABEL: Record<string, string> = {
   ADJUSTMENT: "Ajustement",
   TRANSFER_SENT: "Transfert envoyé",
   TRANSFER_RECEIVED: "Transfert reçu",
+  MENTOR_SALE: "Vente d'un service de mentorat",
+  MENTOR_REFERRAL: "Commission sur un service de mentorat",
 };
 
 const STATUS_LABEL: Record<string, string> = {

@@ -25,10 +25,7 @@ const referralCodeSchema = z.string().regex(/^[a-z0-9_]{1,64}$/);
 // (security audit L3): a referral code is always a pseudo (join-program.ts),
 // and a non-UUID ?course= used to 500 on the referral_clicks insert. An
 // invalid course is dropped rather than rejecting the whole link.
-export async function GET(
-  request: Request,
-  ctx: RouteContext<"/r/[code]">,
-) {
+export async function GET(request: Request, ctx: RouteContext<"/r/[code]">) {
   const { code } = await ctx.params;
   const { searchParams, origin } = new URL(request.url);
 
@@ -45,16 +42,24 @@ export async function GET(
   }
   const parsedCourseId = courseIdSchema.safeParse(searchParams.get("course"));
   const courseId = parsedCourseId.success ? parsedCourseId.data : undefined;
+  // ?service={id}: a mentoring service's public page (app/mentorat).
+  const parsedServiceId = courseIdSchema.safeParse(searchParams.get("service"));
+  const serviceId =
+    !courseId && parsedServiceId.success ? parsedServiceId.data : undefined;
 
   const click = await recordReferralClick({
     referralCode: parsedCode.data,
     courseId,
-    landingPath: `/r/${parsedCode.data}`,
+    landingPath: serviceId ? `/mentorat/${serviceId}` : `/r/${parsedCode.data}`,
   });
 
   // The formation's public page (it redirects itself to its slug), not
   // /dashboard/..., which would put a login wall in front of a visitor.
-  const destination = courseId ? `${origin}/formations/${courseId}` : origin;
+  const destination = courseId
+    ? `${origin}/formations/${courseId}`
+    : serviceId
+      ? `${origin}/mentorat/${serviceId}`
+      : origin;
   const response = NextResponse.redirect(destination);
 
   if (click) {

@@ -29,6 +29,9 @@ const PARAMETER_LABEL: Record<string, string> = {
   "withdrawal.minimum_amount": "Montant minimum de retrait (F CFA)",
   "withdrawal.fee_percent_bp": "Frais de retrait : pourcentage du montant",
   "withdrawal.fee_fixed": "Frais de retrait : montant fixe (F CFA)",
+  "mentor_service.platform_rate_bp": "Mentorat : part de la plateforme",
+  "mentor_service.referrer_rate_bp": "Mentorat : part de l'apporteur",
+  "mentor_service.hold_days": "Mentorat : délai avant versement (jours)",
 };
 
 // How the value is typed and shown: most parameters are plain integers;
@@ -36,6 +39,8 @@ const PARAMETER_LABEL: Record<string, string> = {
 // percentage with decimals.
 const PARAMETER_UNIT: Record<string, "percent_bp"> = {
   "withdrawal.fee_percent_bp": "percent_bp",
+  "mentor_service.platform_rate_bp": "percent_bp",
+  "mentor_service.referrer_rate_bp": "percent_bp",
 };
 
 // Shown together in the "Tarif de l'abonnement" card at the top, so left
@@ -47,6 +52,12 @@ const PARAMETER_HINT: Record<string, string> = {
     "Déduit du montant retiré, cumulé avec le montant fixe. Ex. 1,5 % + 100 F sur un retrait de 10 000 F : le membre reçoit 9 750 F.",
   "withdrawal.fee_fixed":
     "Déduit de chaque retrait, en plus du pourcentage. 0 = pas de frais fixes.",
+  "mentor_service.platform_rate_bp":
+    "Prélevée sur le prix de chaque service de mentorat vendu ; le mentor reçoit le reste.",
+  "mentor_service.referrer_rate_bp":
+    "Versée au membre dont le lien a amené l'acheteur, prise sur la part de la plateforme (jamais plus qu'elle).",
+  "mentor_service.hold_days":
+    "Après l'achat, le temps de traiter une réclamation : les parts sont versées ensuite.",
 };
 
 export default async function AdminParametersPage() {

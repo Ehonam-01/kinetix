@@ -61,6 +61,19 @@ export async function updateParameter(
     );
   }
 
+  // Mentoring services: a share is at most the whole price, and the hold
+  // stays within a quarter.
+  if (
+    (parameterKey === "mentor_service.platform_rate_bp" ||
+      parameterKey === "mentor_service.referrer_rate_bp") &&
+    value > 10_000
+  ) {
+    throw new Error("Une part ne peut pas dépasser 100 % du prix.");
+  }
+  if (parameterKey === "mentor_service.hold_days" && value > 90) {
+    throw new Error("Le délai avant versement ne peut pas dépasser 90 jours.");
+  }
+
   return db.transaction(async (tx) => {
     const admin = await tx.query.profiles.findFirst({
       where: eq(profiles.id, adminUserId),

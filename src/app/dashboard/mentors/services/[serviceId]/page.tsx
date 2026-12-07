@@ -18,9 +18,9 @@ import {
   formatPrice,
   ServiceThumbnail,
 } from "@/components/mentor/service-thumbnail";
-import { isUuid } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
+import { cn, isUuid } from "@/lib/utils";
 import { MentorshipAction } from "../../mentorship-action";
-import { ChooseOptionButton } from "./choose-option-button";
 
 export default async function MentorServicePage(
   props: PageProps<"/dashboard/mentors/services/[serviceId]">,
@@ -51,8 +51,8 @@ export default async function MentorServicePage(
   ]);
   const rating = ratings.get(service.mentorUserId);
   const mentorship = mentorships.get(service.mentorUserId) ?? null;
-  const canChoose =
-    !isSelf && !!published && (!mentorship || mentorship.status === "DECLINED");
+  // Paid on the service's public page (app/mentorat/[serviceId]).
+  const canChoose = !isSelf && !!published;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -155,11 +155,12 @@ export default async function MentorServicePage(
                 </p>
               )}
               {canChoose && (
-                <ChooseOptionButton
-                  mentorUserId={service.mentorUserId}
-                  serviceId={service.id}
-                  optionId={option.id}
-                />
+                <Link
+                  href={`/mentorat/${service.id}?formule=${option.id}`}
+                  className={cn(buttonVariants({ size: "sm" }))}
+                >
+                  Choisir cette formule
+                </Link>
               )}
             </div>
           ))}
@@ -185,8 +186,8 @@ export default async function MentorServicePage(
           )}
           {canChoose && (
             <p className="text-muted-foreground text-xs">
-              Le mentor reçoit ta demande avec la formule choisie et te contacte
-              pour convenir des détails et du paiement.
+              Tu paies la formule choisie par mobile money ; le mentor reçoit
+              ton contact et t&apos;écrit pour organiser la suite.
             </p>
           )}
         </aside>

@@ -6,6 +6,8 @@ import {
 import { ReviewActions } from "./review-actions";
 import { ServiceReviewActions } from "./service-review-actions";
 import { listPendingServicesForAdmin } from "@/repositories/mentor-services";
+import { listOrdersForAdmin } from "@/repositories/mentor-service-orders";
+import { CancelOrderButton } from "./cancel-order-button";
 import {
   formatPrice,
   ServiceThumbnail,
@@ -17,11 +19,17 @@ export default async function AdminMentorsPage() {
   // re-run on every navigation, so it can't be the only gate (Next.js
   // authentication guide, "Layouts and auth checks").
   await requireAdmin();
-  const [requests, approved, services] = await Promise.all([
+  const [requests, approved, services, orders] = await Promise.all([
     listPendingMentorRequestsForAdmin(db),
     listApprovedMentors(db),
     listPendingServicesForAdmin(db),
+    listOrdersForAdmin(db),
   ]);
+  const fmtDate = (date: Date) =>
+    date.toLocaleDateString("fr-FR", {
+      dateStyle: "medium",
+      timeZone: "Africa/Lome",
+    });
 
   return (
     <div className="space-y-8">
@@ -78,6 +86,99 @@ export default async function AdminMentorsPage() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="font-semibold">Ventes de services ({orders.length})</h2>
+        <p className="text-muted-foreground text-sm">
+          La part du mentor (et celle de l&apos;apporteur) est versée
+          automatiquement à la fin de l&apos;attente. Avant, une vente peut être
+          annulée si l&apos;acheteur n&apos;a pas été servi.
+        </p>
+        {orders.length === 0 ? (
+          <p className="text-muted-foreground text-sm">Aucune vente.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border">
+            <table className="w-full text-sm">
+              <thead className="text-muted-foreground text-left text-xs">
+                <tr className="border-b">
+                  <th className="p-3 font-medium">Date</th>
+                  <th className="p-3 font-medium">Service</th>
+                  <th className="p-3 font-medium">Mentor</th>
+                  <th className="p-3 font-medium">Acheteur</th>
+                  <th className="p-3 text-right font-medium">Prix</th>
+                  <th className="p-3 text-right font-medium">Mentor</th>
+                  <th className="p-3 text-right font-medium">Apporteur</th>
+                  <th className="p-3 font-medium">Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => (
+                  <tr
+                    key={order.id}
+                    className="border-b align-top last:border-0"
+                  >
+                    <td className="p-3 whitespace-nowrap">
+                      {fmtDate(order.createdAt)}
+                    </td>
+                    <td className="p-3">
+                      {order.serviceTitle}
+                      <span className="text-muted-foreground block text-xs">
+                        {order.optionName}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      {order.mentorFullName}
+                      <span className="text-muted-foreground block text-xs">
+                        @{order.mentorUsername}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      {order.buyerFullName}
+                      {order.buyerPhone && (
+                        <span className="text-muted-foreground block text-xs">
+                          {order.buyerPhone}
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-3 text-right whitespace-nowrap">
+                      {formatPrice(order.price)}
+                    </td>
+                    <td className="p-3 text-right whitespace-nowrap">
+                      {formatPrice(order.mentorAmount)}
+                    </td>
+                    <td className="p-3 text-right whitespace-nowrap">
+                      {order.referrerAmount > 0
+                        ? formatPrice(order.referrerAmount)
+                        : "—"}
+                    </td>
+                    <td className="space-y-2 p-3">
+                      {order.status === "PAID" ? (
+                        <>
+                          <p className="text-amber-600">
+                            En attente jusqu&apos;au {fmtDate(order.releaseAt)}
+                          </p>
+                          <CancelOrderButton orderId={order.id} />
+                        </>
+                      ) : order.status === "RELEASED" ? (
+                        <p className="text-green-600">Versé</p>
+                      ) : (
+                        <p className="text-destructive">
+                          Annulée
+                          {order.cancelReason && (
+                            <span className="text-muted-foreground block text-xs">
+                              {order.cancelReason}
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
