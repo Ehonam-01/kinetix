@@ -84,7 +84,7 @@ describe("mentor service purchase (pglite)", () => {
   let optionId: string;
   let secondOptionId: string;
 
-  async function pendingPayment(withReferrer: boolean) {
+  async function pendingPayment(withReferrer: boolean, provider = "PAYDUNYA") {
     const [payment] = await localDb
       .insert(schema.payments)
       .values({
@@ -92,7 +92,7 @@ describe("mentor service purchase (pglite)", () => {
         purpose: "MENTOR_SERVICE",
         method: "MOBILE_MONEY",
         amount: 10000,
-        provider: "PAYDUNYA",
+        provider,
         providerReference: `ref-${randomUUID()}`,
         idempotencyKey: `MENTOR_SERVICE:${randomUUID()}`,
         status: "PENDING",
@@ -286,6 +286,59 @@ describe("mentor service purchase (pglite)", () => {
     await expect(
       initiateServicePurchase({ ...base, optionIds: [randomUUID()] }),
     ).rejects.toThrow("au moins une formule");
+  });
+
+  it("confirms a Bictorys payment whose webhook never came, on Bictorys' word only", async () => {
+    const { reconcilePendingPayments } =
+      await import("@/services/payments/reconcile-pending");
+    const paid = await pendingPayment(false, "BICTORYS");
+    const wrongAmount = await pendingPayment(false, "BICTORYS");
+    const refused = await pendingPayment(false, "BICTORYS");
+    const waiting = await pendingPayment(false, "BICTORYS");
+    // Another provider's payment is never asked to Bictorys.
+    const other = await pendingPayment(false, "PAYDUNYA");
+    const asked: string[] = [];
+    const fake = {
+      name: "BICTORYS" as const,
+      verifyPayment: async (ref: string) => {
+        asked.push(ref);
+        const status =
+          ref === refused.providerReference
+            ? ("FAILED" as const)
+            : ref === waiting.providerReference
+              ? ("PENDING" as const)
+              : ("CONFIRMED" as const);
+        return {
+          providerReference: ref,
+          status,
+          amount: ref === wrongAmount.providerReference ? 100 : 10000,
+        };
+      },
+    };
+    expect(await reconcilePendingPayments(fake, "Bictorys")).toEqual({
+      confirmed: 1,
+      failed: 1,
+    });
+    expect(asked).not.toContain(other.providerReference);
+    const statusOf = async (id: string) =>
+      (
+        await localDb.query.payments.findFirst({
+          where: eq(schema.payments.id, id),
+        })
+      ).status;
+    expect(await statusOf(paid.id)).toBe("CONFIRMED");
+    expect(await statusOf(wrongAmount.id)).toBe("PENDING");
+    expect(await statusOf(refused.id)).toBe("FAILED");
+    expect(await statusOf(waiting.id)).toBe("PENDING");
+    const order = await localDb.query.mentorServiceOrders.findFirst({
+      where: eq(schema.mentorServiceOrders.paymentId, paid.id),
+    });
+    expect(order).toBeDefined();
+    // A second run changes nothing.
+    expect(await reconcilePendingPayments(fake, "Bictorys")).toEqual({
+      confirmed: 0,
+      failed: 0,
+    });
   });
 
   it("caps the referrer's share at the platform's", async () => {
