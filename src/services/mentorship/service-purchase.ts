@@ -72,7 +72,9 @@ export function splitServicePrice(
 export async function initiateServicePurchase(input: {
   buyerUserId: string;
   serviceId: string;
-  optionId: string;
+  // One or several of the service's options, paid together (explicit user
+  // decision, 7 December 2026).
+  optionIds: string[];
   email: string;
   fullName: string;
   returnUrl: string;
@@ -89,8 +91,12 @@ export async function initiateServicePurchase(input: {
   ]);
   if (!profile) throw new Error("Compte introuvable.");
   if (!service) throw new Error("Ce service n'est plus disponible.");
-  const option = service.options.find((o) => o.id === input.optionId);
-  if (!option) throw new Error("Choisis une formule.");
+  const wanted = new Set(input.optionIds);
+  // In the service's own order, each at most once.
+  const chosen = service.options.filter((o) => wanted.has(o.id));
+  if (chosen.length === 0 || chosen.length !== wanted.size) {
+    throw new Error("Choisis au moins une formule.");
+  }
   const refusal = servicePurchaseRefusal(profile, service);
   if (refusal) throw new Error(refusal);
 
@@ -124,7 +130,7 @@ export async function initiateServicePurchase(input: {
       ? attribution.ambassadorUserId
       : null;
 
-  const amount = option.price;
+  const amount = chosen.reduce((sum, o) => sum + o.price, 0);
   const idempotencyKey = `MENTOR_SERVICE:${input.buyerUserId}:${randomUUID()}`;
   const [firstName, ...rest] = input.fullName.trim().split(/\s+/);
 
@@ -144,10 +150,12 @@ export async function initiateServicePurchase(input: {
       status: "PENDING",
       metadata: {
         serviceId: service.id,
-        optionId: option.id,
+        // The order's single option when only one was chosen.
+        optionId: chosen.length === 1 ? chosen[0].id : null,
+        optionIds: chosen.map((o) => o.id),
         mentorUserId: service.mentorUserId,
         serviceTitle: service.title,
-        optionName: option.name,
+        optionName: chosen.map((o) => o.name).join(" + "),
         referrerUserId,
         attributionId: referrerUserId
           ? (attribution?.attributionId ?? null)
@@ -217,7 +225,7 @@ export async function confirmServicePurchase(tx: Executor, paymentId: string) {
 
   const metadata = (payment.metadata ?? {}) as {
     serviceId?: string;
-    optionId?: string;
+    optionId?: string | null;
     mentorUserId?: string;
     serviceTitle?: string;
     optionName?: string;

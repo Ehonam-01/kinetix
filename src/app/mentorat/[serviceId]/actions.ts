@@ -9,13 +9,14 @@ import { REFERRAL_COOKIE_NAME } from "@/services/attribution/resolve-referral";
 import { requireUser } from "@/services/auth/current-user";
 import { initiateServicePurchase } from "@/services/mentorship/service-purchase";
 
-// Buying a mentoring service option (services/mentorship/service-purchase.ts).
+// Buying one or several options of a mentoring service
+// (services/mentorship/service-purchase.ts).
 // Same return shape as dashboard/subscription/actions.ts's subscribeAction,
 // so the same payment form drives it; which accounts may buy is checked by
 // the service.
 export async function buyServiceAction(
   serviceId: string,
-  optionId: string,
+  optionIds: string[],
   country: string,
   operator: string,
   phone: string,
@@ -35,8 +36,14 @@ export async function buyServiceAction(
   if (!authUser.email) {
     return { error: "Aucun email associé à ce compte.", ...none };
   }
-  if (!isUuid(serviceId) || !isUuid(optionId)) {
-    return { error: "Choisis une formule.", ...none };
+  if (
+    !isUuid(serviceId) ||
+    !Array.isArray(optionIds) ||
+    optionIds.length === 0 ||
+    optionIds.length > 10 ||
+    !optionIds.every(isUuid)
+  ) {
+    return { error: "Choisis au moins une formule.", ...none };
   }
 
   const origin = await getTrustedOrigin();
@@ -46,7 +53,7 @@ export async function buyServiceAction(
     intent = await initiateServicePurchase({
       buyerUserId: profile.id,
       serviceId,
-      optionId,
+      optionIds,
       email: authUser.email,
       fullName: profile.fullName,
       returnUrl: `${origin}/mentorat/${serviceId}`,

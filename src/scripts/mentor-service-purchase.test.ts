@@ -30,6 +30,19 @@ vi.mock("@/services/notifications/resend-email", () => ({
   resendEmailProvider: { sendEmail: vi.fn() },
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/services/payments/provider-selector", () => ({
+  getActivePaymentProvider: async () => ({
+    name: "PAYDUNYA",
+    createPayment: async () => ({
+      providerReference: `ref-${Math.random()}`,
+      checkoutUrl: null,
+      confirmationMessage: "Valide sur ton téléphone.",
+    }),
+  }),
+}));
+vi.mock("@/services/attribution/resolve-referral", () => ({
+  resolveSaleAttribution: async () => null,
+}));
 vi.mock("@/config/env.site", () => ({
   getSiteEnv: () => ({ SITE_URL: "https://example.test" }),
 }));
@@ -69,6 +82,7 @@ describe("mentor service purchase (pglite)", () => {
   let admin: string;
   let serviceId: string;
   let optionId: string;
+  let secondOptionId: string;
 
   async function pendingPayment(withReferrer: boolean) {
     const [payment] = await localDb
@@ -165,6 +179,11 @@ describe("mentor service purchase (pglite)", () => {
       .values({ serviceId, position: 0, name: "Séance d'1 h", price: 10000 })
       .returning();
     optionId = option.id;
+    const [second] = await localDb
+      .insert(schema.mentorServiceOptions)
+      .values({ serviceId, position: 1, name: "Pack 4 séances", price: 30000 })
+      .returning();
+    secondOptionId = second.id;
   }, 120_000);
 
   it("splits the price and pays nothing before the hold is over", async () => {
@@ -237,6 +256,36 @@ describe("mentor service purchase (pglite)", () => {
     expect((await releaseDueMentorOrders()).released).toBe(1);
     expect(await balanceOf(mentor)).toBe(16000);
     expect(await balanceOf(referrer)).toBe(500);
+  });
+
+  it("charges the total of several options, named together", async () => {
+    const { initiateServicePurchase } =
+      await import("@/services/mentorship/service-purchase");
+    const base = {
+      buyerUserId: buyer,
+      serviceId,
+      email: "ama@example.test",
+      fullName: "Ama Test",
+      returnUrl: "https://example.test/mentorat",
+      country: "TG",
+      operator: "TMONEY",
+      phone: "90000000",
+    };
+    const { payment } = await initiateServicePurchase({
+      ...base,
+      optionIds: [secondOptionId, optionId],
+    });
+    expect(payment.amount).toBe(40000);
+    expect(payment.metadata).toMatchObject({
+      optionId: null,
+      optionName: "Séance d'1 h + Pack 4 séances",
+    });
+    await expect(
+      initiateServicePurchase({ ...base, optionIds: [] }),
+    ).rejects.toThrow("au moins une formule");
+    await expect(
+      initiateServicePurchase({ ...base, optionIds: [randomUUID()] }),
+    ).rejects.toThrow("au moins une formule");
   });
 
   it("caps the referrer's share at the platform's", async () => {
