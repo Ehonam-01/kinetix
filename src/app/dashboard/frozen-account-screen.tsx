@@ -37,13 +37,11 @@ export function FrozenAccountScreen({
   memberName,
   neverSubscribed = false,
   permanentlyFrozen,
-  username,
   options,
 }: {
   memberName: string;
   neverSubscribed?: boolean;
   permanentlyFrozen: boolean;
-  username: string;
   options: PaymentOptions;
 }) {
   // A payment in 3 times past its deadline: the rest is all there is to pay,
@@ -64,7 +62,6 @@ export function FrozenAccountScreen({
       )}
       <SubscriptionPanel
         price={options.price}
-        username={username}
         activeProvider={options.activeProvider}
         installments={options.installments}
         otherCountries={options.otherCountries}

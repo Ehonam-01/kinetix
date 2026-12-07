@@ -150,7 +150,6 @@ export default async function SubscriptionPage() {
           )}
           <SubscriptionPanel
             price={price}
-            username={profile.username}
             activeProvider={activeProvider}
             installments={installments}
             otherCountries={otherCountries}

@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { usernameSchema } from "./auth";
 import { toWhatsappDigits, WHATSAPP_FORMAT_ERROR } from "@/lib/whatsapp";
 
 export const updateProfileSchema = z.object({
+  // No pseudo here any more (explicit user decision, 7 December 2026): it
+  // stays what it was, the referral code of an ambassador.
   fullName: z.string().trim().min(2, "Nom trop court").max(120),
-  username: usernameSchema,
   // The WhatsApp number, normalized to international digits; empty clears
   // it.
   phone: z

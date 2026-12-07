@@ -9,30 +9,22 @@ import {
   requestWalletSubscriptionAction,
 } from "./actions";
 
-export function WalletSubscribeForm({
-  price,
-  defaultUsername,
-}: {
-  price: number;
-  defaultUsername: string;
-}) {
+// Paid from the member's own balance, or from another member's (named by
+// email or WhatsApp number, no pseudo any more), who then accepts it.
+export function WalletSubscribeForm({ price }: { price: number }) {
   const [pending, startTransition] = useTransition();
-  const [step, setStep] = useState<
-    "form" | "otp" | "awaitingOwner" | "done"
-  >("form");
-  const [walletUsername, setWalletUsername] = useState(defaultUsername);
+  const [step, setStep] = useState<"form" | "otp" | "awaitingOwner" | "done">(
+    "form",
+  );
+  const [walletUsername, setWalletUsername] = useState("");
   const [requestId, setRequestId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const isSelf = walletUsername.trim() === defaultUsername;
+  const isSelf = !walletUsername.trim();
 
   function handleRequest() {
     setError(null);
-    if (!walletUsername.trim()) {
-      setError("Renseignez le pseudo du membre à débiter.");
-      return;
-    }
     startTransition(async () => {
       const result = await requestWalletSubscriptionAction(
         walletUsername.trim(),
@@ -78,10 +70,10 @@ export function WalletSubscribeForm({
     return (
       <div className="space-y-4">
         <p className="text-muted-foreground text-sm">
-          Demande envoyée à « {walletUsername} ». Pour des raisons de
-          sécurité, c&apos;est ce membre qui la valide depuis son propre
-          espace (page « Transférer ») — vous n&apos;avez pas de code à saisir.
-          La demande expire dans 30 minutes ; rechargez cette page une fois
+          Demande envoyée au membre « {walletUsername} ». Pour des raisons de
+          sécurité, c&apos;est ce membre qui la valide depuis son propre espace
+          (page « Transférer ») — vous n&apos;avez pas de code à saisir. La
+          demande expire dans 30 minutes ; rechargez cette page une fois
           qu&apos;il l&apos;a acceptée.
         </p>
         <Button variant="outline" onClick={reset}>
@@ -128,16 +120,19 @@ export function WalletSubscribeForm({
     <div className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="subscription-wallet-username">
-          Wallet à débiter (pseudo)
+          Solde d&apos;un autre membre{" "}
+          <span className="text-muted-foreground">(facultatif)</span>
         </Label>
         <Input
           id="subscription-wallet-username"
+          autoComplete="off"
+          placeholder="Son email ou son numéro WhatsApp"
           value={walletUsername}
           onChange={(e) => setWalletUsername(e.target.value)}
         />
         <p className="text-muted-foreground text-xs">
           {isSelf
-            ? "Votre propre solde."
+            ? "Vide : votre propre solde est débité."
             : "Le solde d'un autre membre — il devra accepter la demande depuis son propre espace."}
         </p>
       </div>

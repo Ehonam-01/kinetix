@@ -10,14 +10,10 @@ import {
   lookupMemberAction,
 } from "./actions";
 
-export function RechargeForm({
-  initialUsername,
-}: {
-  initialUsername: string;
-}) {
+export function RechargeForm({ initialContact }: { initialContact: string }) {
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<"form" | "otp" | "done">("form");
-  const [username, setUsername] = useState(initialUsername);
+  const [username, setUsername] = useState(initialContact);
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [requestId, setRequestId] = useState<string | null>(null);
@@ -25,6 +21,7 @@ export function RechargeForm({
   const [error, setError] = useState<string | null>(null);
 
   const [memberName, setMemberName] = useState<string | null>(null);
+  const [memberError, setMemberError] = useState<string | null>(null);
   // Same pattern as dashboard/transfer/transfer-form.tsx's recipientName —
   // tracks which trimmed pseudo the last lookup actually answered, so
   // "no match" and "haven't looked up the current input yet" stay distinct
@@ -40,6 +37,7 @@ export function RechargeForm({
     const timeout = setTimeout(() => {
       lookupMemberAction(trimmed).then((result) => {
         setMemberName(result.fullName);
+        setMemberError(result.error);
         setMemberAnsweredFor(trimmed);
       });
     }, 400);
@@ -54,7 +52,9 @@ export function RechargeForm({
       !Number.isInteger(parsedAmount) ||
       parsedAmount <= 0
     ) {
-      setError("Renseignez un pseudo et un montant valides.");
+      setError(
+        "Renseignez un email ou un numéro WhatsApp et un montant valides.",
+      );
       return;
     }
     startTransition(async () => {
@@ -97,9 +97,7 @@ export function RechargeForm({
   if (step === "done") {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-green-600">
-          Solde crédité avec succès.
-        </p>
+        <p className="text-sm text-green-600">Solde crédité avec succès.</p>
         <Button size="sm" variant="outline" onClick={reset}>
           Faire une nouvelle recharge
         </Button>
@@ -143,9 +141,12 @@ export function RechargeForm({
   return (
     <div className="max-w-sm space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="recharge-username">Pseudo du membre</Label>
+        <Label htmlFor="recharge-username">
+          Email ou numéro WhatsApp du membre
+        </Label>
         <Input
           id="recharge-username"
+          autoComplete="off"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
@@ -155,7 +156,8 @@ export function RechargeForm({
             <p className="text-sm text-green-600">Membre : {memberName}</p>
           ) : (
             <p className="text-muted-foreground text-sm">
-              Aucun membre ne correspond à ce pseudo.
+              {memberError ??
+                "Aucun membre ne correspond à cet email ou ce numéro."}
             </p>
           ))}
       </div>

@@ -1,5 +1,7 @@
 "use server";
 
+import { findActiveProfileByContact } from "@/repositories/profiles";
+
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -345,7 +347,9 @@ export async function checkSubscriptionConfirmedAction(
 // {error}-return convention, same as dashboard/transfer/actions.ts: a bad
 // pseudo, an insufficient balance or a wrong OTP code are expected outcomes
 // of this 2-step flow the form needs to show inline, not exceptional bugs.
-export async function requestWalletSubscriptionAction(walletUsername: string) {
+// walletContact: empty for the member's own balance, else the email or
+// WhatsApp number of the member whose balance pays (no pseudo any more).
+export async function requestWalletSubscriptionAction(walletContact: string) {
   const { profile } = await requireUser();
   if (await isAccountDeactivated(profile)) {
     return {
@@ -358,6 +362,16 @@ export async function requestWalletSubscriptionAction(walletUsername: string) {
     return { requestId: null, ownerApproval: false, error: RATE_LIMIT_MESSAGE };
   }
   const visitorToken = (await cookies()).get(REFERRAL_COOKIE_NAME)?.value;
+  let walletUsername = profile.username;
+  if (String(walletContact).trim()) {
+    const found = await findActiveProfileByContact(
+      String(walletContact).slice(0, 200),
+    );
+    if (!found.profile) {
+      return { requestId: null, ownerApproval: false, error: found.error };
+    }
+    walletUsername = found.profile.username;
+  }
   try {
     const request = await requestSubscriptionWithWallet({
       buyerUserId: profile.id,

@@ -39,7 +39,6 @@ export default async function SettingsPage() {
         <CardContent>
           <ProfileForm
             fullName={profile.fullName}
-            username={profile.username}
             phone={
               toWhatsappDigits(profile.phone)
                 ? `+${profile.phone}`

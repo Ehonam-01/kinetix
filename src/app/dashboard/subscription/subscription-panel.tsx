@@ -16,14 +16,12 @@ type Method = "MOBILE_MONEY" | "WALLET" | "INSTALLMENTS";
 
 export function SubscriptionPanel({
   price,
-  username,
   activeProvider,
   installments,
   otherCountries = false,
   workshopDiscount = false,
 }: {
   price: number;
-  username: string;
   activeProvider: string;
   // SasPay configured: "Autre pays / carte bancaire" on the PayDunya form.
   otherCountries?: boolean;
@@ -114,7 +112,7 @@ export function SubscriptionPanel({
           <MonerooSubscribeButton price={price} />
         )
       ) : (
-        <WalletSubscribeForm price={price} defaultUsername={username} />
+        <WalletSubscribeForm price={price} />
       )}
     </div>
   );

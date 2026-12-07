@@ -8,7 +8,7 @@ import { isPasswordPwned, PWNED_PASSWORD_MESSAGE } from "@/lib/pwned-password";
 import { createClient } from "@/lib/supabase/server";
 import {
   findActiveProfileByUsername,
-  findProfileByUsername,
+  generateUsername,
 } from "@/repositories/profiles";
 import { registerSchema, type RegisterInput } from "@/schemas/auth";
 import { findNetworkRootUserId } from "@/repositories/binary-nodes";
@@ -37,12 +37,10 @@ export async function registerUser(
 ) {
   const {
     fullName,
-    username,
     email,
     whatsapp,
     password,
     sponsorUsername,
-    noSponsor,
     wantsAmbassador: wantsAmbassadorInput,
   } = registerSchema.parse(input);
   const learnerCourseSlug = extra.learnerCourseSlug ?? null;
@@ -55,25 +53,19 @@ export async function registerUser(
   // A learner joins no programme.
   const wantsAmbassador = learnerNext ? false : wantsAmbassadorInput;
 
-  // Resolved and validated up front so a typo'd sponsor pseudo fails loudly
-  // at registration time, instead of silently dropping the attribution
-  // later in the email-confirmation callback. sponsorUsername is a
-  // mandatory schema field now (see schemas/auth.ts) — every registration
-  // through this form names an existing member, no "no sponsor" case left
-  // to handle here (the platform's own root account was created before
-  // this rule existed).
-  // No pseudo, "Je n'ai pas de parrain" ticked (the schema requires one or
-  // the other): the visitor came on their own, and is attached to the
-  // platform's own account — the root of the network.
-  const sponsorProfile = sponsorUsername
-    ? await findProfileByUsername(sponsorUsername)
-    : await findPlatformSponsor();
-  const declaredNoSponsor = !sponsorUsername && noSponsor === true;
+  // The sponsor comes from the page (a ?sponsor= link, or the referral
+  // link the visitor followed), never typed any more. None, or one that no
+  // longer resolves (an old link): the visitor is attached to the
+  // platform's own account, the root of the network.
+  const namedSponsor = sponsorUsername
+    ? await findActiveProfileByUsername(sponsorUsername)
+    : null;
+  const sponsorProfile = namedSponsor ?? (await findPlatformSponsor());
+  const declaredNoSponsor = !namedSponsor;
   if (!sponsorProfile) {
     return {
-      error: sponsorUsername
-        ? "Pseudo de parrain introuvable."
-        : "Inscription momentanément impossible. Réessayez dans un instant ou contactez-nous.",
+      error:
+        "Inscription momentanément impossible. Réessayez dans un instant ou contactez-nous.",
     };
   }
   const sponsorId = sponsorProfile.id;
@@ -92,17 +84,15 @@ export async function registerUser(
     if (!sponsorAmbassador || sponsorAmbassador.status !== "ACTIVE") {
       return {
         error:
-          "Le parrain indiqué doit être un ambassadeur actif pour vous accueillir dans le programme.",
+          "La personne qui t'a recommandé Kinetix n'est pas ambassadeur : réponds « Non » à « Devenir ambassadeur », tu pourras le demander plus tard depuis ton espace.",
       };
     }
   }
 
-  // Best-effort check — the profile row itself isn't created until email
+  // Made from the name. The profile row itself isn't created until email
   // confirmation (ensure-profile.ts), which re-resolves a collision if one
   // slips through this window, see repositories/profiles.ts.
-  if (await findProfileByUsername(username)) {
-    return { error: "Ce pseudo est déjà pris." };
-  }
+  const username = await generateUsername(fullName);
 
   if (await isPasswordPwned(password)) {
     return { error: PWNED_PASSWORD_MESSAGE };
@@ -122,8 +112,8 @@ export async function registerUser(
         wants_ambassador: wantsAmbassador ?? false,
         whatsapp,
         ...(extra.goal ? { goal: extra.goal } : {}),
-        // Kept with the account: the new member declared having no sponsor
-        // (the answer to a member claiming them later).
+        // Kept with the account: the new member came without any referral
+        // link (the answer to a member claiming them later).
         ...(declaredNoSponsor ? { declared_no_sponsor: true } : {}),
         // The campaign visit the sign-up came from (copied to
         // signup_sources when the profile is created).

@@ -69,7 +69,6 @@ export default async function DashboardLayout({
         memberName={profile.fullName}
         neverSubscribed
         permanentlyFrozen={false}
-        username={profile.username}
         options={options}
       />
     );
@@ -84,7 +83,6 @@ export default async function DashboardLayout({
       <FrozenAccountScreen
         memberName={profile.fullName}
         permanentlyFrozen={status.permanentlyFrozen}
-        username={profile.username}
         options={options}
       />
     );

@@ -35,7 +35,9 @@ export function ContactForm({
   defaultUsername?: string;
 }) {
   const [name, setName] = useState(defaultName);
-  const [username, setUsername] = useState(defaultUsername);
+  // A signed-in member's pseudo, sent along for support without a field
+  // (no pseudo to type any more).
+  const username = defaultUsername;
   const [subject, setSubject] = useState<string>(SUBJECTS[0]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -77,27 +79,14 @@ export function ContactForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="contact-name">Nom complet</Label>
-          <Input
-            id="contact-name"
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="contact-username">
-            Pseudo{" "}
-            <span className="text-muted-foreground">(si tu es membre)</span>
-          </Label>
-          <Input
-            id="contact-username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-        </div>
+      <div className="space-y-2">
+        <Label htmlFor="contact-name">Nom complet</Label>
+        <Input
+          id="contact-name"
+          autoComplete="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
       </div>
       <div className="space-y-2">
         <Label htmlFor="contact-subject">Sujet</Label>

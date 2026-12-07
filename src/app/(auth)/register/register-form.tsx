@@ -6,7 +6,7 @@ import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, type RegisterInput } from "@/schemas/auth";
-import { lookupSponsorAction, registerAction } from "./actions";
+import { registerAction } from "./actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -20,11 +20,15 @@ import { trackMarketingEvent } from "@/lib/marketing-events";
 // is created.
 export function RegisterForm({
   defaultSponsorUsername,
+  sponsorName,
   header,
   formation,
   mentorat,
 }: {
+  // The sponsor from the page (?sponsor= link or referral link cookie),
+  // sent along without being shown as a field; sponsorName is who that is.
   defaultSponsorUsername?: string;
+  sponsorName?: string | null;
   header: ReactNode;
   // Signing up to buy this course on its own (its slug): a learner
   // account, nothing about the ambassador programme.
@@ -45,39 +49,11 @@ export function RegisterForm({
   const {
     register,
     handleSubmit,
-    watch,
-    setValue,
     formState: { errors },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { sponsorUsername: defaultSponsorUsername },
+    defaultValues: { sponsorUsername: defaultSponsorUsername ?? "" },
   });
-
-  const sponsorUsername = watch("sponsorUsername");
-  const noSponsor = watch("noSponsor") ?? false;
-  const [sponsorName, setSponsorName] = useState<string | null>(null);
-  // Which trimmed pseudo sponsorName actually answers — lets the render
-  // below tell "no match for the current input" apart from "haven't
-  // looked up the current input yet" without a second boolean, and means
-  // every setState here happens inside the timeout's callback, never
-  // synchronously in the effect body (react-hooks/set-state-in-effect).
-  const [sponsorAnsweredFor, setSponsorAnsweredFor] = useState<string | null>(
-    null,
-  );
-
-  // Debounced live lookup — fires ~400ms after the visitor stops typing,
-  // not on every keystroke, so a 10-letter pseudo isn't 10 round trips.
-  useEffect(() => {
-    const trimmed = (sponsorUsername ?? "").trim();
-    if (!trimmed) return;
-    const timeout = setTimeout(() => {
-      lookupSponsorAction(trimmed).then((result) => {
-        setSponsorName(result.fullName);
-        setSponsorAnsweredFor(trimmed);
-      });
-    }, 400);
-    return () => clearTimeout(timeout);
-  }, [sponsorUsername]);
 
   function onSubmit(values: RegisterInput) {
     setServerError(null);
@@ -107,60 +83,11 @@ export function RegisterForm({
           className="space-y-4"
           noValidate
         >
-          <div className="space-y-2">
-            <Label htmlFor="sponsorUsername">Pseudo du parrain</Label>
-            <Input
-              id="sponsorUsername"
-              autoComplete="off"
-              placeholder="kofi"
-              disabled={noSponsor}
-              {...register("sponsorUsername")}
-            />
-            {errors.sponsorUsername && (
-              <p className="text-destructive text-sm">
-                {errors.sponsorUsername.message}
-              </p>
-            )}
-            {!errors.sponsorUsername &&
-              sponsorUsername?.trim() &&
-              sponsorAnsweredFor === sponsorUsername.trim() &&
-              (sponsorName ? (
-                <p className="text-sm text-green-600">
-                  Parrain : {sponsorName}
-                </p>
-              ) : (
-                <p className="text-muted-foreground text-sm">
-                  Aucun membre ne correspond à ce pseudo.
-                </p>
-              ))}
-          </div>
-          {/* Coming on their own: an explicit choice, never just an empty
-              field (schemas/auth.ts). */}
-          {!defaultSponsorUsername && (
-            <label className="border-border flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm">
-              <input
-                type="checkbox"
-                className="accent-primary mt-0.5 size-4"
-                checked={noSponsor}
-                onChange={(e) => {
-                  setValue("noSponsor", e.target.checked, {
-                    shouldValidate: true,
-                  });
-                  if (e.target.checked) {
-                    setValue("sponsorUsername", "", { shouldValidate: true });
-                  }
-                }}
-              />
-              <span>
-                <span className="font-medium">Je n&apos;ai pas de parrain</span>
-                <span className="text-muted-foreground mt-0.5 block text-xs">
-                  Personne ne m&apos;a recommandé Kinetix : je serai
-                  accompagné(e) directement par l&apos;équipe Kinetix Africa.{" "}
-                  <strong>Ce choix ne pourra pas être modifié</strong> après
-                  l&apos;inscription.
-                </span>
-              </span>
-            </label>
+          {sponsorName && (
+            <p className="border-border bg-muted/40 rounded-xl border p-3 text-sm">
+              Recommandé par{" "}
+              <strong className="text-foreground">{sponsorName}</strong>
+            </p>
           )}
           <div className="space-y-2">
             <Label htmlFor="fullName">Nom complet</Label>
@@ -173,20 +100,6 @@ export function RegisterForm({
             {errors.fullName && (
               <p className="text-destructive text-sm">
                 {errors.fullName.message}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="username">Pseudo</Label>
-            <Input
-              id="username"
-              autoComplete="off"
-              placeholder="ama"
-              {...register("username")}
-            />
-            {errors.username && (
-              <p className="text-destructive text-sm">
-                {errors.username.message}
               </p>
             )}
           </div>

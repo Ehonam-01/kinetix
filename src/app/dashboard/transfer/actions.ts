@@ -2,27 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { isRateLimited, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
-import { usernameSchema } from "@/schemas/auth";
-import { findActiveProfileByUsername } from "@/repositories/profiles";
+import { findActiveProfileByContact } from "@/repositories/profiles";
 import { requireActiveMember } from "@/services/auth/current-user";
 import { confirmTransfer } from "@/services/wallet/confirm-transfer";
 import { initiateTransfer } from "@/services/wallet/initiate-transfer";
 
-// Live "who am I about to send money to?" preview (transfer-form.tsx) —
-// pseudo -> display name only, same narrow shape and reasoning as
-// register's lookupSponsorAction. Still gated behind requireUser (unlike
-// the registration one): this page is only reachable by an authenticated
-// member in the first place.
-export async function lookupRecipientAction(username: string) {
+// Live "who am I about to send money to?" preview (transfer-form.tsx):
+// the recipient's email or WhatsApp number (no pseudo any more) -> display
+// name only, or why it doesn't resolve.
+export async function lookupRecipientAction(contact: string) {
   const { profile } = await requireActiveMember();
   if (await isRateLimited("lookup", `user:${profile.id}`)) {
-    return { fullName: null };
+    return { fullName: null, error: RATE_LIMIT_MESSAGE };
   }
-  const parsed = usernameSchema.safeParse(username);
-  if (!parsed.success) return { fullName: null };
-
-  const recipient = await findActiveProfileByUsername(parsed.data);
-  return { fullName: recipient?.fullName ?? null };
+  const found = await findActiveProfileByContact(String(contact).slice(0, 200));
+  return { fullName: found.profile?.fullName ?? null, error: found.error };
 }
 
 // {error}-return convention (like login/register actions), not a bare
@@ -31,17 +25,21 @@ export async function lookupRecipientAction(username: string) {
 // not exceptional bugs — the form needs to show them inline and let the
 // member retry, not fall through to a generic error boundary.
 export async function initiateTransferAction(
-  recipientUsername: string,
+  recipientContact: string,
   amount: number,
 ) {
   const { profile } = await requireActiveMember();
   if (await isRateLimited("otpRequest", `user:${profile.id}`)) {
     return { transferId: null, error: RATE_LIMIT_MESSAGE };
   }
+  const found = await findActiveProfileByContact(
+    String(recipientContact).slice(0, 200),
+  );
+  if (!found.profile) return { transferId: null, error: found.error };
   try {
     const transfer = await initiateTransfer(
       profile.id,
-      recipientUsername,
+      found.profile.username,
       amount,
     );
     return { transferId: transfer.id as string, error: null };

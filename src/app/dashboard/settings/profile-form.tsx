@@ -8,17 +8,15 @@ import { updateProfileAction } from "./actions";
 
 export function ProfileForm({
   fullName,
-  username,
   phone,
   country,
 }: {
   fullName: string;
-  username: string;
   phone: string;
   country: string;
 }) {
   const [pending, startTransition] = useTransition();
-  const [values, setValues] = useState({ fullName, username, phone, country });
+  const [values, setValues] = useState({ fullName, phone, country });
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
@@ -46,16 +44,6 @@ export function ProfileForm({
             value={values.fullName}
             onChange={(e) =>
               setValues((v) => ({ ...v, fullName: e.target.value }))
-            }
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="username">Pseudo</Label>
-          <Input
-            id="username"
-            value={values.username}
-            onChange={(e) =>
-              setValues((v) => ({ ...v, username: e.target.value }))
             }
           />
         </div>

@@ -39,7 +39,7 @@ describe("WhatsApp numbers", () => {
   });
 
   it("is optional in the profile, and checked when given", () => {
-    const base = { fullName: "Afi Mensah", username: "afi" };
+    const base = { fullName: "Afi Mensah" };
     expect(updateProfileSchema.parse({ ...base, phone: "" }).phone).toBe("");
     expect(
       updateProfileSchema.parse({ ...base, phone: "+228 90 00 00 00" }).phone,

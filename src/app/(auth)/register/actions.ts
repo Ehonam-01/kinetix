@@ -8,10 +8,7 @@ import { getPublicCourse } from "@/repositories/courses";
 import { findPublishedService } from "@/repositories/mentor-services";
 import { isUuid } from "@/lib/utils";
 import { registerSchema } from "@/schemas/auth";
-import {
-  lookupSponsorByUsername,
-  registerUser,
-} from "@/services/auth/register";
+import { registerUser } from "@/services/auth/register";
 import {
   MARKETING_COOKIE_NAME,
   parseMarketingCookie,
@@ -68,12 +65,4 @@ export async function registerAction(
   });
   if (!result.error && goal) cookieStore.delete(GOAL_COOKIE_NAME);
   return result;
-}
-
-// Reachable without a session — capped per IP so the pseudo -> full name
-// preview can't be used to enumerate the member base.
-export async function lookupSponsorAction(username: string) {
-  if (await isIpRateLimited("lookup")) return { fullName: null };
-  const sponsor = await lookupSponsorByUsername(username);
-  return { fullName: sponsor?.fullName ?? null };
 }

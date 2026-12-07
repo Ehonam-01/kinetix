@@ -12,6 +12,7 @@ import { isUuid } from "@/lib/utils";
 import { formatPrice } from "@/lib/format-price";
 import { splitTranches } from "@/lib/split-payment";
 import { getLaunchOffer } from "@/services/pricing/launch-offer";
+import { lookupSponsorByUsername } from "@/services/auth/register";
 import { RegisterForm } from "./register-form";
 
 export default async function RegisterPage({
@@ -56,10 +57,16 @@ export default async function RegisterPage({
       (await cookies()).get(REFERRAL_COOKIE_NAME)?.value,
     )) ??
     undefined;
+  // Who that is, shown as "Recommandé par …" (nothing to type any more).
+  const sponsorName = defaultSponsorUsername
+    ? ((await lookupSponsorByUsername(defaultSponsorUsername))?.fullName ??
+      null)
+    : null;
 
   return (
     <RegisterForm
-      defaultSponsorUsername={defaultSponsorUsername}
+      defaultSponsorUsername={sponsorName ? defaultSponsorUsername : undefined}
+      sponsorName={sponsorName}
       formation={learnerCourse?.slug ?? undefined}
       mentorat={mentorService?.id}
       header={

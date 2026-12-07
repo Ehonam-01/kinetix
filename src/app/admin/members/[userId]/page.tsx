@@ -118,7 +118,7 @@ export default async function AdminMemberDetailPage(
           )}
           {member.status !== "DELETED" && (
             <Link
-              href={`/admin/recharge?username=${encodeURIComponent(member.username)}`}
+              href={`/admin/recharge?member=${member.id}`}
               className={buttonVariants({ variant: "outline" })}
             >
               Recharger ce membre

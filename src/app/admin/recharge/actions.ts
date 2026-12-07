@@ -2,25 +2,24 @@
 
 import { revalidatePath } from "next/cache";
 import { isRateLimited, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
-import { usernameSchema } from "@/schemas/auth";
-import { findActiveProfileByUsername } from "@/repositories/profiles";
+import { findActiveProfileByContact } from "@/repositories/profiles";
 import { requireAdmin } from "@/services/auth/current-user";
 import { confirmAdminRecharge } from "@/services/admin/confirm-recharge";
 import { initiateAdminRecharge } from "@/services/admin/initiate-recharge";
 
-export async function lookupMemberAction(username: string) {
+// The member to credit, named by email or WhatsApp number (no pseudo any
+// more).
+export async function lookupMemberAction(contact: string) {
   const { profile } = await requireAdmin();
   if (await isRateLimited("lookup", `user:${profile.id}`)) {
-    return { fullName: null };
+    return { fullName: null, error: RATE_LIMIT_MESSAGE };
   }
-  const parsed = usernameSchema.safeParse(username);
-  if (!parsed.success) return { fullName: null };
-  const member = await findActiveProfileByUsername(parsed.data);
-  return { fullName: member?.fullName ?? null };
+  const found = await findActiveProfileByContact(String(contact).slice(0, 200));
+  return { fullName: found.profile?.fullName ?? null, error: found.error };
 }
 
 export async function initiateRechargeAction(
-  username: string,
+  contact: string,
   amount: number,
   reason?: string,
 ) {
@@ -28,10 +27,12 @@ export async function initiateRechargeAction(
   if (await isRateLimited("otpRequest", `user:${profile.id}`)) {
     return { requestId: null, error: RATE_LIMIT_MESSAGE };
   }
+  const found = await findActiveProfileByContact(String(contact).slice(0, 200));
+  if (!found.profile) return { requestId: null, error: found.error };
   try {
     const request = await initiateAdminRecharge(
       profile.id,
-      username,
+      found.profile.username,
       amount,
       reason,
     );

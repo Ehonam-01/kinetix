@@ -20,7 +20,8 @@ export function TransferForm() {
   const [error, setError] = useState<string | null>(null);
 
   const [recipientName, setRecipientName] = useState<string | null>(null);
-  // Which trimmed pseudo recipientName actually answers — lets the render
+  const [recipientError, setRecipientError] = useState<string | null>(null);
+  // Which trimmed email/number recipientName actually answers — lets the render
   // below tell "no match for the current input" apart from "haven't
   // looked up the current input yet" without a second boolean, and means
   // every setState here happens inside the timeout's callback, never
@@ -37,6 +38,7 @@ export function TransferForm() {
     const timeout = setTimeout(() => {
       lookupRecipientAction(trimmed).then((result) => {
         setRecipientName(result.fullName);
+        setRecipientError(result.error);
         setRecipientAnsweredFor(trimmed);
       });
     }, 400);
@@ -51,7 +53,9 @@ export function TransferForm() {
       !Number.isInteger(parsedAmount) ||
       parsedAmount <= 0
     ) {
-      setError("Renseignez un pseudo et un montant valides.");
+      setError(
+        "Renseignez un email ou un numéro WhatsApp et un montant valides.",
+      );
       return;
     }
     startTransition(async () => {
@@ -137,9 +141,13 @@ export function TransferForm() {
   return (
     <div className="max-w-sm space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="recipient">Pseudo du destinataire</Label>
+        <Label htmlFor="recipient">
+          Email ou numéro WhatsApp du destinataire
+        </Label>
         <Input
           id="recipient"
+          autoComplete="off"
+          placeholder="ama.mensah@gmail.com ou +228 90 00 00 00"
           value={recipientUsername}
           onChange={(e) => setRecipientUsername(e.target.value)}
         />
@@ -151,7 +159,8 @@ export function TransferForm() {
             </p>
           ) : (
             <p className="text-muted-foreground text-sm">
-              Aucun membre ne correspond à ce pseudo.
+              {recipientError ??
+                "Aucun membre ne correspond à cet email ou ce numéro."}
             </p>
           ))}
       </div>
