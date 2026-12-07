@@ -44,12 +44,16 @@ export function PromoCountdown({
   windowHours,
   endsAt,
   price,
+  reference,
 }: {
   code: string;
   percentOff: number;
   windowHours: number;
   endsAt: string | null;
   price: number;
+  // The struck-through price: the percentage comes off it (services/
+  // pricing/promo-codes.ts's promoPrice, same formula).
+  reference: number | null;
 }) {
   const start = useSyncExternalStore(noSubscribe, readOfferStart, noStart);
   const now = useSyncExternalStore(subscribeTick, nowInSeconds, noStart);
@@ -59,7 +63,11 @@ export function PromoCountdown({
     ? Math.min(windowEnd, new Date(endsAt).getTime())
     : windowEnd;
   if (deadline <= now * 1000) return null;
-  const promoPrice = price - Math.round((price * percentOff) / 100);
+  const base = reference !== null && reference > price ? reference : price;
+  const promoPrice = Math.min(
+    price,
+    Math.round((base * (100 - percentOff)) / 100),
+  );
 
   return (
     <div className="space-y-3 rounded-2xl border-2 border-red-500/60 bg-red-500/10 p-4 text-center">
@@ -69,7 +77,7 @@ export function PromoCountdown({
       <p className="text-sm">
         Ton 1er abonnement à{" "}
         <strong className="text-base">{formatPrice(promoPrice)}</strong> au lieu
-        de {formatPrice(price)}. Saisis <strong>{code}</strong> au moment du
+        de {formatPrice(base)}. Saisis <strong>{code}</strong> au moment du
         paiement.
       </p>
       <LaunchCountdown

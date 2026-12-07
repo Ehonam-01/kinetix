@@ -78,9 +78,10 @@ describe("promo codes (pglite, fake provider)", () => {
   it("takes 80 % off with SAVE80, typed in any case", async () => {
     const id = await member();
     const { payment } = await pay(id, " save80 ");
-    // seedBaselineParameters: 15 000 F.
-    expect(payment.amount).toBe(3000);
-    expect(charges.at(-1)).toBe(3000);
+    // seedBaselineParameters: 15 000 F, struck through at 35 000 F
+    // (migration 0059): 80 % off 35 000 F.
+    expect(payment.amount).toBe(7000);
+    expect(charges.at(-1)).toBe(7000);
     expect(payment.metadata).toMatchObject({
       promoCode: "SAVE80",
       promoPercentOff: 80,
@@ -178,6 +179,30 @@ describe("promo codes (pglite, fake provider)", () => {
     // Without a code: the full price.
     const { payment: full } = await pay(fresh);
     expect(full.amount).toBe(15000);
+  });
+
+  it("comes off the struck-through price when there is one: 95 000 → 19 000 F", async () => {
+    await localDb
+      .update(schema.parameterVersions)
+      .set({ value: 45000 })
+      .where(
+        eq(schema.parameterVersions.parameterKey, "subscription.price_in_cfa"),
+      );
+    await localDb
+      .update(schema.parameterVersions)
+      .set({ value: 95000 })
+      .where(
+        eq(
+          schema.parameterVersions.parameterKey,
+          "subscription.regular_price_in_cfa",
+        ),
+      );
+    const { payment } = await pay(await member(), "SAVE80");
+    expect(payment.amount).toBe(19000);
+    const { promoPrice } = await import("@/services/pricing/promo-codes");
+    // Never above the price itself.
+    expect(promoPrice(45000, 95000, 10)).toBe(45000);
+    expect(promoPrice(45000, null, 80)).toBe(9000);
   });
 
   it("puts SAVE80 forward on the homepage and lists its uses", async () => {

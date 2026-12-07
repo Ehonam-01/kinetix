@@ -34,7 +34,6 @@ import {
   checkPromoCode,
   promoDiscount,
 } from "@/services/pricing/promo-codes";
-import { getCurrentParameterValue } from "@/repositories/parameter-versions";
 
 // {error}-return convention, same as every other action here: a payment
 // provider rejecting the request (bad/placeholder credentials, a network
@@ -153,12 +152,9 @@ export async function checkDiscountCodeAction(
   });
   if (promo) {
     if (!promo.ok) return refused(promo.error);
-    const price = await getCurrentParameterValue(
-      db,
-      "subscription.price_in_cfa",
-    );
+    const { discount } = await promoDiscount(db, promo.percentOff);
     return {
-      amount: promoDiscount(price, promo.percentOff),
+      amount: discount,
       expiresAt: promo.expiresAt?.toISOString() ?? null,
       error: null,
     };

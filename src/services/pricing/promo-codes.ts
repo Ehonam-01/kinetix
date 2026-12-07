@@ -4,6 +4,7 @@ import type { Executor } from "@/db/executor";
 import { profiles } from "@/db/schema/profiles";
 import { promoCodes } from "@/db/schema/promo-codes";
 import { subscriptions } from "@/db/schema/subscriptions";
+import { getLaunchOffer } from "./launch-offer";
 
 // The cookie the homepage countdown sets on a visitor's first visit
 // (components/promo-countdown.tsx): the epoch milliseconds of that visit.
@@ -16,9 +17,25 @@ export function normalizePromoCode(code: string) {
   return code.trim().toUpperCase();
 }
 
-// What percentOff takes off a price, in whole francs.
-export function promoDiscount(price: number, percentOff: number) {
-  return Math.round((price * percentOff) / 100);
+// The price with a promo code (explicit user decision, 7 December 2026:
+// SAVE80 is 80 % off the struck-through price — 95 000 F → 19 000 F —, the
+// one every page shows next to the price): percentOff comes off that
+// reference price when there is one above the price, else off the price.
+// Never more than the price itself. Mirrored in components/
+// promo-countdown.tsx and the admin card (client side).
+export function promoPrice(
+  price: number,
+  reference: number | null,
+  percentOff: number,
+) {
+  const base = reference !== null && reference > price ? reference : price;
+  return Math.min(price, Math.round((base * (100 - percentOff)) / 100));
+}
+
+// What the code takes off today's price, in whole francs.
+export async function promoDiscount(executor: Executor, percentOff: number) {
+  const { price, nextPrice } = await getLaunchOffer(executor);
+  return { price, discount: price - promoPrice(price, nextPrice, percentOff) };
 }
 
 const openWhere = () =>

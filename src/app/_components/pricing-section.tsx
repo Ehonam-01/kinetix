@@ -97,7 +97,13 @@ export function PricingSection({
               <p className="text-muted-foreground text-sm">
                 Soit environ {formatPrice(perMonth)} par mois, par mobile money.
               </p>
-              {promo && <PromoCountdown {...promo} price={price} />}
+              {promo && (
+                <PromoCountdown
+                  {...promo}
+                  price={price}
+                  reference={regularPrice}
+                />
+              )}
               {tranches && (
                 <div className="border-brand-accent bg-background/80 rounded-2xl border-2 p-4 text-left">
                   <p className="text-brand-accent flex items-center gap-1.5 text-sm font-bold tracking-wide uppercase">

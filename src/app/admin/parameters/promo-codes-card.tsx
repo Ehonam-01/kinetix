@@ -31,10 +31,15 @@ const lastDayLabel = (endsAt: string) =>
 export function PromoCodesCard({
   codes,
   price,
+  reference,
 }: {
   codes: PromoRow[];
   price: number;
+  // The struck-through price the percentage comes off (services/pricing/
+  // promo-codes.ts's promoPrice, same formula).
+  reference: number | null;
 }) {
+  const base = reference !== null && reference > price ? reference : price;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -79,10 +84,11 @@ export function PromoCodesCard({
                 <p>
                   <strong className="font-mono">{row.code}</strong> : -
                   {row.percentOff} % (
-                  {(
-                    price - Math.round((price * row.percentOff) / 100)
+                  {Math.min(
+                    price,
+                    Math.round((base * (100 - row.percentOff)) / 100),
                   ).toLocaleString("fr-FR")}{" "}
-                  F au lieu de {price.toLocaleString("fr-FR")} F)
+                  F au lieu de {base.toLocaleString("fr-FR")} F)
                   {!row.active && (
                     <span className="text-muted-foreground"> · désactivé</span>
                   )}

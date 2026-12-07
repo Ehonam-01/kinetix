@@ -110,8 +110,10 @@ export async function initiateSubscriptionPayment(input: {
       "Ce pays ou cet opérateur n'est pas disponible pour le moment. Choisis-en un autre dans la liste.",
     );
   }
+  // The promo's price is worked out from the same launch offer (price and
+  // struck-through price) as fullAmount.
   const discount = promo?.ok
-    ? promoDiscount(fullAmount, promo.percentOff)
+    ? (await promoDiscount(db, promo.percentOff)).discount
     : workshopCode
       ? await reserveWorkshopDiscount(db, workshopCode)
       : 0;
