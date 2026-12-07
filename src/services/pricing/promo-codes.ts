@@ -1,5 +1,15 @@
 import "server-only";
-import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Executor } from "@/db/executor";
 import { profiles } from "@/db/schema/profiles";
 import { promoCodes } from "@/db/schema/promo-codes";
@@ -41,6 +51,7 @@ export async function promoDiscount(executor: Executor, percentOff: number) {
 const openWhere = () =>
   and(
     eq(promoCodes.active, true),
+    or(isNull(promoCodes.startsAt), lte(promoCodes.startsAt, sql`now()`)),
     or(isNull(promoCodes.endsAt), gt(promoCodes.endsAt, sql`now()`)),
   );
 
@@ -59,6 +70,7 @@ export async function getFeaturedPromo(executor: Executor) {
       code: promoCodes.code,
       percentOff: promoCodes.percentOff,
       windowHours: promoCodes.windowHours,
+      startsAt: promoCodes.startsAt,
       endsAt: promoCodes.endsAt,
     })
     .from(promoCodes)
@@ -70,6 +82,7 @@ export async function getFeaturedPromo(executor: Executor) {
     code: row.code,
     percentOff: row.percentOff,
     windowHours: row.windowHours,
+    startsAt: row.startsAt?.toISOString() ?? null,
     endsAt: row.endsAt?.toISOString() ?? null,
   };
 }
@@ -104,6 +117,9 @@ export async function checkPromoCode(
   if (!promo.active || (promo.endsAt && promo.endsAt.getTime() <= now)) {
     return { ok: false, error: INVALID };
   }
+  if (promo.startsAt && promo.startsAt.getTime() > now) {
+    return { ok: false, error: "Ce code n'est pas encore valable." };
+  }
 
   if (promo.firstSubscriptionOnly) {
     const existing = await executor.query.subscriptions.findFirst({
@@ -136,7 +152,10 @@ export async function checkPromoCode(
         .set({ offerStartedAt: new Date(start) })
         .where(eq(profiles.id, input.userId));
     }
-    const windowEnd = new Date(start + promo.windowHours * 3_600_000);
+    // A visitor who came before the promo opened gets their hours from
+    // its first day.
+    const windowStart = Math.max(start, promo.startsAt?.getTime() ?? 0);
+    const windowEnd = new Date(windowStart + promo.windowHours * 3_600_000);
     if (windowEnd.getTime() <= now) {
       return {
         ok: false,
@@ -159,6 +178,7 @@ export async function listPromoCodes(executor: Executor) {
       percentOff: promoCodes.percentOff,
       firstSubscriptionOnly: promoCodes.firstSubscriptionOnly,
       windowHours: promoCodes.windowHours,
+      startsAt: promoCodes.startsAt,
       endsAt: promoCodes.endsAt,
       active: promoCodes.active,
       uses: sql<number>`(select count(*)::int from payments p
@@ -169,6 +189,7 @@ export async function listPromoCodes(executor: Executor) {
     .orderBy(desc(promoCodes.createdAt));
   return rows.map((r) => ({
     ...r,
+    startsAt: r.startsAt?.toISOString() ?? null,
     endsAt: r.endsAt?.toISOString() ?? null,
     uses: Number(r.uses),
   }));

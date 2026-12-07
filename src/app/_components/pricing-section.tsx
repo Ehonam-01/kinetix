@@ -48,6 +48,7 @@ export function PricingSection({
     code: string;
     percentOff: number;
     windowHours: number;
+    startsAt: string | null;
     endsAt: string | null;
   } | null;
 }) {

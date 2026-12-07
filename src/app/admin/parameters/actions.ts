@@ -10,6 +10,8 @@ import {
 import {
   createPromoCode,
   setPromoCodeActive,
+  updatePromoCode,
+  type PromoSettingsInput,
 } from "@/services/admin/promo-codes";
 
 function revalidatePricePages() {
@@ -75,16 +77,28 @@ export async function cancelScheduledPriceChangeAction() {
 
 // Promo codes (services/admin/promo-codes.ts): the homepage shows the code
 // and its countdown, so it's refreshed right away.
-export async function createPromoCodeAction(input: {
-  code: string;
-  percentOff: number;
-  windowHours: number | null;
-  lastDay: string | null;
-  firstSubscriptionOnly: boolean;
-}) {
+export async function createPromoCodeAction(
+  input: PromoSettingsInput & { code: string },
+) {
   const { profile } = await requireAdmin();
   try {
     await createPromoCode(profile.id, input);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Une erreur est survenue.",
+    };
+  }
+  revalidatePricePages();
+  return { error: null };
+}
+
+export async function updatePromoCodeAction(
+  id: string,
+  input: PromoSettingsInput,
+) {
+  const { profile } = await requireAdmin();
+  try {
+    await updatePromoCode(profile.id, id, input);
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Une erreur est survenue.",

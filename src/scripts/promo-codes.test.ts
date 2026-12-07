@@ -205,6 +205,72 @@ describe("promo codes (pglite, fake provider)", () => {
     expect(promoPrice(45000, null, 80)).toBe(9000);
   });
 
+  it("follows the period and settings changed in admin", async () => {
+    const { updatePromoCode } = await import("@/services/admin/promo-codes");
+    const { checkPromoCode, getFeaturedPromo } =
+      await import("@/services/pricing/promo-codes");
+    const admin = await member();
+    const save80 = await localDb.query.promoCodes.findFirst({
+      where: eq(schema.promoCodes.code, "SAVE80"),
+    });
+    const day = (offset: number) =>
+      new Date(Date.now() + offset * 24 * HOUR).toISOString().slice(0, 10);
+    const settings = {
+      percentOff: 80,
+      windowHours: 72,
+      firstDay: null as string | null,
+      lastDay: null as string | null,
+      firstSubscriptionOnly: true,
+    };
+
+    // Not open yet: refused, and not on the homepage.
+    await updatePromoCode(admin, save80.id, { ...settings, firstDay: day(2) });
+    const visitor = await member();
+    expect(
+      await checkPromoCode(localDb, { userId: visitor, code: "SAVE80" }),
+    ).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("pas encore"),
+    });
+    expect(await getFeaturedPromo(localDb)).toBeNull();
+
+    // Opened two days ago: a visitor from a week ago gets 72 h from then.
+    const firstDay = day(-2);
+    await updatePromoCode(admin, save80.id, {
+      ...settings,
+      percentOff: 50,
+      firstDay,
+      lastDay: day(30),
+    });
+    const early = await member();
+    const result = await checkPromoCode(localDb, {
+      userId: early,
+      code: "SAVE80",
+      cookieStart: String(Date.now() - 7 * 24 * HOUR),
+    });
+    expect(result).toMatchObject({ ok: true, percentOff: 50 });
+    expect(result?.ok && result.expiresAt?.toISOString()).toBe(
+      new Date(Date.parse(`${firstDay}T00:00:00Z`) + 72 * HOUR).toISOString(),
+    );
+
+    await expect(
+      updatePromoCode(admin, save80.id, {
+        ...settings,
+        firstDay: day(5),
+        lastDay: day(1),
+      }),
+    ).rejects.toThrow(/précéder/);
+    await expect(
+      updatePromoCode(admin, save80.id, { ...settings, percentOff: 100 }),
+    ).rejects.toThrow(/95/);
+    const audit = await localDb.query.auditLogs.findMany({
+      where: eq(schema.auditLogs.action, "PROMO_CODE_UPDATED"),
+    });
+    expect(audit).toHaveLength(2);
+
+    await updatePromoCode(admin, save80.id, settings);
+  });
+
   it("puts SAVE80 forward on the homepage and lists its uses", async () => {
     const { getFeaturedPromo, listPromoCodes } =
       await import("@/services/pricing/promo-codes");
@@ -212,6 +278,7 @@ describe("promo codes (pglite, fake provider)", () => {
       code: "SAVE80",
       percentOff: 80,
       windowHours: 72,
+      startsAt: null,
       endsAt: null,
     });
     const [save80] = await listPromoCodes(localDb);

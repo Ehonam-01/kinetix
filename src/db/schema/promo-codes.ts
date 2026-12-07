@@ -13,8 +13,8 @@ import { profiles } from "./profiles";
 // price in force; firstSubscriptionOnly keeps it off renewals; windowHours
 // (when set) is how long each person has from their first visit
 // (profiles.offerStartedAt) — the countdown on the homepage shows that
-// same deadline, so it really ends at zero. endsAt closes the code for
-// everyone. Only one-time payments use it (not deposits, not the balance).
+// same deadline, so it really ends at zero. startsAt/endsAt open and
+// close the code for everyone. Only one-time payments use it (not deposits, not the balance).
 export const promoCodes = pgTable("promo_codes", {
   id: uuid("id").primaryKey().defaultRandom(),
   // Stored upper case; typed in any case.
@@ -24,6 +24,9 @@ export const promoCodes = pgTable("promo_codes", {
     .notNull()
     .default(true),
   windowHours: integer("window_hours"),
+  // The promo period, both editable in admin → Paramètres (explicit user
+  // decision): from startsAt (none: right away) to endsAt (none: no end).
+  startsAt: timestamp("starts_at", { withTimezone: true }),
   endsAt: timestamp("ends_at", { withTimezone: true }),
   active: boolean("active").notNull().default(true),
   createdBy: uuid("created_by").references(() => profiles.id),

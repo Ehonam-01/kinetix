@@ -42,6 +42,7 @@ export function PromoCountdown({
   code,
   percentOff,
   windowHours,
+  startsAt,
   endsAt,
   price,
   reference,
@@ -49,6 +50,9 @@ export function PromoCountdown({
   code: string;
   percentOff: number;
   windowHours: number;
+  // The promo's first day: a visitor who came before gets their hours from
+  // it (same rule as promo-codes.ts's checkPromoCode).
+  startsAt: string | null;
   endsAt: string | null;
   price: number;
   // The struck-through price: the percentage comes off it (services/
@@ -58,7 +62,11 @@ export function PromoCountdown({
   const start = useSyncExternalStore(noSubscribe, readOfferStart, noStart);
   const now = useSyncExternalStore(subscribeTick, nowInSeconds, noStart);
   if (start === null || now === null) return null;
-  const windowEnd = Number(start) + windowHours * 3_600_000;
+  const windowStart = Math.max(
+    Number(start),
+    startsAt ? new Date(startsAt).getTime() : 0,
+  );
+  const windowEnd = windowStart + windowHours * 3_600_000;
   const deadline = endsAt
     ? Math.min(windowEnd, new Date(endsAt).getTime())
     : windowEnd;
