@@ -29,6 +29,12 @@ import { getPaymentProviderByName } from "@/services/payments/provider-selector"
 import { processWebhookEvent } from "@/services/payments/process-webhook-event";
 import { alertAmountMismatch } from "@/services/notifications/admin-alerts";
 import { findWorkshopDiscount } from "@/services/workshops/discount";
+import {
+  OFFER_START_COOKIE,
+  checkPromoCode,
+  promoDiscount,
+} from "@/services/pricing/promo-codes";
+import { getCurrentParameterValue } from "@/repositories/parameter-versions";
 
 // {error}-return convention, same as every other action here: a payment
 // provider rejecting the request (bad/placeholder credentials, a network
@@ -47,7 +53,7 @@ export async function subscribeAction(
   phone: string,
   otp?: string,
   address?: string,
-  workshopCode?: string,
+  discountCode?: string,
 ) {
   const { authUser, profile } = await requireUser();
   // Past the grace period only an admin can reactivate the account —
@@ -79,7 +85,8 @@ export async function subscribeAction(
   }
 
   const origin = await getTrustedOrigin();
-  const visitorToken = (await cookies()).get(REFERRAL_COOKIE_NAME)?.value;
+  const cookieStore = await cookies();
+  const visitorToken = cookieStore.get(REFERRAL_COOKIE_NAME)?.value;
 
   let checkoutUrl: string | null;
   let confirmationMessage: string | undefined;
@@ -97,7 +104,8 @@ export async function subscribeAction(
       phone,
       otp,
       address,
-      workshopCode: workshopCode || undefined,
+      discountCode: discountCode || undefined,
+      offerStartCookie: cookieStore.get(OFFER_START_COOKIE)?.value,
     });
     checkoutUrl = intent.checkoutUrl;
     confirmationMessage = intent.confirmationMessage;
@@ -123,12 +131,42 @@ export async function subscribeAction(
   redirect(checkoutUrl);
 }
 
-// Previews a workshop participant's code (services/workshops/discount.ts)
-// before paying: what it takes off, or null when it can't be used.
-export async function checkWorkshopCodeAction(code: string) {
+// Previews the code typed before paying — a promo code (services/pricing/
+// promo-codes.ts) or a workshop participant's code (services/workshops/
+// discount.ts): what it takes off, until when, or why it can't be used.
+export async function checkDiscountCodeAction(
+  code: string,
+): Promise<
+  | { amount: number; expiresAt: string | null; error: null }
+  | { amount: null; expiresAt: null; error: string }
+> {
+  const refused = (error: string) =>
+    ({ amount: null, expiresAt: null, error }) as const;
   const { profile } = await requireUser();
-  if (await isRateLimited("lookup", `user:${profile.id}`)) return null;
-  return findWorkshopDiscount(db, code);
+  if (await isRateLimited("lookup", `user:${profile.id}`)) {
+    return refused(RATE_LIMIT_MESSAGE);
+  }
+  const promo = await checkPromoCode(db, {
+    userId: profile.id,
+    code,
+    cookieStart: (await cookies()).get(OFFER_START_COOKIE)?.value,
+  });
+  if (promo) {
+    if (!promo.ok) return refused(promo.error);
+    const price = await getCurrentParameterValue(
+      db,
+      "subscription.price_in_cfa",
+    );
+    return {
+      amount: promoDiscount(price, promo.percentOff),
+      expiresAt: promo.expiresAt?.toISOString() ?? null,
+      error: null,
+    };
+  }
+  const amount = await findWorkshopDiscount(db, code);
+  return amount === null
+    ? refused("Ce code est invalide, expiré ou déjà utilisé.")
+    : { amount, expiresAt: null, error: null };
 }
 
 // One deposit towards the member's installment plan ("cagnotte",

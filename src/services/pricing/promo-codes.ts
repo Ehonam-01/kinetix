@@ -1,0 +1,158 @@
+import "server-only";
+import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
+import type { Executor } from "@/db/executor";
+import { profiles } from "@/db/schema/profiles";
+import { promoCodes } from "@/db/schema/promo-codes";
+import { subscriptions } from "@/db/schema/subscriptions";
+
+// The cookie the homepage countdown sets on a visitor's first visit
+// (components/promo-countdown.tsx): the epoch milliseconds of that visit.
+// Not signed on purpose — changing it can only move the start earlier
+// (later than now is ignored), and once the visitor has an account the
+// start is pinned on profiles.offerStartedAt.
+export const OFFER_START_COOKIE = "kx_offer_start";
+
+export function normalizePromoCode(code: string) {
+  return code.trim().toUpperCase();
+}
+
+// What percentOff takes off a price, in whole francs.
+export function promoDiscount(price: number, percentOff: number) {
+  return Math.round((price * percentOff) / 100);
+}
+
+const openWhere = () =>
+  and(
+    eq(promoCodes.active, true),
+    or(isNull(promoCodes.endsAt), gt(promoCodes.endsAt, sql`now()`)),
+  );
+
+// True while at least one code can be typed: the code field shows on the
+// payment form only then.
+export async function isPromoCodeOpen(executor: Executor) {
+  const row = await executor.query.promoCodes.findFirst({ where: openWhere() });
+  return Boolean(row);
+}
+
+// The code the homepage puts forward with its countdown: the most recent
+// open one with a per-visitor window.
+export async function getFeaturedPromo(executor: Executor) {
+  const [row] = await executor
+    .select({
+      code: promoCodes.code,
+      percentOff: promoCodes.percentOff,
+      windowHours: promoCodes.windowHours,
+      endsAt: promoCodes.endsAt,
+    })
+    .from(promoCodes)
+    .where(and(openWhere(), isNotNull(promoCodes.windowHours)))
+    .orderBy(desc(promoCodes.createdAt))
+    .limit(1);
+  if (!row?.windowHours) return null;
+  return {
+    code: row.code,
+    percentOff: row.percentOff,
+    windowHours: row.windowHours,
+    endsAt: row.endsAt?.toISOString() ?? null,
+  };
+}
+
+function parseCookieStart(value: string | undefined, now: number) {
+  const ms = Number(value);
+  return Number.isFinite(ms) && ms > 0 && ms <= now ? ms : null;
+}
+
+export type PromoResult =
+  | { ok: true; code: string; percentOff: number; expiresAt: Date | null }
+  | { ok: false; error: string };
+
+const INVALID = "Ce code est invalide ou n'est plus valable.";
+
+// Whether this member may use this code now, and until when. The first
+// check pins their window's start (profiles.offerStartedAt): the earliest
+// of the first visit the browser remembers and what was already pinned —
+// never later, so the countdown seen on the homepage is the one that
+// applies. Null when the code isn't a promo code (it may be a workshop
+// code, services/workshops/discount.ts).
+export async function checkPromoCode(
+  executor: Executor,
+  input: { userId: string; code: string; cookieStart?: string },
+): Promise<PromoResult | null> {
+  const code = normalizePromoCode(input.code);
+  const promo = await executor.query.promoCodes.findFirst({
+    where: eq(promoCodes.code, code),
+  });
+  if (!promo) return null;
+  const now = Date.now();
+  if (!promo.active || (promo.endsAt && promo.endsAt.getTime() <= now)) {
+    return { ok: false, error: INVALID };
+  }
+
+  if (promo.firstSubscriptionOnly) {
+    const existing = await executor.query.subscriptions.findFirst({
+      where: eq(subscriptions.userId, input.userId),
+      columns: { id: true },
+    });
+    if (existing) {
+      return {
+        ok: false,
+        error: "Ce code est réservé au premier abonnement.",
+      };
+    }
+  }
+
+  let expiresAt = promo.endsAt;
+  if (promo.windowHours) {
+    const profile = await executor.query.profiles.findFirst({
+      where: eq(profiles.id, input.userId),
+      columns: { offerStartedAt: true },
+    });
+    const candidates = [
+      profile?.offerStartedAt?.getTime() ?? null,
+      parseCookieStart(input.cookieStart, now),
+      now,
+    ].filter((v): v is number => v !== null);
+    const start = Math.min(...candidates);
+    if (profile?.offerStartedAt?.getTime() !== start) {
+      await executor
+        .update(profiles)
+        .set({ offerStartedAt: new Date(start) })
+        .where(eq(profiles.id, input.userId));
+    }
+    const windowEnd = new Date(start + promo.windowHours * 3_600_000);
+    if (windowEnd.getTime() <= now) {
+      return {
+        ok: false,
+        error: `Ce code était valable ${promo.windowHours} h après ta première visite : ce délai est passé.`,
+      };
+    }
+    if (!expiresAt || windowEnd < expiresAt) expiresAt = windowEnd;
+  }
+
+  return { ok: true, code, percentOff: promo.percentOff, expiresAt };
+}
+
+// For the admin page: every code, with how many confirmed subscriptions
+// used it (payments.metadata.promoCode).
+export async function listPromoCodes(executor: Executor) {
+  const rows = await executor
+    .select({
+      id: promoCodes.id,
+      code: promoCodes.code,
+      percentOff: promoCodes.percentOff,
+      firstSubscriptionOnly: promoCodes.firstSubscriptionOnly,
+      windowHours: promoCodes.windowHours,
+      endsAt: promoCodes.endsAt,
+      active: promoCodes.active,
+      uses: sql<number>`(select count(*)::int from payments p
+        where p.status = 'CONFIRMED'
+        and p.metadata->>'promoCode' = ${promoCodes.code})`,
+    })
+    .from(promoCodes)
+    .orderBy(desc(promoCodes.createdAt));
+  return rows.map((r) => ({
+    ...r,
+    endsAt: r.endsAt?.toISOString() ?? null,
+    uses: Number(r.uses),
+  }));
+}

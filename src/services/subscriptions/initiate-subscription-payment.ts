@@ -15,6 +15,7 @@ import {
   releaseWorkshopDiscount,
   reserveWorkshopDiscount,
 } from "@/services/workshops/discount";
+import { checkPromoCode, promoDiscount } from "@/services/pricing/promo-codes";
 import { assertNoOpenSplitPlan } from "./open-split-plan";
 
 function splitFullName(fullName: string): {
@@ -60,15 +61,30 @@ export async function initiateSubscriptionPayment(input: {
   // installments.ts) instead of the full price: charged the same way, but
   // recorded as an INSTALLMENT payment, which never grants access itself.
   installment?: { planId: string; amount: number };
-  // A workshop participant's code (services/workshops/discount.ts): takes
-  // what they paid for the workshop off the full price. Not for a deposit.
-  workshopCode?: string;
+  // The code typed on the form, not for a deposit: a promo code
+  // (services/pricing/promo-codes.ts, e.g. SAVE80: a percentage off) or
+  // else a workshop participant's code (services/workshops/discount.ts:
+  // what they paid for the workshop comes off).
+  discountCode?: string;
+  // The first visit the browser remembers (promo-codes.ts's
+  // OFFER_START_COOKIE), for a code valid a few hours per visitor.
+  offerStartCookie?: string;
 }) {
   if (!input.installment) await assertNoOpenSplitPlan(db, input.buyerUserId);
-  const workshopCode =
-    !input.installment && input.workshopCode
-      ? normalizeWorkshopCode(input.workshopCode)
+  const typedCode =
+    !input.installment && input.discountCode?.trim()
+      ? input.discountCode
       : undefined;
+  const promo = typedCode
+    ? await checkPromoCode(db, {
+        userId: input.buyerUserId,
+        code: typedCode,
+        cookieStart: input.offerStartCookie,
+      })
+    : null;
+  if (promo && !promo.ok) throw new Error(promo.error);
+  const workshopCode =
+    typedCode && !promo ? normalizeWorkshopCode(typedCode) : undefined;
   const fullAmount = input.installment
     ? input.installment.amount
     : await getCurrentParameterValue(db, "subscription.price_in_cfa");
@@ -94,9 +110,11 @@ export async function initiateSubscriptionPayment(input: {
       "Ce pays ou cet opérateur n'est pas disponible pour le moment. Choisis-en un autre dans la liste.",
     );
   }
-  const discount = workshopCode
-    ? await reserveWorkshopDiscount(db, workshopCode)
-    : 0;
+  const discount = promo?.ok
+    ? promoDiscount(fullAmount, promo.percentOff)
+    : workshopCode
+      ? await reserveWorkshopDiscount(db, workshopCode)
+      : 0;
   const amount = Math.max(0, fullAmount - discount);
 
   // Inserted before calling the provider, deliberately — providerReference
@@ -134,6 +152,11 @@ export async function initiateSubscriptionPayment(input: {
             ambassadorUserId: attribution?.ambassadorUserId ?? null,
             attributionId: attribution?.attributionId ?? null,
             workshopCode: workshopCode ?? null,
+            ...(promo?.ok && {
+              promoCode: promo.code,
+              promoPercentOff: promo.percentOff,
+              fullPrice: fullAmount,
+            }),
           },
     })
     .returning();

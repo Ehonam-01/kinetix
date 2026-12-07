@@ -19,14 +19,15 @@ export function SubscriptionPanel({
   activeProvider,
   installments,
   otherCountries = false,
-  workshopDiscount = false,
+  discountCodeField = false,
 }: {
   price: number;
   activeProvider: string;
   // SasPay configured: "Autre pays / carte bancaire" on the PayDunya form.
   otherCountries?: boolean;
-  // Offers the code a workshop participant received (paydunya-subscribe-form).
-  workshopDiscount?: boolean;
+  // Offers the code field: a promo code or a workshop participant's code
+  // (paydunya-subscribe-form).
+  discountCodeField?: boolean;
   // Present only when this member may pay in several deposits (first
   // subscription, PayDunya active) — see page.tsx.
   installments?: {
@@ -104,7 +105,7 @@ export function SubscriptionPanel({
           <PaydunyaSubscribeForm
             price={price}
             otherCountries={otherCountries}
-            workshopDiscount={workshopDiscount}
+            discountCodeField={discountCodeField}
           />
         ) : activeProvider === "BICTORYS" ? (
           <SubscribeButton price={price} />

@@ -1,0 +1,87 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { Gift } from "lucide-react";
+import { LaunchCountdown } from "@/components/launch-countdown";
+import { formatPrice } from "@/lib/format-price";
+
+// Same name as services/pricing/promo-codes.ts's OFFER_START_COOKIE (that
+// file is server-only).
+const OFFER_START_COOKIE = "kx_offer_start";
+const ONE_YEAR = 365 * 24 * 3600;
+
+// The first visit this browser remembers, recorded on the first call. The
+// payment form pins the same start on the account (promo-codes.ts), so the
+// countdown below is the one that really applies.
+function readOfferStart(): string {
+  const match = document.cookie.match(
+    new RegExp(`(?:^|; )${OFFER_START_COOKIE}=(\d+)`),
+  );
+  const saved = match ? Number(match[1]) : NaN;
+  if (Number.isFinite(saved) && saved > 0 && saved <= Date.now()) {
+    return String(saved);
+  }
+  const now = String(Date.now());
+  document.cookie = `${OFFER_START_COOKIE}=${now}; Max-Age=${ONE_YEAR}; Path=/; SameSite=Lax`;
+  return now;
+}
+const noSubscribe = () => () => {};
+const noStart = () => null;
+// Re-checked every second, so the block goes away at zero.
+function subscribeTick(onTick: () => void) {
+  const id = setInterval(onTick, 1000);
+  return () => clearInterval(id);
+}
+const nowInSeconds = () => Math.floor(Date.now() / 1000);
+
+// A promo code valid windowHours after each visitor's first visit (e.g.
+// SAVE80, 72 h): the price with the code and the time left. Gone once the
+// visitor's window (or the code itself, endsAt) is over: the offer really
+// ends for them at zero.
+export function PromoCountdown({
+  code,
+  percentOff,
+  windowHours,
+  endsAt,
+  price,
+}: {
+  code: string;
+  percentOff: number;
+  windowHours: number;
+  endsAt: string | null;
+  price: number;
+}) {
+  const start = useSyncExternalStore(noSubscribe, readOfferStart, noStart);
+  const now = useSyncExternalStore(subscribeTick, nowInSeconds, noStart);
+  if (start === null || now === null) return null;
+  const windowEnd = Number(start) + windowHours * 3_600_000;
+  const deadline = endsAt
+    ? Math.min(windowEnd, new Date(endsAt).getTime())
+    : windowEnd;
+  if (deadline <= now * 1000) return null;
+  const promoPrice = price - Math.round((price * percentOff) / 100);
+
+  return (
+    <div className="space-y-3 rounded-2xl border-2 border-red-500/60 bg-red-500/10 p-4 text-center">
+      <p className="flex items-center justify-center gap-1.5 text-sm font-bold tracking-wide text-red-600 uppercase dark:text-red-400">
+        <Gift className="size-4" />-{percentOff} % avec le code {code}
+      </p>
+      <p className="text-sm">
+        Ton 1er abonnement à{" "}
+        <strong className="text-base">{formatPrice(promoPrice)}</strong> au lieu
+        de {formatPrice(price)}. Saisis <strong>{code}</strong> au moment du
+        paiement.
+      </p>
+      <LaunchCountdown
+        endsAt={new Date(deadline).toISOString()}
+        label="Temps restant pour utiliser ton code promo"
+        boxClassName="bg-red-500/15"
+        labelClassName="text-muted-foreground"
+      />
+      <p className="text-muted-foreground text-xs">
+        Offre personnelle valable {windowHours} h à partir de ta première
+        visite, sur le premier abonnement.
+      </p>
+    </div>
+  );
+}

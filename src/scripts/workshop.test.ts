@@ -192,7 +192,7 @@ async function subscribeWithCode(member: string, code: string) {
     country: "TG",
     operator: "TOGOCELL",
     phone: "22890000000",
-    workshopCode: code,
+    discountCode: code,
   });
 }
 

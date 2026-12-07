@@ -9,6 +9,7 @@ import {
 } from "@/repositories/payment-settings";
 import { findRecentPendingPayment } from "@/repositories/payments";
 import { isWorkshopDiscountOpen } from "@/services/workshops/discount";
+import { isPromoCodeOpen } from "@/services/pricing/promo-codes";
 import {
   getLaunchOffer,
   lastLaunchDayLabel,
@@ -40,6 +41,7 @@ export async function getPaymentOptions(userId: string) {
     saspayEnabled,
     offer,
     workshopDiscount,
+    promoOpen,
   ] = await Promise.all([
     getCurrentParameterValue(db, "subscription.price_in_cfa"),
     getActiveProviderKey(db),
@@ -52,6 +54,7 @@ export async function getPaymentOptions(userId: string) {
     isSaspayEnabled(db),
     getLaunchOffer(db),
     isWorkshopDiscountOpen(db),
+    isPromoCodeOpen(db),
   ]);
 
   // Paying in several deposits: a first subscription only, never a renewal
@@ -109,7 +112,8 @@ export async function getPaymentOptions(userId: string) {
     activeProvider,
     installments,
     settling,
-    workshopDiscount,
+    // The code field: while a workshop code or a promo code can be used.
+    discountCodeField: workshopDiscount || promoOpen,
     // "Autre pays / carte bancaire": switched on by the admin, and SasPay
     // configured on the server.
     otherCountries: saspayEnabled && Boolean(process.env.SASPAY_SECRET_KEY),

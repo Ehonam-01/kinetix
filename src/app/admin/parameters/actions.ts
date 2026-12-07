@@ -7,6 +7,10 @@ import {
   cancelScheduledPriceChange,
   scheduleSubscriptionPriceChange,
 } from "@/services/admin/schedule-price-change";
+import {
+  createPromoCode,
+  setPromoCodeActive,
+} from "@/services/admin/promo-codes";
 
 function revalidatePricePages() {
   revalidatePath("/admin/parameters");
@@ -60,6 +64,40 @@ export async function cancelScheduledPriceChangeAction() {
   const { profile } = await requireAdmin();
   try {
     await cancelScheduledPriceChange(profile.id);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Une erreur est survenue.",
+    };
+  }
+  revalidatePricePages();
+  return { error: null };
+}
+
+// Promo codes (services/admin/promo-codes.ts): the homepage shows the code
+// and its countdown, so it's refreshed right away.
+export async function createPromoCodeAction(input: {
+  code: string;
+  percentOff: number;
+  windowHours: number | null;
+  lastDay: string | null;
+  firstSubscriptionOnly: boolean;
+}) {
+  const { profile } = await requireAdmin();
+  try {
+    await createPromoCode(profile.id, input);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Une erreur est survenue.",
+    };
+  }
+  revalidatePricePages();
+  return { error: null };
+}
+
+export async function setPromoCodeActiveAction(id: string, active: boolean) {
+  const { profile } = await requireAdmin();
+  try {
+    await setPromoCodeActive(profile.id, id, active);
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Une erreur est survenue.",

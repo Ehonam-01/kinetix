@@ -6,6 +6,7 @@ import {
   lastLaunchDayLabel,
 } from "@/services/pricing/launch-offer";
 import { listHomeReviews } from "@/services/lms/course-reviews";
+import { getFeaturedPromo } from "@/services/pricing/promo-codes";
 import { SITE_NAME } from "@/config/site";
 import { Navbar } from "./_components/navbar";
 import { HeroSection } from "./_components/hero-section";
@@ -60,16 +61,22 @@ export const metadata: Metadata = {
 export const revalidate = 600;
 
 export default async function HomePage() {
-  const [courses, launchOffer, reviews, testimonials] = await Promise.all([
-    listPublishedCoursesForMarketing(db, 6),
-    getLaunchOffer(db),
-    listHomeReviews(db),
-    // Out of reach: the page goes without them, never fails for them.
-    listSiteTestimonials(db, { publishedOnly: true }).catch((error) => {
-      console.error("Témoignages de l'accueil illisibles :", error);
-      return [];
-    }),
-  ]);
+  const [courses, launchOffer, promo, reviews, testimonials] =
+    await Promise.all([
+      listPublishedCoursesForMarketing(db, 6),
+      getLaunchOffer(db),
+      // Out of reach: the pricing shows without the promo.
+      getFeaturedPromo(db).catch((error) => {
+        console.error("Code promo de l'accueil illisible :", error);
+        return null;
+      }),
+      listHomeReviews(db),
+      // Out of reach: the page goes without them, never fails for them.
+      listSiteTestimonials(db, { publishedOnly: true }).catch((error) => {
+        console.error("Témoignages de l'accueil illisibles :", error);
+        return [];
+      }),
+    ]);
 
   return (
     <>
@@ -86,7 +93,7 @@ export default async function HomePage() {
         <ProjectsOpportunitiesSection />
         <HowItWorks />
         <TestimonialsSection testimonials={testimonials} />
-        <PricingSection offer={launchOffer} />
+        <PricingSection offer={launchOffer} promo={promo} />
         <LearnerAmbassadorSection />
         <AmbassadorSection />
         <FaqSection />

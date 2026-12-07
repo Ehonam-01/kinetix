@@ -11,6 +11,7 @@ import {
   type LaunchOffer,
 } from "@/services/pricing/launch-offer";
 import { LaunchCountdown } from "@/components/launch-countdown";
+import { PromoCountdown } from "@/components/promo-countdown";
 import { splitTranches } from "@/lib/split-payment";
 import { INSTALLMENT_MONTHS } from "@/services/subscriptions/installments";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,20 @@ const INCLUDED = [
 // The launch offer (services/pricing/launch-offer.ts): the price announced
 // for after the launch, struck through, and — once the admin has
 // programmed the end date — the last day, a countdown and the amount saved.
-export function PricingSection({ offer }: { offer: LaunchOffer }) {
+// A promo code with a per-visitor window (services/pricing/promo-codes.ts's
+// getFeaturedPromo, e.g. SAVE80): its price and countdown on top.
+export function PricingSection({
+  offer,
+  promo = null,
+}: {
+  offer: LaunchOffer;
+  promo?: {
+    code: string;
+    percentOff: number;
+    windowHours: number;
+    endsAt: string | null;
+  } | null;
+}) {
   const { price, nextPrice: regularPrice, endsAt, savings } = offer;
   const perMonth = Math.round(price / 12);
   const launchOffer = regularPrice !== null;
@@ -83,6 +97,7 @@ export function PricingSection({ offer }: { offer: LaunchOffer }) {
               <p className="text-muted-foreground text-sm">
                 Soit environ {formatPrice(perMonth)} par mois, par mobile money.
               </p>
+              {promo && <PromoCountdown {...promo} price={price} />}
               {tranches && (
                 <div className="border-brand-accent bg-background/80 rounded-2xl border-2 p-4 text-left">
                   <p className="text-brand-accent flex items-center gap-1.5 text-sm font-bold tracking-wide uppercase">

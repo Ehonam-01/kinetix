@@ -93,6 +93,12 @@ export const profiles = pgTable("profiles", {
   // reads it, to stop crediting this member with any further commission of
   // any kind. Their existing balance and dashboard access are untouched.
   becameAncestorAt: timestamp("became_ancestor_at", { withTimezone: true }),
+  // When this person's promo window started (a code with windowHours, e.g.
+  // SAVE80 valid 72 h per visitor — services/pricing/promo-codes.ts): set
+  // once, the first time a code is checked or used, from the first visit
+  // the browser remembers (cookie kx_offer_start) or else that moment.
+  // Pinned here so a new browser or a cleared cookie never restarts it.
+  offerStartedAt: timestamp("offer_started_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

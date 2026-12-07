@@ -10,6 +10,8 @@ import {
   REGULAR_PRICE_KEY,
 } from "@/services/pricing/launch-offer";
 import { LaunchEndForm } from "./launch-end-form";
+import { PromoCodesCard } from "./promo-codes-card";
+import { listPromoCodes } from "@/services/pricing/promo-codes";
 import {
   Card,
   CardContent,
@@ -65,12 +67,14 @@ export default async function AdminParametersPage() {
   // re-run on every navigation, so it can't be the only gate (Next.js
   // authentication guide, "Layouts and auth checks").
   await requireAdmin();
-  const [parameters, scheduled, price, regularPrice] = await Promise.all([
-    listCurrentParameters(db),
-    getScheduledParameterVersion(db, PRICE_KEY),
-    getCurrentParameterValueOrNull(db, PRICE_KEY),
-    getCurrentParameterValueOrNull(db, REGULAR_PRICE_KEY),
-  ]);
+  const [parameters, scheduled, price, regularPrice, promoCodes] =
+    await Promise.all([
+      listCurrentParameters(db),
+      getScheduledParameterVersion(db, PRICE_KEY),
+      getCurrentParameterValueOrNull(db, PRICE_KEY),
+      getCurrentParameterValueOrNull(db, REGULAR_PRICE_KEY),
+      listPromoCodes(db),
+    ]);
   const struckThrough =
     price !== null && regularPrice !== null && regularPrice > price;
   const scheduledEnd = scheduled
@@ -158,6 +162,23 @@ export default async function AdminParametersPage() {
             defaultPrice={regularPrice && regularPrice > 0 ? regularPrice : 0}
             scheduled={scheduledEnd}
           />
+        </CardContent>
+      </Card>
+
+      <Card className="border-red-500/40">
+        <CardHeader>
+          <CardTitle>Codes promo</CardTitle>
+          <CardDescription>
+            Le membre saisit le code au moment de payer son abonnement par
+            mobile money ou carte (pas avec son solde, ni pour un versement de
+            cagnotte). La commission du parrain se calcule sur le montant
+            réellement payé. Avec une durée par visiteur, la page d&apos;accueil
+            affiche le code et le temps qu&apos;il reste à chaque visiteur à
+            partir de sa première visite.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <PromoCodesCard codes={promoCodes} price={price ?? 0} />
         </CardContent>
       </Card>
 

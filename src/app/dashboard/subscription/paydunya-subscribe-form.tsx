@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   checkSubscriptionConfirmedAction,
-  checkWorkshopCodeAction,
+  checkDiscountCodeAction,
   confirmWizallPaymentAction,
   subscribeAction,
 } from "./actions";
@@ -38,7 +38,7 @@ type StartPayment = (
   phone: string,
   otp?: string,
   address?: string,
-  workshopCode?: string,
+  discountCode?: string,
 ) => ReturnType<typeof subscribeAction>;
 
 export function PaydunyaSubscribeForm({
@@ -46,7 +46,7 @@ export function PaydunyaSubscribeForm({
   start = subscribeAction,
   submitLabel = "Payer",
   otherCountries = false,
-  workshopDiscount = false,
+  discountCodeField = false,
   provider = "PAYDUNYA",
 }: {
   price: number;
@@ -55,8 +55,9 @@ export function PaydunyaSubscribeForm({
   // Offers "Autre pays / carte bancaire" (SasPay's hosted checkout) when
   // SasPay is configured.
   otherCountries?: boolean;
-  // Offers the field for the code a workshop participant received.
-  workshopDiscount?: boolean;
+  // Offers the code field: a promo code (SAVE80…) or the code a workshop
+  // participant received.
+  discountCodeField?: boolean;
   // The provider that will charge: while Bictorys is active, only its own
   // countries and operators are offered (no Cameroun, Expresso, Wizall,
   // Djamo or Celtiis Cash, which only PayDunya takes).
@@ -76,9 +77,12 @@ export function PaydunyaSubscribeForm({
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [address, setAddress] = useState("");
-  const [workshopCode, setWorkshopCode] = useState("");
-  const [discount, setDiscount] = useState<number | null>(null);
-  const [codeRefused, setCodeRefused] = useState(false);
+  const [discountCode, setDiscountCode] = useState("");
+  const [discount, setDiscount] = useState<{
+    amount: number;
+    expiresAt: string | null;
+  } | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmationMessage, setConfirmationMessage] = useState<string | null>(
     null,
@@ -90,6 +94,9 @@ export function PaydunyaSubscribeForm({
   );
   const [wizall, setWizall] = useState<{ transactionId: string } | null>(null);
   const [wizallCode, setWizallCode] = useState("");
+
+  // What will be charged once the code (if any) is applied.
+  const toPay = Math.max(0, price - (discount?.amount ?? 0));
 
   const combo = country && operator ? `${country}:${operator}` : "";
   const needsOtp = PAYDUNYA_REQUIRES_OTP.has(combo as never);
@@ -114,7 +121,7 @@ export function PaydunyaSubscribeForm({
           if (status === "CONFIRMED") {
             clearInterval(interval);
             setConfirmed(true);
-            trackMarketingEvent("Purchase", { value: price, currency: "XOF" });
+            trackMarketingEvent("Purchase", { value: toPay, currency: "XOF" });
             router.refresh();
           } else if (status === "FAILED") {
             clearInterval(interval);
@@ -136,16 +143,16 @@ export function PaydunyaSubscribeForm({
         });
     }, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [paymentId, confirmed, wizall, pollOutcome, router, price]);
+  }, [paymentId, confirmed, wizall, pollOutcome, router, toPay]);
 
   function handleCodeCheck() {
     setDiscount(null);
-    setCodeRefused(false);
-    if (!workshopCode.trim()) return;
+    setCodeError(null);
+    if (!discountCode.trim()) return;
     startTransition(async () => {
-      const amount = await checkWorkshopCodeAction(workshopCode);
-      setDiscount(amount);
-      setCodeRefused(amount === null);
+      const result = await checkDiscountCodeAction(discountCode);
+      if (result.error !== null) setCodeError(result.error);
+      else setDiscount(result);
     });
   }
 
@@ -185,7 +192,7 @@ export function PaydunyaSubscribeForm({
         phone.trim(),
         needsOtp ? otp.trim() : undefined,
         needsAddress ? address.trim() : undefined,
-        discount ? workshopCode.trim() : undefined,
+        discount ? discountCode.trim() : undefined,
       );
       if (result.error) {
         setError(result.error);
@@ -375,25 +382,25 @@ export function PaydunyaSubscribeForm({
           )}
         </>
       )}
-      {workshopDiscount && !isOther && (
+      {discountCodeField && (
         <div className="space-y-2">
-          <Label htmlFor="workshop-code">Code atelier (facultatif)</Label>
+          <Label htmlFor="discount-code">Code promo (facultatif)</Label>
           <div className="flex gap-2">
             <Input
-              id="workshop-code"
-              value={workshopCode}
+              id="discount-code"
+              value={discountCode}
               onChange={(e) => {
-                setWorkshopCode(e.target.value);
+                setDiscountCode(e.target.value);
                 setDiscount(null);
-                setCodeRefused(false);
+                setCodeError(null);
               }}
-              placeholder="ATELIER-XXXXXXXX"
+              placeholder="Ton code"
               autoCapitalize="characters"
             />
             <Button
               type="button"
               variant="outline"
-              disabled={pending || !workshopCode.trim()}
+              disabled={pending || !discountCode.trim()}
               onClick={handleCodeCheck}
             >
               Appliquer
@@ -401,14 +408,21 @@ export function PaydunyaSubscribeForm({
           </div>
           {discount !== null && (
             <p className="text-sm text-green-600">
-              {discount.toLocaleString("fr-FR")} F déduits de ton abonnement.
+              {discount.amount.toLocaleString("fr-FR")} F déduits : tu paies{" "}
+              <strong>{toPay.toLocaleString("fr-FR")} F</strong>
+              {discount.expiresAt &&
+                `, code valable jusqu'au ${new Date(
+                  discount.expiresAt,
+                ).toLocaleString("fr-FR", {
+                  day: "numeric",
+                  month: "long",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}`}
+              .
             </p>
           )}
-          {codeRefused && (
-            <p className="text-destructive text-sm">
-              Ce code est invalide, expiré ou déjà utilisé.
-            </p>
-          )}
+          {codeError && <p className="text-destructive text-sm">{codeError}</p>}
         </div>
       )}
       {error && <p className="text-destructive text-sm">{error}</p>}
@@ -424,8 +438,8 @@ export function PaydunyaSubscribeForm({
           <>
             <Lock className="size-5" />
             {isOther
-              ? `Continuer vers le paiement — ${price.toLocaleString("fr-FR")} F`
-              : `${submitLabel} — ${Math.max(0, price - (discount ?? 0)).toLocaleString("fr-FR")} F`}
+              ? `Continuer vers le paiement — ${toPay.toLocaleString("fr-FR")} F`
+              : `${submitLabel} — ${toPay.toLocaleString("fr-FR")} F`}
             <ArrowRight className="size-5" />
           </>
         )}
