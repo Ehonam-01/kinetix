@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq } from "drizzle-orm";
 import type { Executor } from "@/db/executor";
 import { mentorProfiles } from "@/db/schema/mentor-profiles";
 import { profiles } from "@/db/schema/profiles";
@@ -41,6 +41,18 @@ export function listPendingMentorRequestsForAdmin(
     .innerJoin(profiles, eq(profiles.id, mentorProfiles.userId))
     .where(eq(mentorProfiles.status, "PENDING_REVIEW"))
     .orderBy(asc(mentorProfiles.requestedAt));
+}
+
+// How many requests await the admin: the badge on "Mentorat" in the
+// admin sidebar.
+export async function countPendingMentorRequests(
+  executor: Executor,
+): Promise<number> {
+  const [row] = await executor
+    .select({ n: count() })
+    .from(mentorProfiles)
+    .where(eq(mentorProfiles.status, "PENDING_REVIEW"));
+  return row?.n ?? 0;
 }
 
 export type DirectoryMentor = {

@@ -9,7 +9,14 @@ import { useMobileSidebar } from "@/components/mobile-sidebar-context";
 import { LogoutButton } from "@/app/dashboard/logout-button";
 import { ADMIN_NAV_ITEMS } from "./nav-items";
 
-export function AdminSidebar({ adminName }: { adminName: string }) {
+export function AdminSidebar({
+  adminName,
+  badges = {},
+}: {
+  adminName: string;
+  // Per nav href: how many items await the admin (0 shows nothing).
+  badges?: Record<string, number>;
+}) {
   const pathname = usePathname();
   const { open, setOpen } = useMobileSidebar();
 
@@ -55,6 +62,7 @@ export function AdminSidebar({ adminName }: { adminName: string }) {
                 ? pathname === item.href
                 : pathname.startsWith(item.href);
             const Icon = item.icon;
+            const badge = badges[item.href] ?? 0;
             return (
               <Link
                 key={item.href}
@@ -68,7 +76,15 @@ export function AdminSidebar({ adminName }: { adminName: string }) {
                 )}
               >
                 <Icon className="size-4" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {badge > 0 && (
+                  <span
+                    className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-semibold text-white"
+                    aria-label={`${badge} en attente`}
+                  >
+                    {badge > 99 ? "99+" : badge}
+                  </span>
+                )}
               </Link>
             );
           })}

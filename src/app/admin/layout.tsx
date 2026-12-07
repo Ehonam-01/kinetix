@@ -1,3 +1,5 @@
+import { db } from "@/db/client";
+import { countPendingMentorRequests } from "@/repositories/mentors";
 import { requireAdmin } from "@/services/auth/current-user";
 import { MobileSidebarProvider } from "@/components/mobile-sidebar-context";
 import { AdminSidebar } from "./admin-sidebar";
@@ -6,13 +8,17 @@ import { AdminIdleLogout } from "./idle-logout";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const { profile } = await requireAdmin();
+  // Badges in the sidebar, like unread messages: what awaits the admin.
+  const badges = {
+    "/admin/mentors": await countPendingMentorRequests(db),
+  };
 
   return (
     <MobileSidebarProvider>
       <AdminIdleLogout />
       <div className="from-primary/15 via-background to-accent/40 min-h-screen bg-linear-to-br p-0 sm:p-8">
         <div className="border-border bg-card mx-auto flex h-screen max-w-7xl overflow-hidden border shadow-2xl sm:h-[calc(100vh-4rem)] sm:rounded-3xl">
-          <AdminSidebar adminName={profile.fullName} />
+          <AdminSidebar adminName={profile.fullName} badges={badges} />
           <div className="flex flex-1 flex-col overflow-y-auto">
             <AdminTopBar adminName={profile.fullName} />
             <main className="flex-1 px-4 py-6 sm:px-8">{children}</main>
