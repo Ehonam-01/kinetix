@@ -25,43 +25,33 @@ const OPEN_AFTER_MS = 20_000;
 const OPEN_AFTER_SCROLL = 0.5;
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 
-function dismissedRecently() {
+function dismissedRecently(storageKey: string, snoozeMs: number) {
   try {
-    const at = Number(localStorage.getItem(STORAGE_KEY));
-    return Number.isFinite(at) && Date.now() - at < SNOOZE_MS;
+    const at = Number(localStorage.getItem(storageKey));
+    return Number.isFinite(at) && Date.now() - at < snoozeMs;
   } catch {
     return false;
   }
 }
 
-function rememberDismissal() {
+function rememberDismissal(storageKey: string) {
   try {
-    localStorage.setItem(STORAGE_KEY, String(Date.now()));
+    localStorage.setItem(storageKey, String(Date.now()));
   } catch {
     // Storage unavailable: it shows again on the next visit, that's all.
   }
 }
 
-const fmt = formatPrice;
-
-export function LaunchOfferPopup({
-  price,
-  nextPrice,
-  endsAt,
-  lastDayLabel,
-}: {
-  price: number;
-  nextPrice: number;
-  endsAt: string | null;
-  lastDayLabel: string | null;
-}) {
+// When a homepage popup opens and how it closes, shared by this one and
+// the promo's (promo-popup.tsx): after OPEN_AFTER_MS or half the page
+// scrolled, never over the cookie banner, Escape closes it, and once
+// closed it stays closed for snoozeMs in that browser (storageKey).
+export function useHomePopup(storageKey: string, snoozeMs: number) {
   const [open, setOpen] = useState(false);
-  // Paying in 3 times (lib/split-payment.ts), as on the pricing section.
-  const tranches = splitTranches(price);
   const ctaRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
-    if (dismissedRecently()) return;
+    if (dismissedRecently(storageKey, snoozeMs)) return;
     let due = false;
     let done = false;
     // Due, but the cookie banner still waits for an answer: once it has one.
@@ -86,22 +76,52 @@ export function LaunchOfferPopup({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener(CONSENT_BANNER_EVENT, onBanner);
     };
-  }, []);
+  }, [storageKey, snoozeMs]);
 
   useEffect(() => {
     if (!open) return;
     ctaRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        rememberDismissal(storageKey);
+        setOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, storageKey]);
 
-  function close() {
-    rememberDismissal();
-    setOpen(false);
-  }
+  return {
+    open,
+    ctaRef,
+    close: () => {
+      rememberDismissal(storageKey);
+      setOpen(false);
+    },
+    // Following the call to action counts as an answer too.
+    remember: () => rememberDismissal(storageKey),
+  };
+}
+
+const fmt = formatPrice;
+
+export function LaunchOfferPopup({
+  price,
+  nextPrice,
+  endsAt,
+  lastDayLabel,
+}: {
+  price: number;
+  nextPrice: number;
+  endsAt: string | null;
+  lastDayLabel: string | null;
+}) {
+  const { open, ctaRef, close, remember } = useHomePopup(
+    STORAGE_KEY,
+    SNOOZE_MS,
+  );
+  // Paying in 3 times (lib/split-payment.ts), as on the pricing section.
+  const tranches = splitTranches(price);
 
   if (!open) return null;
 
@@ -190,7 +210,7 @@ export function LaunchOfferPopup({
           <a
             ref={ctaRef}
             href="/register"
-            onClick={rememberDismissal}
+            onClick={remember}
             className={cn(
               buttonVariants({ size: "lg" }),
               "bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent/90 h-12 w-full text-base",

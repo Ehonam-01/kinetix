@@ -19,7 +19,7 @@ import { AiSection } from "./_components/ai-section";
 import { CommunityMentorshipSection } from "./_components/community-mentorship-section";
 import { ProjectsOpportunitiesSection } from "./_components/projects-opportunities-section";
 import { HowItWorks } from "./_components/how-it-works";
-import { LaunchOfferPopup } from "./_components/launch-offer-popup";
+import { HomePopup } from "./_components/promo-popup";
 import { PricingSection } from "./_components/pricing-section";
 import { TestimonialsSection } from "./_components/testimonials-section";
 import { listSiteTestimonials } from "@/services/site/testimonials";
@@ -100,16 +100,24 @@ export default async function HomePage() {
         <FinalCta />
       </main>
       <Footer />
-      {launchOffer.nextPrice !== null && (
-        <LaunchOfferPopup
-          price={launchOffer.price}
-          nextPrice={launchOffer.nextPrice}
-          endsAt={launchOffer.endsAt}
-          lastDayLabel={
-            launchOffer.endsAt ? lastLaunchDayLabel(launchOffer.endsAt) : null
-          }
-        />
-      )}
+      {/* The promo's visual while the visitor's window runs, else the
+          launch offer (promo-popup.tsx). */}
+      <HomePopup
+        promo={promo}
+        price={launchOffer.price}
+        launch={
+          launchOffer.nextPrice !== null
+            ? {
+                price: launchOffer.price,
+                nextPrice: launchOffer.nextPrice,
+                endsAt: launchOffer.endsAt,
+                lastDayLabel: launchOffer.endsAt
+                  ? lastLaunchDayLabel(launchOffer.endsAt)
+                  : null,
+              }
+            : null
+        }
+      />
     </>
   );
 }

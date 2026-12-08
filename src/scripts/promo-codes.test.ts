@@ -22,6 +22,8 @@ vi.mock("@/db/client", () => ({
     return localDb;
   },
 }));
+// Storage (the promo visual) is never reached here.
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 const charges: number[] = [];
 const provider = {
   name: "PAYDUNYA",
@@ -280,6 +282,7 @@ describe("promo codes (pglite, fake provider)", () => {
       windowHours: 72,
       startsAt: null,
       endsAt: null,
+      imageUrl: null,
     });
     const [save80] = await listPromoCodes(localDb);
     expect(save80).toMatchObject({ code: "SAVE80", uses: 0 });

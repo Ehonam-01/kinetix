@@ -34,6 +34,48 @@ function subscribeTick(onTick: () => void) {
 }
 const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
+// The end of this visitor's promo window (epoch ms), or null before the
+// browser is known or once it's over — the same rule as promo-codes.ts's
+// checkPromoCode: windowHours from the first visit (or from the promo's
+// first day, if later), never past the promo's last day.
+export function usePromoDeadline({
+  windowHours,
+  startsAt,
+  endsAt,
+}: {
+  windowHours: number;
+  startsAt: string | null;
+  endsAt: string | null;
+}) {
+  const start = useSyncExternalStore(noSubscribe, readOfferStart, noStart);
+  const now = useSyncExternalStore(subscribeTick, nowInSeconds, noStart);
+  if (start === null || now === null) return null;
+  const windowStart = Math.max(
+    Number(start),
+    startsAt ? new Date(startsAt).getTime() : 0,
+  );
+  const windowEnd = windowStart + windowHours * 3_600_000;
+  const deadline = endsAt
+    ? Math.min(windowEnd, new Date(endsAt).getTime())
+    : windowEnd;
+  return deadline > now * 1000 ? deadline : null;
+}
+
+// The price with the code: percentOff off the struck-through price when
+// there is one (services/pricing/promo-codes.ts's promoPrice, same
+// formula), never more than the price.
+export function promoPriceOf(
+  price: number,
+  reference: number | null,
+  percentOff: number,
+) {
+  const base = reference !== null && reference > price ? reference : price;
+  return {
+    base,
+    promoPrice: Math.min(price, Math.round((base * (100 - percentOff)) / 100)),
+  };
+}
+
 // A promo code valid windowHours after each visitor's first visit (e.g.
 // SAVE80, 72 h): the price with the code and the time left. Gone once the
 // visitor's window (or the code itself, endsAt) is over: the offer really
@@ -59,23 +101,9 @@ export function PromoCountdown({
   // pricing/promo-codes.ts's promoPrice, same formula).
   reference: number | null;
 }) {
-  const start = useSyncExternalStore(noSubscribe, readOfferStart, noStart);
-  const now = useSyncExternalStore(subscribeTick, nowInSeconds, noStart);
-  if (start === null || now === null) return null;
-  const windowStart = Math.max(
-    Number(start),
-    startsAt ? new Date(startsAt).getTime() : 0,
-  );
-  const windowEnd = windowStart + windowHours * 3_600_000;
-  const deadline = endsAt
-    ? Math.min(windowEnd, new Date(endsAt).getTime())
-    : windowEnd;
-  if (deadline <= now * 1000) return null;
-  const base = reference !== null && reference > price ? reference : price;
-  const promoPrice = Math.min(
-    price,
-    Math.round((base * (100 - percentOff)) / 100),
-  );
+  const deadline = usePromoDeadline({ windowHours, startsAt, endsAt });
+  if (deadline === null) return null;
+  const { base, promoPrice } = promoPriceOf(price, reference, percentOff);
 
   return (
     <div className="space-y-3 rounded-2xl border-2 border-red-500/60 bg-red-500/10 p-4 text-center">

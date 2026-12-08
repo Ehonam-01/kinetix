@@ -59,6 +59,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   PRICE_CHANGE_CANCELLED: "Changement de prix annulé",
   PROMO_CODE_CREATED: "Code promo créé",
   PROMO_CODE_UPDATED: "Code promo modifié",
+  PROMO_CODE_IMAGE_UPDATED: "Visuel du code promo changé",
+  PROMO_CODE_IMAGE_REMOVED: "Visuel du code promo retiré",
   PROMO_CODE_ENABLED: "Code promo réactivé",
   PROMO_CODE_DISABLED: "Code promo désactivé",
   SUBSCRIPTION_REMINDER_SENT: "Relance d'abonnement envoyée (email)",

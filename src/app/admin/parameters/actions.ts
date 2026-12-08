@@ -10,7 +10,9 @@ import {
 import {
   createPromoCode,
   setPromoCodeActive,
+  removePromoImage,
   updatePromoCode,
+  uploadPromoImage,
   type PromoSettingsInput,
 } from "@/services/admin/promo-codes";
 
@@ -99,6 +101,32 @@ export async function updatePromoCodeAction(
   const { profile } = await requireAdmin();
   try {
     await updatePromoCode(profile.id, id, input);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Une erreur est survenue.",
+    };
+  }
+  revalidatePricePages();
+  return { error: null };
+}
+
+export async function uploadPromoImageAction(id: string, file: File) {
+  const { profile } = await requireAdmin();
+  try {
+    await uploadPromoImage(profile.id, id, file);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Une erreur est survenue.",
+    };
+  }
+  revalidatePricePages();
+  return { error: null };
+}
+
+export async function removePromoImageAction(id: string) {
+  const { profile } = await requireAdmin();
+  try {
+    await removePromoImage(profile.id, id);
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Une erreur est survenue.",

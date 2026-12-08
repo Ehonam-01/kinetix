@@ -2,7 +2,9 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db/client";
+import { profiles } from "@/db/schema/profiles";
 import { promoCodes } from "@/db/schema/promo-codes";
+import { createClient } from "@/lib/supabase/server";
 import { normalizePromoCode } from "@/services/pricing/promo-codes";
 import { logAdminAction } from "./audit-log";
 
@@ -159,6 +161,83 @@ export async function setPromoCodeActive(
     await logAdminAction(tx, {
       actorUserId: adminId,
       action: active ? "PROMO_CODE_ENABLED" : "PROMO_CODE_DISABLED",
+      targetType: "promo_code",
+      targetId: id,
+      metadata: { code: row.code },
+    });
+  });
+}
+
+const IMAGE_BUCKET = "promo-images";
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+// Raster formats only, as for every other upload (an SVG can carry script).
+const IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+// The promo's visual, shown by the homepage popup while a visitor's window
+// runs. Uploaded through the admin's own Supabase session (the bucket's
+// policies let only admins write, migration 0095), after the same role
+// check as every admin service.
+export async function uploadPromoImage(
+  adminId: string,
+  id: string,
+  file: File,
+) {
+  const extension = IMAGE_TYPES[file.type];
+  if (!extension) {
+    throw new Error("Format d'image non supporté (JPEG, PNG ou WebP).");
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error("L'image ne doit pas dépasser 5 Mo.");
+  }
+  const admin = await db.query.profiles.findFirst({
+    where: eq(profiles.id, adminId),
+  });
+  if (admin?.role !== "ADMIN") {
+    throw new Error("Seul un administrateur peut changer ce visuel.");
+  }
+  const promo = await db.query.promoCodes.findFirst({
+    where: eq(promoCodes.id, id),
+  });
+  if (!promo) throw new Error("Code introuvable.");
+
+  const path = `${id}/${crypto.randomUUID()}.${extension}`;
+  const supabase = await createClient();
+  const { error } = await supabase.storage
+    .from(IMAGE_BUCKET)
+    .upload(path, file, { contentType: file.type });
+  if (error) throw new Error(`Échec de l'envoi de l'image : ${error.message}`);
+  const imageUrl = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
+    .data.publicUrl;
+
+  await db.transaction(async (tx) => {
+    await tx.update(promoCodes).set({ imageUrl }).where(eq(promoCodes.id, id));
+    await logAdminAction(tx, {
+      actorUserId: adminId,
+      action: "PROMO_CODE_IMAGE_UPDATED",
+      targetType: "promo_code",
+      targetId: id,
+      metadata: { code: promo.code, path },
+    });
+  });
+  return imageUrl;
+}
+
+// Back to no visual: the popup is the launch-offer one again.
+export async function removePromoImage(adminId: string, id: string) {
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(promoCodes)
+      .set({ imageUrl: null })
+      .where(eq(promoCodes.id, id))
+      .returning();
+    if (!row) throw new Error("Code introuvable.");
+    await logAdminAction(tx, {
+      actorUserId: adminId,
+      action: "PROMO_CODE_IMAGE_REMOVED",
       targetType: "promo_code",
       targetId: id,
       metadata: { code: row.code },

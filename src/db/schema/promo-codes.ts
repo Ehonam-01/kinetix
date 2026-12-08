@@ -29,6 +29,10 @@ export const promoCodes = pgTable("promo_codes", {
   startsAt: timestamp("starts_at", { withTimezone: true }),
   endsAt: timestamp("ends_at", { withTimezone: true }),
   active: boolean("active").notNull().default(true),
+  // The promo's visual (bucket promo-images, uploaded in admin → Paramètres):
+  // while a visitor's window runs, the homepage popup shows it instead of
+  // the launch-offer one (explicit user decision, 8 December 2026).
+  imageUrl: text("image_url"),
   createdBy: uuid("created_by").references(() => profiles.id),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

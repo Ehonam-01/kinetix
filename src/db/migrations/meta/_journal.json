@@ -666,6 +666,13 @@
       "when": 1796671042367,
       "tag": "0094_promo_code_period",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796746321973,
+      "tag": "0095_promo_code_image",
+      "breakpoints": true
     }
   ]
 }

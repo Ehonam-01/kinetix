@@ -4,10 +4,13 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { resizeImageForUpload } from "@/lib/resize-image";
 import {
   createPromoCodeAction,
+  removePromoImageAction,
   setPromoCodeActiveAction,
   updatePromoCodeAction,
+  uploadPromoImageAction,
 } from "./actions";
 
 type PromoRow = {
@@ -19,6 +22,7 @@ type PromoRow = {
   startsAt: string | null;
   endsAt: string | null;
   active: boolean;
+  imageUrl: string | null;
   uses: number;
 };
 
@@ -261,6 +265,51 @@ export function PromoCodesCard({
                     {row.active ? "Désactiver" : "Réactiver"}
                   </Button>
                 </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                {row.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={row.imageUrl}
+                    alt={`Visuel ${row.code}`}
+                    className="size-20 rounded-lg border object-cover"
+                  />
+                ) : (
+                  <span className="text-muted-foreground text-xs">
+                    Aucun visuel : la fenêtre de l&apos;accueil reste celle de
+                    l&apos;offre de lancement.
+                  </span>
+                )}
+                <label className="border-input hover:bg-muted cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium">
+                  {row.imageUrl ? "Changer le visuel" : "Ajouter un visuel"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={pending}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      run(async () =>
+                        uploadPromoImageAction(
+                          row.id,
+                          await resizeImageForUpload(file),
+                        ),
+                      );
+                    }}
+                  />
+                </label>
+                {row.imageUrl && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() => run(() => removePromoImageAction(row.id))}
+                  >
+                    Retirer
+                  </Button>
+                )}
               </div>
               {editing === row.id && (
                 <div className="bg-muted/40 rounded-lg p-3">

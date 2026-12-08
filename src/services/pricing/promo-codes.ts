@@ -72,6 +72,7 @@ export async function getFeaturedPromo(executor: Executor) {
       windowHours: promoCodes.windowHours,
       startsAt: promoCodes.startsAt,
       endsAt: promoCodes.endsAt,
+      imageUrl: promoCodes.imageUrl,
     })
     .from(promoCodes)
     .where(and(openWhere(), isNotNull(promoCodes.windowHours)))
@@ -84,6 +85,7 @@ export async function getFeaturedPromo(executor: Executor) {
     windowHours: row.windowHours,
     startsAt: row.startsAt?.toISOString() ?? null,
     endsAt: row.endsAt?.toISOString() ?? null,
+    imageUrl: row.imageUrl,
   };
 }
 
@@ -181,6 +183,7 @@ export async function listPromoCodes(executor: Executor) {
       startsAt: promoCodes.startsAt,
       endsAt: promoCodes.endsAt,
       active: promoCodes.active,
+      imageUrl: promoCodes.imageUrl,
       uses: sql<number>`(select count(*)::int from payments p
         where p.status = 'CONFIRMED'
         and p.metadata->>'promoCode' = ${promoCodes.code})`,
