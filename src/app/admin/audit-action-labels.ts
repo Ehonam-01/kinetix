@@ -27,6 +27,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   PARAMETER_UPDATED: "Paramètre modifié",
   COURSE_DETAILS_UPDATED: "Titre/description de formation modifiés",
   COURSE_AVAILABILITY_UPDATED: "Disponibilité de formation modifiée",
+  COURSE_TIER_UPDATED: "Formule de formation modifiée",
   COURSE_PRICING_UPDATED: "Prix/points de formation modifié",
   COURSE_SALES_PAGE_UPDATED: "Page de vente de formation modifiée",
   COURSE_THUMBNAIL_UPDATED: "Miniature de formation modifiée",

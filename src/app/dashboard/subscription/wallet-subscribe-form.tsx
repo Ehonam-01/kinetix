@@ -1,5 +1,6 @@
 "use client";
 
+import type { SubscriptionPlanChoice } from "./plan-choice";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,13 @@ import {
 
 // Paid from the member's own balance, or from another member's (named by
 // email or WhatsApp number, no pseudo any more), who then accepts it.
-export function WalletSubscribeForm({ price }: { price: number }) {
+export function WalletSubscribeForm({
+  price,
+  plan,
+}: {
+  price: number;
+  plan?: SubscriptionPlanChoice;
+}) {
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<"form" | "otp" | "awaitingOwner" | "done">(
     "form",
@@ -28,6 +35,7 @@ export function WalletSubscribeForm({ price }: { price: number }) {
     startTransition(async () => {
       const result = await requestWalletSubscriptionAction(
         walletUsername.trim(),
+        plan,
       );
       if (result.error || !result.requestId) {
         setError(result.error ?? "Une erreur est survenue.");

@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { levels } from "./levels";
+import { subscriptionTierEnum } from "./subscription-tier";
 
 export const courseStatusEnum = pgEnum("course_status", [
   "DRAFT",
@@ -62,6 +63,10 @@ export const courses = pgTable(
     // "Disponible bientôt" and can't open its lessons; admins still can, to
     // prepare it. Set by the admin on the course page.
     comingSoon: boolean("coming_soon").notNull().default(false),
+    // The formula that opens this course (subscription-tier.ts), set by the
+    // admin: DISCOVERY courses are open to both formulas, PREMIUM ones only
+    // to Premium subscribers.
+    tier: subscriptionTierEnum("tier").notNull().default("PREMIUM"),
     // The public sales page (/formations/[slug]), filled by the admin;
     // every part is optional and an empty one isn't shown. A YouTube link
     // for the preview video; one item per line for what the learner will

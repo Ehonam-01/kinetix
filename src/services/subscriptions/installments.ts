@@ -1,3 +1,4 @@
+import { NEW_INSTALLMENT_PLANS } from "@/config/installments";
 import "server-only";
 import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import { getSiteEnv } from "@/config/env.site";
@@ -195,6 +196,13 @@ export async function initiateInstallmentDeposit(input: {
       eq(installmentPlans.status, "OPEN"),
     ),
   });
+  // No new payment in several times (explicit user decision, 9 December
+  // 2026): only the plans already open can still be paid off.
+  if (!plan && !NEW_INSTALLMENT_PLANS) {
+    throw new Error(
+      "Le paiement en plusieurs fois n'est plus proposé : l'abonnement se paie en une fois.",
+    );
+  }
   if (!plan) {
     const [price, attribution] = await Promise.all([
       getCurrentParameterValue(db, "subscription.price_in_cfa"),

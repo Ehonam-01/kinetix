@@ -45,6 +45,13 @@ const SUBSCRIPTION_INCLUDES = [
   "Sans engagement : aucun renouvellement automatique",
 ];
 
+const DISCOVERY_INCLUDES = [
+  "Toutes les formations Découverte",
+  "La communauté des membres",
+  "Des quiz pour valider chaque étape",
+  "Passage au Premium à tout moment, en payant la différence",
+];
+
 // What a visitor sees of a formation — a sales page (explicit user
 // decision), laid out like the course pages people already know: a dark
 // header (title, rating, what it is), a buy card on the right that follows
@@ -70,11 +77,23 @@ export function PublicCourseView({
     author: string;
     updatedAt: Date;
   }[];
-  // The annual subscription as it's sold today (launch offer included),
-  // and its 3 instalments when it can be split.
-  subscription: { price: number; tranches: number[] | null };
+  // The two formulas as sold today (services/subscriptions/tiers.ts):
+  // Premium's price (launch offer included), and Découverte's, or null
+  // while it isn't offered.
+  subscription: { premium: number; discovery: number | null };
 }) {
   const { course } = content;
+  // The cheapest formula that opens this course (explicit user decision,
+  // 9 December 2026: each course is marked Découverte or Premium).
+  const discoveryCourse =
+    course.tier === "DISCOVERY" && subscription.discovery !== null;
+  const twoFormulas = subscription.discovery !== null;
+  const entryPrice = discoveryCourse
+    ? subscription.discovery!
+    : subscription.premium;
+  const registerHref = discoveryCourse
+    ? "/register?formule=decouverte"
+    : "/register";
 
   // Titles only — every lesson shown as open, none as done: a visitor has
   // no progress, and locking is a learner-side rule.
@@ -114,10 +133,10 @@ export function PublicCourseView({
     course.durationMinutes ? formatDuration(course.durationMinutes) : null,
   ].filter((fact): fact is string => fact !== null);
 
-  const mainHref = salePrice !== null ? buyHref : "/register";
+  const mainHref = salePrice !== null ? buyHref : registerHref;
   const mainLabel =
     salePrice !== null ? "Acheter la formation" : `Rejoindre ${SITE_NAME}`;
-  const mainPrice = formatPrice(salePrice ?? subscription.price);
+  const mainPrice = formatPrice(salePrice ?? entryPrice);
   const mainNote = salePrice !== null ? "Accès à vie" : "Par an";
 
   // schema.org Course — lets search engines show it as a course result.
@@ -250,7 +269,11 @@ export function PublicCourseView({
                 >
                   {salePrice !== null
                     ? "Un seul paiement · accès à vie"
-                    : "Incluse dans l'abonnement"}
+                    : !twoFormulas
+                      ? "Incluse dans l'abonnement"
+                      : course.tier === "DISCOVERY"
+                        ? "Incluse dans Découverte et Premium"
+                        : "Formation Premium"}
                 </span>
                 <p className="mt-3 flex flex-wrap items-baseline gap-x-2.5">
                   <span className="text-3xl font-bold tabular-nums">
@@ -265,7 +288,11 @@ export function PublicCourseView({
                 <p className="text-muted-foreground text-sm">
                   {salePrice !== null
                     ? "pour cette formation, sans abonnement"
-                    : `par an, pour tout le catalogue ${SITE_NAME}`}
+                    : !twoFormulas
+                      ? `par an, pour tout le catalogue ${SITE_NAME}`
+                      : discoveryCourse
+                        ? "par an, avec la formule Découverte"
+                        : `par an, avec la formule Premium : tout le catalogue ${SITE_NAME}`}
                 </p>
 
                 <Link
@@ -380,7 +407,9 @@ export function PublicCourseView({
               <p className="text-muted-foreground mt-1 text-sm">
                 {salePrice !== null
                   ? "Les leçons s'ouvrent aux abonnés et à celles et ceux qui ont acheté cette formation."
-                  : "Les leçons s'ouvrent aux membres abonnés."}
+                  : twoFormulas && course.tier === "PREMIUM"
+                    ? "Les leçons s'ouvrent aux abonnés Premium."
+                    : "Les leçons s'ouvrent aux membres abonnés."}
               </p>
               <div className="mt-5">
                 {lessons.length === 0 ? (
@@ -412,7 +441,7 @@ export function PublicCourseView({
               <div
                 className={cn(
                   "mt-5 grid gap-5",
-                  salePrice !== null && "md:grid-cols-2",
+                  (salePrice !== null || discoveryCourse) && "md:grid-cols-2",
                 )}
               >
                 {salePrice !== null && (
@@ -433,23 +462,25 @@ export function PublicCourseView({
                     cta="Acheter la formation"
                   />
                 )}
+                {salePrice === null && discoveryCourse && (
+                  <OfferCard
+                    highlighted={false}
+                    title="Découverte"
+                    price={formatPrice(subscription.discovery!)}
+                    priceNote="par an"
+                    items={["Cette formation incluse", ...DISCOVERY_INCLUDES]}
+                    href="/register?formule=decouverte"
+                    cta="Choisir Découverte"
+                  />
+                )}
                 <OfferCard
                   highlighted={salePrice === null}
-                  title={`Abonnement ${SITE_NAME}`}
-                  price={formatPrice(subscription.price)}
+                  title={twoFormulas ? "Premium" : `Abonnement ${SITE_NAME}`}
+                  price={formatPrice(subscription.premium)}
                   priceNote="par an"
-                  extra={
-                    subscription.tranches
-                      ? `ou en 3 fois : ${formatPrice(subscription.tranches[0])} aujourd'hui, puis ${
-                          subscription.tranches[1] === subscription.tranches[2]
-                            ? `2 × ${formatPrice(subscription.tranches[1])}`
-                            : `${formatPrice(subscription.tranches[1])} et ${formatPrice(subscription.tranches[2])}`
-                        }, selon ton pays`
-                      : null
-                  }
                   items={["Cette formation incluse", ...SUBSCRIPTION_INCLUDES]}
                   href="/register"
-                  cta="Je crée mon compte"
+                  cta={twoFormulas ? "Choisir Premium" : "Je crée mon compte"}
                 />
               </div>
               <ul className="text-muted-foreground mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">

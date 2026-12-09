@@ -16,6 +16,7 @@ import { auditLogs } from "@/db/schema/audit-logs";
 import { profiles } from "@/db/schema/profiles";
 import { subscriptionWalletRequests } from "@/db/schema/subscription-wallet-requests";
 import { subscriptions } from "@/db/schema/subscriptions";
+import type { SubscriptionTier } from "@/db/schema/subscription-tier";
 import { listAuthEmails } from "./auth-users";
 
 // Explicit product decision: once a subscription expires, the member keeps
@@ -56,7 +57,49 @@ export type SubscriptionStatus = {
   // always equals `frozen`. Deliberately never explained to the member
   // (explicit user decision: "pas une information publique").
   permanentlyFrozen: boolean;
+  // The formula in force today (currentTier below), or null without any
+  // subscription.
+  tier: SubscriptionTier | null;
+  // When the member is on Découverte today, the row an upgrade to Premium
+  // attaches to (same expiresAt): only while the paid period runs.
+  upgradableSubscriptionId: string | null;
 };
+
+// Pure — the formula in force at `now`. The period covering today is the
+// one with the earliest expiresAt still in the future (a renewal paid early
+// sits after it, with its own formula, and only starts at its expiry);
+// once everything has expired (grace period), the latest one. An upgrade
+// to Premium inserts a PREMIUM row with the same expiresAt as the
+// Découverte one, so a period is Premium as soon as one of its rows is.
+export function currentTier(
+  rows: { expiresAt: Date; tier: SubscriptionTier }[],
+  now: number,
+): SubscriptionTier | null {
+  if (rows.length === 0) return null;
+  const upcoming = rows.filter((r) => r.expiresAt.getTime() > now);
+  const pool = upcoming.length > 0 ? upcoming : rows;
+  const target = (upcoming.length > 0 ? Math.min : Math.max)(
+    ...pool.map((r) => r.expiresAt.getTime()),
+  );
+  return pool.some(
+    (r) => r.expiresAt.getTime() === target && r.tier === "PREMIUM",
+  )
+    ? "PREMIUM"
+    : "DISCOVERY";
+}
+
+// Pure — the Découverte row covering `now` that an upgrade would attach
+// to, or null when there's nothing to upgrade (Premium already, expired,
+// no subscription).
+export function upgradableRow<
+  T extends { id: string; expiresAt: Date; tier: SubscriptionTier },
+>(rows: T[], now: number): T | null {
+  if (currentTier(rows, now) !== "DISCOVERY") return null;
+  const upcoming = rows.filter((r) => r.expiresAt.getTime() > now);
+  if (upcoming.length === 0) return null;
+  const target = Math.min(...upcoming.map((r) => r.expiresAt.getTime()));
+  return upcoming.find((r) => r.expiresAt.getTime() === target) ?? null;
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -74,10 +117,11 @@ export async function getSubscriptionStatus(
   executor: Executor,
   userId: string,
 ): Promise<SubscriptionStatus> {
-  const latest = await executor.query.subscriptions.findFirst({
+  const rows = await executor.query.subscriptions.findMany({
     where: eq(subscriptions.userId, userId),
-    orderBy: desc(subscriptions.expiresAt),
+    orderBy: [desc(subscriptions.expiresAt), desc(subscriptions.createdAt)],
   });
+  const latest = rows[0];
   if (!latest) {
     return {
       active: false,
@@ -89,6 +133,8 @@ export async function getSubscriptionStatus(
       graceDaysLeft: null,
       frozen: false,
       permanentlyFrozen: false,
+      tier: null,
+      upgradableSubscriptionId: null,
     };
   }
   const now = Date.now();
@@ -108,7 +154,29 @@ export async function getSubscriptionStatus(
       : null,
     frozen,
     permanentlyFrozen: frozen,
+    tier: currentTier(rows, now),
+    upgradableSubscriptionId: upgradableRow(rows, now)?.id ?? null,
   };
+}
+
+// The formula that opens courses for this member today, or null when
+// nothing does (no subscription, or the account is deactivated) — the
+// access gate (repositories/courses.ts's hasCourseAccess). Same window as
+// hasActiveSubscription: the paid period and the grace period after it.
+export async function getAccessTier(
+  executor: Executor,
+  userId: string,
+): Promise<SubscriptionTier | null> {
+  const rows = await executor
+    .select({ expiresAt: subscriptions.expiresAt, tier: subscriptions.tier })
+    .from(subscriptions)
+    .where(
+      and(
+        eq(subscriptions.userId, userId),
+        sql`${subscriptions.expiresAt} > now() - make_interval(days => ${GRACE_PERIOD_DAYS})`,
+      ),
+    );
+  return currentTier(rows, Date.now());
 }
 
 // Cheaper existence check for the access gate (repositories/courses.ts's

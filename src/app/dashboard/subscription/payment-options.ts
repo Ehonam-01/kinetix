@@ -15,6 +15,9 @@ import {
   lastLaunchDayLabel,
 } from "@/services/pricing/launch-offer";
 import { splitPaymentChoices, splitTranches } from "@/lib/split-payment";
+import { getSubscriptionStatus } from "@/repositories/subscriptions";
+import { NEW_INSTALLMENT_PLANS } from "@/config/installments";
+import { getTierPrices, upgradePrice } from "@/services/subscriptions/tiers";
 import {
   INSTALLMENT_MONTHS,
   depositBounds,
@@ -42,6 +45,8 @@ export async function getPaymentOptions(userId: string) {
     offer,
     workshopDiscount,
     promoOpen,
+    tierPrices,
+    status,
   ] = await Promise.all([
     getCurrentParameterValue(db, "subscription.price_in_cfa"),
     getActiveProviderKey(db),
@@ -55,7 +60,10 @@ export async function getPaymentOptions(userId: string) {
     getLaunchOffer(db),
     isWorkshopDiscountOpen(db),
     isPromoCodeOpen(db),
+    getTierPrices(db),
+    getSubscriptionStatus(db, userId),
   ]);
+  const upgradeAmount = upgradePrice(tierPrices);
 
   // Paying in several deposits: a first subscription only, never a renewal
   // (installmentIneligibility), through PayDunya
@@ -63,8 +71,12 @@ export async function getPaymentOptions(userId: string) {
   const openPlan = latestPlan?.status === "OPEN" ? latestPlan : null;
   // A new plan is always a payment in 3 times (lib/split-payment.ts).
   const newPlanChoices = splitPaymentChoices(price, 0, 0);
+  // No new plan any more (NEW_INSTALLMENT_PLANS): only a member with
+  // one already open still sees it, to pay it off.
   const installments =
-    activeProvider === "PAYDUNYA" && !ineligibility
+    activeProvider === "PAYDUNYA" &&
+    !ineligibility &&
+    (openPlan || NEW_INSTALLMENT_PLANS)
       ? {
           plan: openPlan
             ? {
@@ -95,6 +107,23 @@ export async function getPaymentOptions(userId: string) {
 
   return {
     price,
+    // The two formulas (services/subscriptions/tiers.ts): both prices
+    // when Découverte is offered, else null (Premium alone, as before).
+    tiers:
+      tierPrices.discovery !== null
+        ? {
+            DISCOVERY: tierPrices.discovery,
+            PREMIUM: tierPrices.premium,
+            premiumRegular: tierPrices.premiumRegular,
+          }
+        : null,
+    // On Découverte today: going Premium for the difference, expiry
+    // unchanged.
+    upgrade:
+      status.upgradableSubscriptionId && upgradeAmount && upgradeAmount > 0
+        ? { price: upgradeAmount, expiresAt: status.expiresAt }
+        : null,
+    currentTier: status.tier,
     // The "tarif normal", shown struck through next to the price.
     regularPrice: offer.nextPrice,
     // The programmed end of the launch price, shown above the methods.

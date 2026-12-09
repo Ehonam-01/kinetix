@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -31,7 +31,12 @@ export default async function BuyCoursePage(
 ) {
   const { slug } = await props.params;
   const content = await getPublicCourse(db, slug);
-  if (!content || content.course.salePrice === null) notFound();
+  if (!content) notFound();
+  // Not sold on its own (any more): the course's own page, where the
+  // formulas are offered.
+  if (content.course.salePrice === null) {
+    redirect(`/formations/${content.course.slug ?? content.course.id}`);
+  }
   const { course } = content;
   const price = course.salePrice!;
   const coursePath = `/formations/${course.slug ?? course.id}`;

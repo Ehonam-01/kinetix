@@ -10,6 +10,7 @@ export * from "./financial-transactions";
 export * from "./user-balances";
 export * from "./payments";
 export * from "./rewards";
+export * from "./subscription-tier";
 export * from "./courses";
 export * from "./lesson-progress";
 export * from "./audit-logs";

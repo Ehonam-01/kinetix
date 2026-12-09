@@ -1,3 +1,4 @@
+import { getAccessTier } from "@/repositories/subscriptions";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -69,12 +70,15 @@ export default async function CourseDetailPage(
   // Every course requires an active annual subscription now (explicit
   // user decision, "remplacement complet" — see db/schema/subscriptions.ts):
   // no per-course purchase prompt, just a link to subscribe.
-  const [access, ambassador] = await Promise.all([
+  const [access, ambassador, accessTier] = await Promise.all([
     hasCourseAccess(db, profile.id, courseId),
     db.query.ambassadorProfiles.findFirst({
       where: eq(ambassadorProfiles.userId, profile.id),
     }),
+    getAccessTier(db, profile.id),
   ]);
+  // A Découverte subscriber on a Premium course: offered the upgrade.
+  const needsPremium = accessTier === "DISCOVERY" && course.tier === "PREMIUM";
 
   // An active ambassador shares their referral link (app/r/[code]), which
   // lands on the same public page; anyone else, the public page itself. A
@@ -186,11 +190,14 @@ export default async function CourseDetailPage(
             <div className="border-primary/20 bg-primary/5 space-y-3 rounded-xl border p-4">
               <p className="flex items-center gap-2 text-sm font-semibold">
                 <Sparkles className="text-primary size-4" />
-                Abonnement requis
+                {needsPremium ? "Formation Premium" : "Abonnement requis"}
               </p>
               <p className="text-muted-foreground text-sm">
-                Cette formation, comme toutes les autres, est incluse dans
-                l&apos;abonnement annuel.
+                {needsPremium
+                  ? "Cette formation est réservée à la formule Premium. Passe au Premium en payant seulement la différence : ta date d'échéance ne change pas."
+                  : course.tier === "DISCOVERY"
+                    ? "Cette formation est incluse dans les formules Découverte et Premium."
+                    : "Cette formation est incluse dans la formule Premium."}
               </p>
               {course.price != null && (
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -206,7 +213,7 @@ export default async function CourseDetailPage(
                 href="/dashboard/subscription"
                 className={cn(buttonVariants(), "w-full sm:w-auto")}
               >
-                Voir l&apos;abonnement
+                {needsPremium ? "Passer au Premium" : "Voir l'abonnement"}
               </Link>
             </div>
           )}

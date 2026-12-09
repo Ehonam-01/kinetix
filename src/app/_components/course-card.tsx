@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen, Clock, GraduationCap } from "lucide-react";
 import { formatDuration } from "@/lib/utils";
+import { TierBadge } from "@/components/course/tier-badge";
 import type { MarketingCourseSummary } from "@/repositories/courses";
 import { formatPrice } from "@/lib/format-price";
 
@@ -26,6 +27,7 @@ export function CourseCard({ course }: { course: MarketingCourseSummary }) {
             {course.category}
           </span>
         )}
+        <TierBadge tier={course.tier} className="absolute top-3 right-3" />
       </div>
 
       <div className="flex flex-1 flex-col p-5">
@@ -78,12 +80,16 @@ export function CourseCard({ course }: { course: MarketingCourseSummary }) {
                 <span className="text-sm font-semibold text-green-600">
                   {course.salePrice !== null && course.salePrice < course.price
                     ? "ou gratuit avec l'abonnement"
-                    : "Gratuit avec l'abonnement"}
+                    : course.tier === "DISCOVERY"
+                      ? "Inclus dans Découverte et Premium"
+                      : "Inclus dans Premium"}
                 </span>
               </>
             ) : (
               <span className="text-muted-foreground text-sm font-medium">
-                Inclus dans l&apos;abonnement
+                {course.tier === "DISCOVERY"
+                  ? "Inclus dans Découverte et Premium"
+                  : "Inclus dans Premium"}
               </span>
             )}
           </span>

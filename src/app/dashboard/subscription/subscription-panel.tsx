@@ -6,6 +6,8 @@ import { MonerooSubscribeButton } from "./moneroo-subscribe-button";
 import { PaydunyaSubscribeForm } from "./paydunya-subscribe-form";
 import { SubscribeButton } from "./subscribe-button";
 import { WalletSubscribeForm } from "./wallet-subscribe-form";
+import { subscribeAction } from "./actions";
+import type { SubscriptionPlanChoice } from "./plan-choice";
 import {
   InstallmentPanel,
   type InstallmentBounds,
@@ -17,11 +19,14 @@ type Method = "MOBILE_MONEY" | "WALLET" | "INSTALLMENTS";
 export function SubscriptionPanel({
   price,
   activeProvider,
-  installments,
+  installments: installmentsOffer,
   otherCountries = false,
   discountCodeField = false,
+  plan,
 }: {
   price: number;
+  // The formula being paid (plan-chooser.tsx); Premium when absent.
+  plan?: SubscriptionPlanChoice;
   activeProvider: string;
   // SasPay configured: "Autre pays / carte bancaire" on the PayDunya form.
   otherCountries?: boolean;
@@ -37,6 +42,10 @@ export function SubscriptionPanel({
     tranches: [number, number, number] | null;
   };
 }) {
+  // Codes and the cagnotte belong to a full Premium year only; an upgrade
+  // is paid by mobile money only (no wallet).
+  const fullPremium = !plan || (plan.tier === "PREMIUM" && !plan.upgrade);
+  const installments = fullPremium ? installmentsOffer : undefined;
   // A member who already started a cagnotte lands back on it.
   const [method, setMethod] = useState<Method>(
     installments?.plan ? "INSTALLMENTS" : "MOBILE_MONEY",
@@ -53,6 +62,12 @@ export function SubscriptionPanel({
   }
   const offerSplit =
     installments && (installments.plan || installments.tranches);
+  // A tab the formula just picked doesn't offer falls back to Mobile Money.
+  const shown: Method =
+    (method === "INSTALLMENTS" && !offerSplit) ||
+    (method === "WALLET" && plan?.upgrade)
+      ? "MOBILE_MONEY"
+      : method;
   const tabs: { value: Method; label: string }[] = [
     { value: "MOBILE_MONEY", label: "Mobile Money" },
     ...(offerSplit
@@ -66,7 +81,9 @@ export function SubscriptionPanel({
           },
         ]
       : []),
-    { value: "WALLET", label: "Solde (wallet)" },
+    ...(plan?.upgrade
+      ? []
+      : [{ value: "WALLET" as const, label: "Solde (wallet)" }]),
   ];
 
   return (
@@ -74,7 +91,11 @@ export function SubscriptionPanel({
       <div
         className={cn(
           "bg-muted grid gap-1 rounded-lg p-1",
-          tabs.length === 3 ? "grid-cols-3" : "grid-cols-2",
+          tabs.length === 3
+            ? "grid-cols-3"
+            : tabs.length === 2
+              ? "grid-cols-2"
+              : "hidden",
         )}
       >
         {tabs.map((tab) => (
@@ -84,7 +105,7 @@ export function SubscriptionPanel({
             onClick={() => setMethod(tab.value)}
             className={cn(
               "rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
-              method === tab.value
+              shown === tab.value
                 ? "bg-background shadow-sm"
                 : "text-muted-foreground",
             )}
@@ -94,29 +115,41 @@ export function SubscriptionPanel({
         ))}
       </div>
 
-      {method === "INSTALLMENTS" && installments ? (
+      {shown === "INSTALLMENTS" && installments ? (
         <InstallmentPanel
           price={price}
           otherCountries={otherCountries}
           {...installments}
         />
-      ) : method === "MOBILE_MONEY" ? (
+      ) : shown === "MOBILE_MONEY" ? (
         activeProvider === "PAYDUNYA" ? (
           <PaydunyaSubscribeForm
             price={price}
             otherCountries={otherCountries}
-            discountCodeField={discountCodeField}
+            discountCodeField={discountCodeField && fullPremium}
+            start={(country, operator, phone, otp, address, code) =>
+              subscribeAction(
+                country,
+                operator,
+                phone,
+                otp,
+                address,
+                code,
+                plan,
+              )
+            }
           />
         ) : activeProvider === "BICTORYS" ? (
           <SubscribeButton
             price={price}
-            discountCodeField={discountCodeField}
+            discountCodeField={discountCodeField && fullPremium}
+            plan={plan}
           />
         ) : (
-          <MonerooSubscribeButton price={price} />
+          <MonerooSubscribeButton price={price} plan={plan} />
         )
       ) : (
-        <WalletSubscribeForm price={price} />
+        <WalletSubscribeForm price={price} plan={plan} />
       )}
     </div>
   );

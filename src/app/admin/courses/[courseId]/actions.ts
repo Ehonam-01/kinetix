@@ -1,5 +1,7 @@
 "use server";
 
+import { isSubscriptionTier } from "@/lib/subscription-tiers";
+import { updateCourseTier } from "@/services/lms/update-course-tier";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/services/auth/current-user";
 import { createModule } from "@/services/lms/create-module";
@@ -192,6 +194,22 @@ export async function deleteCourseItemAction(
   revalidatePath(`/admin/courses/${courseId}`);
   revalidatePublicCourses();
   revalidatePath(`/dashboard/courses/${courseId}`, "layout");
+  return { error: null };
+}
+
+export async function updateCourseTierAction(courseId: string, tier: unknown) {
+  const { profile } = await requireAdmin();
+  try {
+    if (!isSubscriptionTier(tier)) throw new Error("Formule inconnue.");
+    await updateCourseTier(profile.id, courseId, tier);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Une erreur est survenue.",
+    };
+  }
+  revalidatePath(`/admin/courses/${courseId}`);
+  revalidatePath("/admin/courses");
+  revalidatePublicCourses();
   return { error: null };
 }
 

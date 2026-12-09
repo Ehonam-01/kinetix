@@ -15,7 +15,6 @@ import {
 } from "@/config/goals";
 import { SITE_NAME } from "@/config/site";
 import { formatPrice } from "@/lib/format-price";
-import { splitTranches } from "@/lib/split-payment";
 import { cn } from "@/lib/utils";
 import { listPublishedCoursesForMarketing } from "@/repositories/courses";
 import { getLaunchOffer } from "@/services/pricing/launch-offer";
@@ -90,7 +89,6 @@ export default async function OrientationGoalPage({
     .map((slug) => bySlug.get(slug))
     .filter((course) => course !== undefined);
   const recommended = picked.length > 0 ? picked : courses;
-  const tranches = splitTranches(offer.price);
   const extra = GOAL_EXTRA[goal];
 
   return (
@@ -154,14 +152,6 @@ export default async function OrientationGoalPage({
         <p className="mt-5 text-lg font-semibold">
           {formatPrice(offer.price)} / an
         </p>
-        {tranches && (
-          <p className="text-muted-foreground mt-1 text-sm">
-            ou en 3 fois : {formatPrice(tranches[0])} aujourd&apos;hui, puis{" "}
-            {tranches[1] === tranches[2]
-              ? `2 × ${formatPrice(tranches[1])}`
-              : `${formatPrice(tranches[1])} et ${formatPrice(tranches[2])}`}
-          </p>
-        )}
         <Link
           href="/register"
           className={cn(

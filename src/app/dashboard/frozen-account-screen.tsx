@@ -10,6 +10,7 @@ import { CountrySupportHint } from "@/components/support/country-support-hint";
 import { PendingPaymentWatcher } from "./subscription/pending-payment-watcher";
 import { LaunchOfferNotice } from "./subscription/launch-offer-notice";
 import { SubscriptionPanel } from "./subscription/subscription-panel";
+import { PlanChooser } from "./subscription/plan-chooser";
 import type { PaymentOptions } from "./subscription/payment-options";
 import { PriceTag } from "./subscription/price-tag";
 import { LogoutButton } from "./logout-button";
@@ -52,23 +53,37 @@ export function FrozenAccountScreen({
     ? options.installments.plan.targetAmount -
       options.installments.plan.paidAmount
     : 0;
-  const panel = (
-    <div className="space-y-4">
-      {!settling && (
-        <PriceTag price={options.price} regularPrice={options.regularPrice} />
-      )}
-      {options.launchOffer && !settling && (
-        <LaunchOfferNotice offer={options.launchOffer} />
-      )}
-      <SubscriptionPanel
-        price={options.price}
+  const launchNotice =
+    options.launchOffer && !settling ? (
+      <LaunchOfferNotice offer={options.launchOffer} />
+    ) : null;
+  // The two formulas side by side when Découverte is offered (never while
+  // a payment in 3 times is being settled: that's Premium's rest).
+  const panel =
+    options.tiers && !settling ? (
+      <PlanChooser
+        prices={options.tiers}
+        premiumExtra={launchNotice}
         activeProvider={options.activeProvider}
         installments={options.installments}
         otherCountries={options.otherCountries}
         discountCodeField={options.discountCodeField}
       />
-    </div>
-  );
+    ) : (
+      <div className="space-y-4">
+        {!settling && (
+          <PriceTag price={options.price} regularPrice={options.regularPrice} />
+        )}
+        {launchNotice}
+        <SubscriptionPanel
+          price={options.price}
+          activeProvider={options.activeProvider}
+          installments={options.installments}
+          otherCountries={options.otherCountries}
+          discountCodeField={options.discountCodeField}
+        />
+      </div>
+    );
   const expired = options.expiredPlan;
   // The outside way to pay (shop + WhatsApp proof) sits apart from the
   // form, under an « OU » divider (explicit user request, 9 December 2026:

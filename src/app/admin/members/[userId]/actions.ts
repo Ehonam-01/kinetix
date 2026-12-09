@@ -1,5 +1,6 @@
 "use server";
 
+import { isSubscriptionTier } from "@/lib/subscription-tiers";
 import { revalidatePath } from "next/cache";
 import { isRateLimited, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
 import { requireAdmin } from "@/services/auth/current-user";
@@ -27,10 +28,12 @@ export async function setMemberStatusAction(
 export async function grantSubscriptionCreditAction(
   userId: string,
   receivedOutside = 0,
+  tier: unknown = "PREMIUM",
 ) {
   const { profile } = await requireAdmin();
   try {
-    await grantSubscriptionCredit(profile.id, userId, receivedOutside);
+    if (!isSubscriptionTier(tier)) throw new Error("Formule inconnue.");
+    await grantSubscriptionCredit(profile.id, userId, receivedOutside, tier);
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Une erreur est survenue.",

@@ -11,6 +11,7 @@ import {
 import { payments } from "./payments";
 import { profiles } from "./profiles";
 import { referralClicks } from "./referral-clicks";
+import { subscriptionTierEnum } from "./subscription-tier";
 
 export const subscriptionWalletStatusEnum = pgEnum(
   "subscription_wallet_status",
@@ -35,6 +36,9 @@ export const subscriptionWalletRequests = pgTable(
       .notNull()
       .references(() => profiles.id),
     amount: integer("amount").notNull(),
+    // The formula chosen on the form (subscription-tier.ts), carried to
+    // the payment once the wallet owner confirms.
+    tier: subscriptionTierEnum("tier").notNull().default("PREMIUM"),
     ambassadorUserId: uuid("ambassador_user_id").references(() => profiles.id),
     attributionId: uuid("attribution_id").references(() => referralClicks.id),
     status: subscriptionWalletStatusEnum("status")

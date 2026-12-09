@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { db } from "@/db/client";
 import { getPublicCourse } from "@/repositories/courses";
-import { getLaunchOffer } from "@/services/pricing/launch-offer";
-import { splitTranches } from "@/lib/split-payment";
+import { getTierPrices } from "@/services/subscriptions/tiers";
 import { SITE_NAME } from "@/config/site";
 import { getSiteEnv } from "@/config/env.site";
 import { PublicCourseView } from "./public-course-view";
@@ -72,7 +71,7 @@ export default async function PublicCoursePage(
   const [ratings, reviews, offer] = await Promise.all([
     getRatingSummaries(db, [course.id]),
     listCourseReviews(db, course.id, 10),
-    getLaunchOffer(db),
+    getTierPrices(db),
   ]);
 
   return (
@@ -81,10 +80,7 @@ export default async function PublicCoursePage(
       shareUrl={`${getSiteEnv().SITE_URL}/formations/${course.slug ?? course.id}`}
       rating={ratings.get(course.id) ?? null}
       reviews={reviews}
-      subscription={{
-        price: offer.price,
-        tranches: splitTranches(offer.price),
-      }}
+      subscription={{ premium: offer.premium, discovery: offer.discovery }}
     />
   );
 }

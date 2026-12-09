@@ -16,7 +16,7 @@ const FAQS = [
   {
     question: "Comment accéder aux formations ?",
     answer:
-      "Crée un compte et souscris à l'abonnement annuel : tu accèdes immédiatement à tout le catalogue depuis ton tableau de bord, sans payer chaque formation séparément. Tu peux aussi le payer en 3 fois.",
+      "Crée un compte et choisis ta formule annuelle : Découverte ouvre les formations Découverte, Premium ouvre tout le catalogue. Tu y accèdes immédiatement depuis ton tableau de bord, sans payer chaque formation séparément.",
   },
   {
     question: "Suis-je engagé sur la durée ?",
@@ -26,7 +26,7 @@ const FAQS = [
   {
     question: "Puis-je suivre plusieurs formations ?",
     answer:
-      "Oui — l'abonnement donne accès à tout le catalogue. Suis autant de formations que tu le souhaites, chacune à ton rythme.",
+      "Oui — suis autant de formations de ta formule que tu le souhaites, chacune à ton rythme. Avec Premium, c'est tout le catalogue.",
   },
   {
     question: "Puis-je devenir ambassadeur plus tard ?",

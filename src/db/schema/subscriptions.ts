@@ -9,6 +9,7 @@ import {
 import { payments } from "./payments";
 import { profiles } from "./profiles";
 import { referralClicks } from "./referral-clicks";
+import { subscriptionTierEnum } from "./subscription-tier";
 
 // Replaces per-course sales entirely (explicit user decision: "remplacement
 // complet" — no course keeps an individual price, see repositories/courses.ts's
@@ -41,6 +42,12 @@ export const subscriptions = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     pricePaid: integer("price_paid").notNull(),
     businessVolume: integer("business_volume").notNull(),
+    // The formula this period was paid for (subscription-tier.ts). An
+    // upgrade from Découverte to Premium inserts its own PREMIUM row with
+    // the same expiresAt (pricePaid: the difference) — the current tier is
+    // worked out from the rows covering today (repositories/
+    // subscriptions.ts's currentTier), never from this row alone.
+    tier: subscriptionTierEnum("tier").notNull().default("PREMIUM"),
     // Denormalized from attributionId's click, same convention as
     // sales.ambassadorUserId — null means a direct subscription with no
     // ambassador attributed.

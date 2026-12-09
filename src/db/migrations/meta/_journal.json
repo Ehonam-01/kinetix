@@ -680,6 +680,13 @@
       "when": 1796821521064,
       "tag": "0096_email_verified_at",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796835356509,
+      "tag": "0097_subscription_tiers",
+      "breakpoints": true
     }
   ]
 }

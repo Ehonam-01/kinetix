@@ -20,6 +20,18 @@ import { initiateSubscriptionPayment } from "@/services/subscriptions/initiate-s
 import { initiateInstallmentDeposit } from "@/services/subscriptions/installments";
 import { findOpenSplitPlan } from "@/services/subscriptions/open-split-plan";
 import { requestSubscriptionWithWallet } from "@/services/subscriptions/request-subscription-wallet";
+import { isSubscriptionTier } from "@/lib/subscription-tiers";
+
+// The formula picked on the payment page (services/subscriptions/
+// tiers.ts): checked here, priced on the server only. Premium when absent
+// or unreadable — what every form sent before the two formulas.
+type PlanChoice = { tier?: unknown; upgrade?: unknown } | undefined;
+function readPlan(plan: PlanChoice) {
+  return {
+    tier: isSubscriptionTier(plan?.tier) ? plan.tier : ("PREMIUM" as const),
+    upgrade: plan?.upgrade === true,
+  };
+}
 import { confirmSubscriptionWithWallet } from "@/services/subscriptions/confirm-subscription-wallet";
 import {
   confirmWizallPayment,
@@ -53,6 +65,7 @@ export async function subscribeAction(
   otp?: string,
   address?: string,
   discountCode?: string,
+  plan?: PlanChoice,
 ) {
   const { authUser, profile } = await requireUser();
   // Past the grace period only an admin can reactivate the account —
@@ -105,6 +118,7 @@ export async function subscribeAction(
       address,
       discountCode: discountCode || undefined,
       offerStartCookie: cookieStore.get(OFFER_START_COOKIE)?.value,
+      ...readPlan(plan),
     });
     checkoutUrl = intent.checkoutUrl;
     confirmationMessage = intent.confirmationMessage;
@@ -383,7 +397,10 @@ export async function checkSubscriptionConfirmedAction(
 // of this 2-step flow the form needs to show inline, not exceptional bugs.
 // walletContact: empty for the member's own balance, else the email or
 // WhatsApp number of the member whose balance pays (no pseudo any more).
-export async function requestWalletSubscriptionAction(walletContact: string) {
+export async function requestWalletSubscriptionAction(
+  walletContact: string,
+  plan?: PlanChoice,
+) {
   const { profile } = await requireUser();
   if (await isAccountDeactivated(profile)) {
     return {
@@ -411,6 +428,7 @@ export async function requestWalletSubscriptionAction(walletContact: string) {
       buyerUserId: profile.id,
       walletUsername,
       visitorToken,
+      tier: readPlan(plan).tier,
     });
     return {
       requestId: request.id as string,

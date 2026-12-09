@@ -21,6 +21,8 @@ let localDb: any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let localClient: any;
 
+// Switched on here: the payment in 3 times is switched off for new plans (9 December 2026); its rules stay tested for the plans still open.
+vi.mock("@/config/installments", () => ({ NEW_INSTALLMENT_PLANS: true }));
 vi.mock("@/db/client", () => ({
   get db() {
     return localDb;

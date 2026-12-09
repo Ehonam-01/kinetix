@@ -28,6 +28,7 @@ import {
 } from "@/services/admin/send-subscription-reminder";
 import { getLaunchOffer } from "@/services/pricing/launch-offer";
 import { getSubscriptionCreditPreview } from "@/services/subscriptions/grant-subscription-credit";
+import { getTierPrices, TIER_LABEL } from "@/services/subscriptions/tiers";
 import { whatsappHref } from "@/lib/whatsapp";
 import { StatusActionButton } from "./status-action-button";
 import { requireAdmin } from "@/services/auth/current-user";
@@ -60,9 +61,10 @@ export default async function AdminMemberDetailPage(
       getSubscriptionStatus(db, userId),
     ]);
 
-  const creditPreview = subscription.active
-    ? null
-    : await getSubscriptionCreditPreview(userId);
+  const [creditPreview, tierPrices] = await Promise.all([
+    subscription.active ? null : getSubscriptionCreditPreview(userId),
+    getTierPrices(db),
+  ]);
 
   // "Relancer": only for a member who can still pay by themselves.
   const reminderKind = await reminderKindFor(userId);
@@ -170,6 +172,11 @@ export default async function AdminMemberDetailPage(
           <div>
             <CardTitle>Abonnement</CardTitle>
             <CardDescription>
+              {subscription.tier && (
+                <span className="text-foreground font-medium">
+                  {TIER_LABEL[subscription.tier]} ·{" "}
+                </span>
+              )}
               {subscription.active
                 ? `Actif jusqu'au ${subscription.expiresAt!.toLocaleDateString("fr-FR", { dateStyle: "long" })}.`
                 : subscription.inGracePeriod
@@ -180,7 +187,17 @@ export default async function AdminMemberDetailPage(
             </CardDescription>
           </div>
           {!subscription.active && !creditPreview && (
-            <GrantSubscriptionButton userId={member.id} />
+            <GrantSubscriptionButton
+              userId={member.id}
+              prices={
+                tierPrices.discovery !== null
+                  ? {
+                      DISCOVERY: tierPrices.discovery,
+                      PREMIUM: tierPrices.premium,
+                    }
+                  : null
+              }
+            />
           )}
         </CardHeader>
         {creditPreview && (

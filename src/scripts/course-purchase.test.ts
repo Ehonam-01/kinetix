@@ -17,6 +17,8 @@ let localDb: any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let localClient: any;
 
+// Switched on here: buying a course on its own is switched off (9 December 2026); the dormant path stays tested.
+vi.mock("@/config/course-sales", () => ({ COURSE_SALES_OPEN: true }));
 vi.mock("@/db/client", () => ({
   get db() {
     return localDb;

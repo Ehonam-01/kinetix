@@ -18,6 +18,8 @@ import {
   computeSubscriptionCommission,
   confirmSubscriptionPurchase,
 } from "./confirm-subscription-payment";
+import type { SubscriptionTier } from "@/db/schema/subscription-tier";
+import { getTierPrices } from "./tiers";
 
 // Admin-only, mirrors services/payments/admin-credit.ts's grantAdminCredit.
 // The one way to lift a permanently-frozen account (dashboard/layout.tsx,
@@ -69,15 +71,15 @@ export async function getSubscriptionCreditPreview(userId: string) {
   });
   if (prior) return null;
 
-  const [attribution, price, businessVolume, balance, plan] = await Promise.all(
-    [
+  const [attribution, prices, businessVolume, balance, plan] =
+    await Promise.all([
       resolveSaleAttribution(userId, undefined),
-      getCurrentParameterValue(db, "subscription.price_in_cfa"),
+      getTierPrices(db),
       getCurrentParameterValue(db, "subscription.business_volume"),
       getBalance(db, userId),
       findOpenPlan(db, userId),
-    ],
-  );
+    ]);
+  const price = prices.premium;
   const hasSponsor = Boolean(
     attribution?.ambassadorUserId ?? plan?.ambassadorUserId,
   );
@@ -88,12 +90,23 @@ export async function getSubscriptionCreditPreview(userId: string) {
         referencePrice: null,
       })
     : null;
+  const discoveryCommission =
+    hasSponsor && prices.discovery !== null
+      ? await computeSubscriptionCommission(db, {
+          pricePaid: prices.discovery,
+          businessVolume,
+          referencePrice: null,
+        })
+      : null;
   return {
     price,
+    // Découverte's price when offered, for the formula picker.
+    discoveryPrice: prices.discovery,
     deposits: plan?.paidAmount ?? 0,
     balance: balance.availableBalance,
     hasSponsor,
     fullCommission: commission?.amount ?? 0,
+    discoveryCommission: discoveryCommission?.amount ?? 0,
   };
 }
 
@@ -101,6 +114,9 @@ export async function grantSubscriptionCredit(
   adminUserId: string,
   beneficiaryUserId: string,
   receivedOutside = 0,
+  // The formula granted (tiers.ts). Découverte only for a member without
+  // a cagnotte to complete: its deposits were made towards Premium.
+  tier: SubscriptionTier = "PREMIUM",
 ) {
   if (
     !Number.isInteger(receivedOutside) ||
@@ -131,10 +147,12 @@ export async function grantSubscriptionCredit(
       .for("update");
     if (!member) throw new Error("Membre introuvable.");
 
-    const price = await getCurrentParameterValue(
-      tx,
-      "subscription.price_in_cfa",
-    );
+    const prices = await getTierPrices(tx);
+    const tierPrice = tier === "DISCOVERY" ? prices.discovery : prices.premium;
+    if (tierPrice === null) {
+      throw new Error("La formule Découverte n'a pas encore de prix.");
+    }
+    const price = tierPrice;
     const prior = await tx.query.subscriptions.findFirst({
       where: eq(subscriptions.userId, beneficiaryUserId),
     });
@@ -152,6 +170,11 @@ export async function grantSubscriptionCredit(
           )
           .for("update");
     const deposits = plan?.paidAmount ?? 0;
+    if (tier === "DISCOVERY" && deposits > 0) {
+      throw new Error(
+        "Ce membre a une cagnotte en cours pour le Premium : valide-le en Premium.",
+      );
+    }
     const { amount, fromBalance } = prior
       ? { amount: price, fromBalance: 0 }
       : splitCredit({
@@ -185,6 +208,7 @@ export async function grantSubscriptionCredit(
           // Set only with deposits to use: an empty plan is simply removed
           // by confirmSubscriptionPurchase.
           installmentPlanId: deposits > 0 ? plan.id : null,
+          tier,
         },
       })
       .returning();

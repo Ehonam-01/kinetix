@@ -1,5 +1,6 @@
 "use client";
 
+import type { SubscriptionPlanChoice } from "./plan-choice";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { subscribeAction } from "./actions";
@@ -8,7 +9,13 @@ import { subscribeAction } from "./actions";
 // unlike the Bictorys/PayDunya direct-softpay forms. subscribeAction
 // ignores those three params for this provider, so empty strings are safe
 // to pass through.
-export function MonerooSubscribeButton({ price }: { price: number }) {
+export function MonerooSubscribeButton({
+  price,
+  plan,
+}: {
+  price: number;
+  plan?: SubscriptionPlanChoice;
+}) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -17,7 +24,15 @@ export function MonerooSubscribeButton({ price }: { price: number }) {
     startTransition(async () => {
       // On success this never resolves normally — subscribeAction
       // redirects server-side to Moneroo's checkout page.
-      const result = await subscribeAction("", "", "");
+      const result = await subscribeAction(
+        "",
+        "",
+        "",
+        undefined,
+        undefined,
+        undefined,
+        plan,
+      );
       if (result.error) setError(result.error);
     });
   }

@@ -1,3 +1,4 @@
+import { COURSE_SALES_OPEN } from "@/config/course-sales";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
@@ -41,7 +42,7 @@ export async function coursePurchaseRefusal(
   if (!isCourseVisible(course) || course.comingSoon) {
     return "Cette formation n'est pas encore ouverte.";
   }
-  if (course.salePrice === null) {
+  if (course.salePrice === null || !COURSE_SALES_OPEN) {
     return "Cette formation n'est accessible qu'avec l'abonnement.";
   }
   if (profile.status === "SUSPENDED" || profile.status === "DELETED") {

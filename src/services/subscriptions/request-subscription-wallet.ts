@@ -3,7 +3,6 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { subscriptionWalletRequests } from "@/db/schema/subscription-wallet-requests";
 import { getBalance } from "@/repositories/financial-transactions";
-import { getCurrentParameterValue } from "@/repositories/parameter-versions";
 import {
   findProfileById,
   findProfileByUsername,
@@ -18,6 +17,8 @@ import {
 import { resendEmailProvider } from "@/services/notifications/resend-email";
 import { escapeHtml } from "@/lib/escape-html";
 import { assertNoOpenSplitPlan } from "./open-split-plan";
+import type { SubscriptionTier } from "@/db/schema/subscription-tier";
+import { resolveSubscriptionPurchase, TIER_LABEL } from "./tiers";
 
 const MAX_REQUESTS_PER_WALLET_PER_HOUR = 3;
 const THIRD_PARTY_OTP_TTL_MINUTES = 30;
@@ -41,12 +42,17 @@ export async function requestSubscriptionWithWallet(input: {
   buyerUserId: string;
   walletUsername: string;
   visitorToken?: string;
+  // The formula chosen (tiers.ts): a full year of it, never an upgrade
+  // (paid by mobile money only).
+  tier?: SubscriptionTier;
 }) {
   await assertNoOpenSplitPlan(db, input.buyerUserId);
-  const amount = await getCurrentParameterValue(
+  const { tier, amount } = await resolveSubscriptionPurchase(
     db,
-    "subscription.price_in_cfa",
+    input.buyerUserId,
+    { tier: input.tier ?? "PREMIUM" },
   );
+  const formula = `abonnement annuel ${TIER_LABEL[tier]} Kinetix Africa`;
 
   const buyer = await findProfileById(input.buyerUserId);
   if (!buyer) {
@@ -120,6 +126,7 @@ export async function requestSubscriptionWithWallet(input: {
       buyerUserId: input.buyerUserId,
       walletUserId: wallet.id,
       amount,
+      tier,
       ambassadorUserId: attribution?.ambassadorUserId ?? null,
       attributionId: attribution?.attributionId ?? null,
       otpCodeHash: hashOtpCode(code),
@@ -132,12 +139,12 @@ export async function requestSubscriptionWithWallet(input: {
     subject: "Code de confirmation d'abonnement",
     html: isSelf
       ? `
-      <p>Vous avez demandé à payer l'abonnement annuel Kinetix Africa (${amount.toLocaleString("fr-FR")} F) depuis votre solde.</p>
+      <p>Vous avez demandé à payer l'${formula} (${amount.toLocaleString("fr-FR")} F) depuis votre solde.</p>
       <p>Code de confirmation : <strong style="font-size:1.5em">${code}</strong></p>
       <p>Ce code expire dans ${ttlMinutes} minutes. Ne le communiquez à personne. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email — aucun montant ne sera débité.</p>
     `
       : `
-      <p><strong>${escapeHtml(buyer.username)}</strong> vous demande de payer son abonnement annuel Kinetix Africa (${amount.toLocaleString("fr-FR")} F) depuis votre solde.</p>
+      <p><strong>${escapeHtml(buyer.username)}</strong> vous demande de payer son ${formula} (${amount.toLocaleString("fr-FR")} F) depuis votre solde.</p>
       <p>Pour accepter, connectez-vous à votre espace membre, page « Transférer », et saisissez ce code dans la demande en attente :</p>
       <p>Code de confirmation : <strong style="font-size:1.5em">${code}</strong></p>
       <p><strong>Ne communiquez jamais ce code, y compris à ${escapeHtml(buyer.username)}.</strong> Il expire dans ${ttlMinutes} minutes. Si vous ne souhaitez pas payer, ignorez simplement cet email — aucun montant ne sera débité.</p>

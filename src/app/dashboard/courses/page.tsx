@@ -8,6 +8,7 @@ import { requireUser } from "@/services/auth/current-user";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { CourseCover } from "@/components/course/course-cover";
+import { TierBadge } from "@/components/course/tier-badge";
 import { ProgressBar } from "./_components/progress-bar";
 
 function percentOf(course: CourseSummary) {
@@ -18,6 +19,7 @@ function percentOf(course: CourseSummary) {
 
 function actionLabel(course: CourseSummary) {
   if (course.comingSoon) return "Disponible bientôt";
+  if (course.needsPremium) return "Passer au Premium";
   if (!course.accessible) return "Voir la formation";
   if (
     course.totalLessons > 0 &&
@@ -152,7 +154,13 @@ export default async function CoursesPage(
             return (
               <Link
                 key={course.id}
-                href={`/dashboard/courses/${course.id}`}
+                href={
+                  // A Découverte subscriber on a Premium course: the
+                  // upgrade, on the subscription page.
+                  course.needsPremium && !course.comingSoon
+                    ? "/dashboard/subscription"
+                    : `/dashboard/courses/${course.id}`
+                }
                 className="group border-border bg-card hover:border-brand-accent/40 flex flex-col overflow-hidden rounded-2xl border shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div className="relative">
@@ -162,10 +170,17 @@ export default async function CoursesPage(
                       {course.category}
                     </span>
                   )}
-                  {course.comingSoon && (
+                  {course.comingSoon ? (
                     <span className="bg-brand-accent text-brand-accent-foreground absolute top-3 right-3 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm">
                       Disponible bientôt
                     </span>
+                  ) : (
+                    !isLearner && (
+                      <TierBadge
+                        tier={course.tier}
+                        className="absolute top-3 right-3"
+                      />
+                    )
                   )}
                 </div>
                 <div className="flex flex-1 flex-col p-4">
@@ -209,7 +224,11 @@ export default async function CoursesPage(
                       </>
                     ) : (
                       <p className="text-primary text-xs font-medium">
-                        Incluse dans l&apos;abonnement
+                        {course.needsPremium
+                          ? "Réservée à la formule Premium : passe au Premium en payant la différence."
+                          : course.tier === "DISCOVERY"
+                            ? "Incluse dans Découverte et Premium"
+                            : "Incluse dans Premium"}
                       </p>
                     )}
                     <span

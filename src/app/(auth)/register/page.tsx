@@ -10,8 +10,7 @@ import { getPublicCourse } from "@/repositories/courses";
 import { findPublishedService } from "@/repositories/mentor-services";
 import { isUuid } from "@/lib/utils";
 import { formatPrice } from "@/lib/format-price";
-import { splitTranches } from "@/lib/split-payment";
-import { getLaunchOffer } from "@/services/pricing/launch-offer";
+import { getTierPrices } from "@/services/subscriptions/tiers";
 import { lookupSponsorByUsername } from "@/services/auth/register";
 import { RegisterForm } from "./register-form";
 
@@ -47,10 +46,9 @@ export default async function RegisterPage({
   // present; otherwise, prefill from the visitor's own referral-link cookie
   // if any — so a click-through visitor isn't left with no sponsorships row
   // at all just because they never knew to type a pseudo themselves.
-  // The subscription and paying it in 3 times (lib/split-payment.ts), said
-  // before the account is made: the payment itself comes after.
-  const { price } = await getLaunchOffer(db);
-  const tranches = splitTranches(price);
+  // The formulas' prices, said before the account is made: the payment
+  // itself comes after.
+  const prices = await getTierPrices(db);
   const defaultSponsorUsername =
     sponsor ??
     (await resolveReferralUsername(
@@ -88,22 +86,19 @@ export default async function RegisterPage({
           )}
           {!learnerNext && (
             <CardDescription>
-              Abonnement annuel : {formatPrice(price)} en une fois
-              {tranches && (
+              {prices.discovery !== null ? (
                 <>
-                  , ou en 3 fois (selon ton pays) :{" "}
-                  <strong className="text-foreground">
-                    {formatPrice(tranches[0])} aujourd&apos;hui
-                  </strong>
-                  , puis{" "}
-                  {tranches[1] === tranches[2]
-                    ? `2 × ${formatPrice(tranches[1])}`
-                    : `${formatPrice(tranches[1])} et ${formatPrice(tranches[2])}`}{" "}
-                  dans les 3 mois
+                  Abonnement annuel : Découverte à{" "}
+                  {formatPrice(prices.discovery)} ou Premium à{" "}
+                  {formatPrice(prices.premium)}. Tu choisis ta formule au moment
+                  du paiement, juste après l&apos;inscription.
+                </>
+              ) : (
+                <>
+                  Abonnement annuel : {formatPrice(prices.premium)}. Tu paies
+                  juste après l&apos;inscription.
                 </>
               )}
-              . Tu choisis au moment du paiement, juste après
-              l&apos;inscription.
             </CardDescription>
           )}
           <CardDescription>

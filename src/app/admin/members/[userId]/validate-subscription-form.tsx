@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { prorateCommission } from "@/lib/prorate-commission";
 import { grantSubscriptionCreditAction } from "./actions";
+import { TierPicker } from "./tier-picker";
 
 const fmt = (amount: number) => `${amount.toLocaleString("fr-FR")} F`;
 
@@ -24,13 +25,25 @@ export function ValidateSubscriptionForm({
     balance: number;
     hasSponsor: boolean;
     fullCommission: number;
+    discoveryPrice: number | null;
+    discoveryCommission: number;
   };
 }) {
   const [pending, startTransition] = useTransition();
   const [outsideText, setOutsideText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Découverte: only when it has a price and no cagnotte (made towards
+  // Premium) is to be used.
+  const canPickDiscovery =
+    preview.discoveryPrice !== null && preview.deposits === 0;
+  const [tier, setTier] = useState<"DISCOVERY" | "PREMIUM">("PREMIUM");
+  const discovery = canPickDiscovery && tier === "DISCOVERY";
 
-  const { price, deposits, balance, hasSponsor, fullCommission } = preview;
+  const { deposits, balance, hasSponsor } = preview;
+  const price = discovery ? preview.discoveryPrice! : preview.price;
+  const fullCommission = discovery
+    ? preview.discoveryCommission
+    : preview.fullCommission;
   const parsed = Number(outsideText || 0);
   const validOutside = Number.isInteger(parsed) && parsed >= 0;
   const outside = validOutside ? parsed : 0;
@@ -44,7 +57,7 @@ export function ValidateSubscriptionForm({
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const lines = [
-      `Valider cette inscription pour ${fmt(amount)} (prix en vigueur : ${fmt(price)}) ?`,
+      `Valider cette inscription ${discovery ? "Découverte" : "Premium"} pour ${fmt(amount)} (prix en vigueur : ${fmt(price)}) ?`,
       deposits > 0 ? `La cagnotte de ${fmt(deposits)} sera utilisée.` : null,
       fromBalance > 0
         ? `${fmt(fromBalance)} seront débités du solde du membre.`
@@ -56,7 +69,11 @@ export function ValidateSubscriptionForm({
     if (!window.confirm(lines.filter(Boolean).join("\n\n"))) return;
     setError(null);
     startTransition(async () => {
-      const result = await grantSubscriptionCreditAction(userId, outside);
+      const result = await grantSubscriptionCreditAction(
+        userId,
+        outside,
+        discovery ? "DISCOVERY" : "PREMIUM",
+      );
       if (result.error) setError(result.error);
     });
   }
@@ -70,6 +87,17 @@ export function ValidateSubscriptionForm({
           réellement disponible.
         </p>
       </div>
+
+      {canPickDiscovery && (
+        <TierPicker
+          value={tier}
+          onChange={setTier}
+          prices={{
+            DISCOVERY: preview.discoveryPrice!,
+            PREMIUM: preview.price,
+          }}
+        />
+      )}
 
       <dl className="grid gap-1 text-sm sm:max-w-sm">
         <div className="flex justify-between gap-4">

@@ -124,6 +124,7 @@ export async function confirmSubscriptionWithWallet(
         metadata: {
           ambassadorUserId: request.ambassadorUserId,
           attributionId: request.attributionId,
+          tier: request.tier,
         },
       })
       .returning();

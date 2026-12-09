@@ -1,4 +1,5 @@
-import { CheckCircle2, PiggyBank, XCircle } from "lucide-react";
+import { CheckCircle2, Crown, PiggyBank, XCircle } from "lucide-react";
+import { TIER_LABEL } from "@/lib/subscription-tiers";
 import { db } from "@/db/client";
 import { CountrySupportHint } from "@/components/support/country-support-hint";
 import { getSubscriptionStatus } from "@/repositories/subscriptions";
@@ -16,6 +17,7 @@ import {
 import { PendingPaymentWatcher } from "./pending-payment-watcher";
 import { LaunchOfferNotice } from "./launch-offer-notice";
 import { SubscriptionPanel } from "./subscription-panel";
+import { PlanChooser } from "./plan-chooser";
 
 export default async function SubscriptionPage() {
   // Open to a learner too (courses bought on their own): subscribing is how
@@ -38,15 +40,19 @@ export default async function SubscriptionPage() {
     launchOffer,
     regularPrice,
     settling,
+    tiers,
+    upgrade,
   } = options;
+  const formula = status.tier ? ` ${TIER_LABEL[status.tier]}` : "";
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Mon abonnement</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          L&apos;abonnement annuel donne accès à toutes les formations de la
-          plateforme.
+          {tiers
+            ? "Deux formules annuelles : Découverte ouvre les formations Découverte, Premium ouvre toutes les formations."
+            : "L'abonnement annuel donne accès à toutes les formations de la plateforme."}
         </p>
         {isLearner && (
           <p className="mt-2 text-sm">
@@ -102,12 +108,12 @@ export default async function SubscriptionPage() {
             {status.active ? (
               <>
                 <CheckCircle2 className="size-5 text-green-600" />
-                Abonnement actif
+                Abonnement{formula} actif
               </>
             ) : status.inGracePeriod ? (
               <>
                 <XCircle className="size-5 text-amber-600" />
-                Abonnement expiré — période de grâce
+                Abonnement{formula} expiré — période de grâce
               </>
             ) : (
               <>
@@ -128,6 +134,34 @@ export default async function SubscriptionPage() {
         </CardHeader>
       </Card>
 
+      {upgrade && !settling && (
+        <Card className="border-brand-accent/50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Crown className="text-brand-accent size-5" />
+              Passer au Premium
+            </CardTitle>
+            <CardDescription>
+              Toutes les formations, Découverte et Premium, pour{" "}
+              <strong className="text-foreground">
+                {upgrade.price.toLocaleString("fr-FR")} F
+              </strong>{" "}
+              seulement : la différence entre les deux formules.
+              {upgrade.expiresAt &&
+                ` Ton abonnement garde sa date d'échéance, le ${upgrade.expiresAt.toLocaleDateString("fr-FR", { dateStyle: "long" })}.`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SubscriptionPanel
+              price={upgrade.price}
+              activeProvider={activeProvider}
+              otherCountries={otherCountries}
+              plan={{ tier: "PREMIUM", upgrade: true }}
+            />
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>
@@ -142,7 +176,7 @@ export default async function SubscriptionPage() {
               Une fois le solde réglé, ton abonnement court un an à partir de
               ton premier paiement.
             </CardDescription>
-          ) : (
+          ) : tiers ? null : (
             <PriceTag price={price} regularPrice={regularPrice} />
           )}
           {!settling && (status.active || status.inGracePeriod) && (
@@ -154,16 +188,33 @@ export default async function SubscriptionPage() {
           )}
         </CardHeader>
         <CardContent className="space-y-4">
-          {launchOffer && !settling && (
-            <LaunchOfferNotice offer={launchOffer} />
+          {tiers && !settling ? (
+            <PlanChooser
+              prices={tiers}
+              // A renewal starts on the formula the member has.
+              initialTier={status.tier ?? "PREMIUM"}
+              premiumExtra={
+                launchOffer ? <LaunchOfferNotice offer={launchOffer} /> : null
+              }
+              activeProvider={activeProvider}
+              installments={installments}
+              otherCountries={otherCountries}
+              discountCodeField={options.discountCodeField}
+            />
+          ) : (
+            <>
+              {launchOffer && !settling && (
+                <LaunchOfferNotice offer={launchOffer} />
+              )}
+              <SubscriptionPanel
+                price={price}
+                activeProvider={activeProvider}
+                installments={installments}
+                otherCountries={otherCountries}
+                discountCodeField={options.discountCodeField}
+              />
+            </>
           )}
-          <SubscriptionPanel
-            price={price}
-            activeProvider={activeProvider}
-            installments={installments}
-            otherCountries={otherCountries}
-            discountCodeField={options.discountCodeField}
-          />
         </CardContent>
       </Card>
       {/* The outside way to pay, apart from the form under an « OU »

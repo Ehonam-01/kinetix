@@ -20,6 +20,7 @@ import { DeleteItemButton } from "./delete-item-button";
 import { EditModuleForm } from "./edit-module-form";
 import { EditDetailsForm } from "./edit-details-form";
 import { AvailabilityToggle } from "./availability-toggle";
+import { TierToggle } from "./tier-toggle";
 import { EditPricingForm } from "./edit-pricing-form";
 import { EditSalesPageForm } from "./edit-sales-page-form";
 import { EditThumbnailForm } from "./edit-thumbnail-form";
@@ -69,6 +70,19 @@ export default async function AdminCourseDetailPage(
       </div>
 
       {stats && <CourseStatsCard stats={stats} />}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Formule</CardTitle>
+          <CardDescription>
+            La formule qui ouvre ce cours, affichée sur le catalogue :
+            Découverte (les deux formules) ou Premium (Premium seulement).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TierToggle courseId={courseId} tier={content.course.tier} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -127,8 +141,9 @@ export default async function AdminCourseDetailPage(
           <CardTitle>Prix et catégorie</CardTitle>
           <CardDescription>
             Le prix affiché et la catégorie apparaissent sur la page
-            d&apos;accueil et la fiche du cours. Le prix à l&apos;unité permet
-            d&apos;acheter cette formation seule, à vie, sans abonnement.
+            d&apos;accueil et la fiche du cours. La vente à l&apos;unité est
+            arrêtée : le prix à l&apos;unité est conservé mais n&apos;est plus
+            proposé.
           </CardDescription>
         </CardHeader>
         <CardContent>

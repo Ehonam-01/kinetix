@@ -9,7 +9,6 @@ import {
   CONSENT_BANNER_EVENT,
   consentBannerOpen,
 } from "@/lib/marketing-events";
-import { splitTranches } from "@/lib/split-payment";
 import { cn } from "@/lib/utils";
 
 // The launch-offer invitation on the homepage: opens once the visitor has
@@ -124,8 +123,6 @@ export function LaunchOfferPopup({
     STORAGE_KEY,
     SNOOZE_MS,
   );
-  // Paying in 3 times (lib/split-payment.ts), as on the pricing section.
-  const tranches = splitTranches(price);
 
   if (!open) return null;
 
@@ -181,16 +178,6 @@ export function LaunchOfferPopup({
             </strong>{" "}
             en t&apos;inscrivant maintenant.
           </p>
-          {tranches && (
-            <p className="relative mt-3 rounded-xl bg-white/10 px-3 py-2 text-sm">
-              Ou en 3 fois :{" "}
-              <strong>{fmt(tranches[0])} aujourd&apos;hui</strong>, puis{" "}
-              {tranches[1] === tranches[2]
-                ? `2 × ${fmt(tranches[1])}`
-                : `${fmt(tranches[1])} et ${fmt(tranches[2])}`}
-              .
-            </p>
-          )}
         </div>
 
         <div className="space-y-4 px-6 pt-5 pb-6">

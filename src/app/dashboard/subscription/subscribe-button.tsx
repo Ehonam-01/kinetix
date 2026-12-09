@@ -1,5 +1,6 @@
 "use client";
 
+import type { SubscriptionPlanChoice } from "./plan-choice";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
@@ -25,9 +26,13 @@ const MAX_POLLS = 75;
 export function SubscribeButton({
   price,
   discountCodeField = false,
+  plan,
 }: {
   price: number;
   discountCodeField?: boolean;
+  // The formula chosen (subscription-panel.tsx), priced again on the
+  // server.
+  plan?: SubscriptionPlanChoice;
 }) {
   const router = useRouter();
   const discount = useDiscountCode(price);
@@ -120,6 +125,7 @@ export function SubscribeButton({
         undefined,
         undefined,
         discount.appliedCode,
+        plan,
       );
       if (result.error) {
         setError(result.error);

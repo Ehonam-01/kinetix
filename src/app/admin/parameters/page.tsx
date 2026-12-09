@@ -10,6 +10,7 @@ import {
   REGULAR_PRICE_KEY,
 } from "@/services/pricing/launch-offer";
 import { LaunchEndForm } from "./launch-end-form";
+import { DISCOVERY_PRICE_KEY } from "@/services/subscriptions/tiers";
 import { PromoCodesCard } from "./promo-codes-card";
 import { listPromoCodes } from "@/services/pricing/promo-codes";
 import {
@@ -25,7 +26,9 @@ import { requireAdmin } from "@/services/auth/current-user";
 const PARAMETER_LABEL: Record<string, string> = {
   "commission.level_1_bonus": "Bonus fin de niveau 1",
   "bv.value_in_cfa": "Valeur d'1 point (F CFA)",
-  "subscription.price_in_cfa": "Prix de l'abonnement annuel (F CFA)",
+  "subscription.price_in_cfa": "Prix de l'abonnement Premium (F CFA)",
+  "subscription.discovery_price_in_cfa":
+    "Prix de l'abonnement Découverte (F CFA)",
   "subscription.regular_price_in_cfa": "Prix barré (F CFA)",
   "subscription.business_volume": "Points générés par l'abonnement",
   "withdrawal.minimum_amount": "Montant minimum de retrait (F CFA)",
@@ -47,7 +50,11 @@ const PARAMETER_UNIT: Record<string, "percent_bp"> = {
 
 // Shown together in the "Tarif de l'abonnement" card at the top, so left
 // out of the list below.
-const PRICE_CARD_KEYS = new Set([PRICE_KEY, REGULAR_PRICE_KEY]);
+const PRICE_CARD_KEYS = new Set([
+  PRICE_KEY,
+  REGULAR_PRICE_KEY,
+  DISCOVERY_PRICE_KEY,
+]);
 
 const PARAMETER_HINT: Record<string, string> = {
   "withdrawal.fee_percent_bp":
@@ -67,13 +74,14 @@ export default async function AdminParametersPage() {
   // re-run on every navigation, so it can't be the only gate (Next.js
   // authentication guide, "Layouts and auth checks").
   await requireAdmin();
-  const [parameters, scheduled, price, regularPrice, promoCodes] =
+  const [parameters, scheduled, price, regularPrice, promoCodes, discovery] =
     await Promise.all([
       listCurrentParameters(db),
       getScheduledParameterVersion(db, PRICE_KEY),
       getCurrentParameterValueOrNull(db, PRICE_KEY),
       getCurrentParameterValueOrNull(db, REGULAR_PRICE_KEY),
       listPromoCodes(db),
+      getCurrentParameterValueOrNull(db, DISCOVERY_PRICE_KEY),
     ]);
   const struckThrough =
     price !== null && regularPrice !== null && regularPrice > price;
@@ -98,7 +106,7 @@ export default async function AdminParametersPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Tarif de l&apos;abonnement</CardTitle>
+          <CardTitle>Tarif des abonnements</CardTitle>
           <CardDescription>
             Le prix barré s&apos;affiche à côté du prix sur la page
             d&apos;accueil, la page Business Plan et les écrans de paiement,
@@ -109,18 +117,30 @@ export default async function AdminParametersPage() {
         <CardContent className="space-y-5">
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
-              <p className="text-sm font-medium">Prix (F CFA)</p>
+              <p className="text-sm font-medium">Prix Premium (F CFA)</p>
               <EditParameterForm
                 parameterKey={PRICE_KEY}
                 currentValue={price ?? 0}
               />
             </div>
             <div className="space-y-2">
-              <p className="text-sm font-medium">Prix barré (F CFA)</p>
+              <p className="text-sm font-medium">Prix barré Premium (F CFA)</p>
               <EditParameterForm
                 parameterKey={REGULAR_PRICE_KEY}
                 currentValue={regularPrice ?? 0}
               />
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Prix Découverte (F CFA)</p>
+              <EditParameterForm
+                parameterKey={DISCOVERY_PRICE_KEY}
+                currentValue={discovery ?? 0}
+              />
+              <p className="text-muted-foreground text-xs">
+                0 = formule Découverte non proposée (Premium seul). Doit être
+                inférieur au prix Premium. Le passage au Premium coûte la
+                différence entre les deux prix.
+              </p>
             </div>
           </div>
           <div className="bg-muted/50 rounded-lg px-4 py-3 text-sm">

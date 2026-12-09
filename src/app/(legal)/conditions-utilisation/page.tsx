@@ -45,8 +45,9 @@ export default function ConditionsUtilisationPage() {
             toute personne disposant d&apos;un compte sur la Plateforme.
           </Definition>
           <Definition term="Abonnement">
-            l&apos;accès payant d&apos;une durée d&apos;un an à l&apos;ensemble
-            des formations et services de la Plateforme.
+            l&apos;accès payant d&apos;une durée d&apos;un an aux formations et
+            services de la Plateforme, selon la formule choisie : Découverte ou
+            Premium (article 3).
           </Definition>
           <Definition term="Parrain">
             le Membre désigné par son pseudo lors de l&apos;inscription.
@@ -93,6 +94,19 @@ export default function ConditionsUtilisationPage() {
           <li>
             L&apos;Abonnement est annuel. Son prix, en francs CFA, est celui
             affiché sur la Plateforme au moment de la souscription.
+          </li>
+          <li>
+            Deux formules sont proposées. La formule Découverte donne accès aux
+            formations signalées « Découverte » dans le catalogue ; la formule
+            Premium donne accès à toutes les formations. Chaque formule donne
+            accès à la communauté et au programme ambassadeur. La Plateforme
+            peut faire évoluer la répartition des formations entre les formules.
+          </li>
+          <li>
+            Pendant un Abonnement Découverte en cours, le Membre peut passer à
+            la formule Premium en payant la différence entre les prix en vigueur
+            des deux formules ; la date d&apos;échéance de son Abonnement ne
+            change pas. À chaque renouvellement, le Membre choisit sa formule.
           </li>
           <li>
             Le paiement s&apos;effectue par mobile money via nos prestataires de
@@ -165,38 +179,40 @@ export default function ConditionsUtilisationPage() {
           au titre d&apos;un paiement remboursé sont annulées.
         </p>
         <p>
-          <strong>Paiement en 3 fois.</strong> Lors de sa première souscription,
-          le Membre peut régler l&apos;Abonnement en trois paiements, au prix en
-          vigueur au premier paiement : une première tranche de
-          25&nbsp;000&nbsp;F, puis le reste en deux tranches égales, qu&apos;il
-          règle quand il le souhaite, séparément ou en une fois, dans les trois
-          (3) mois qui suivent la première. L&apos;Abonnement est activé dès la
-          première tranche, jusqu&apos;à la fin de ce délai, puis prolongé à une
-          année complète à compter de la première tranche dès que le prix est
-          entièrement réglé. Si le solde n&apos;est pas réglé dans le délai,
-          l&apos;accès au compte est suspendu, dans les mêmes conditions
-          qu&apos;un Abonnement expiré, jusqu&apos;à son règlement ; les sommes
-          déjà versées ne sont pas remboursées. Tant qu&apos;un paiement en 3
-          fois est en cours, l&apos;Abonnement ne peut pas être réglé ni
-          renouvelé d&apos;une autre manière. Une cagnotte (versements libres)
-          ouverte avant la mise en place du paiement en 3 fois reste soumise aux
-          règles en vigueur à son ouverture.
+          <strong>Paiement en 3 fois.</strong> Le paiement en 3 fois n&apos;est
+          plus proposé depuis le 9 décembre 2026. Un paiement en 3 fois commencé
+          avant cette date reste soumis aux règles suivantes. Lors de sa
+          première souscription, le Membre pouvait régler l&apos;Abonnement en
+          trois paiements, au prix en vigueur au premier paiement : une première
+          tranche de 25&nbsp;000&nbsp;F, puis le reste en deux tranches égales,
+          qu&apos;il règle quand il le souhaite, séparément ou en une fois, dans
+          les trois (3) mois qui suivent la première. L&apos;Abonnement est
+          activé dès la première tranche, jusqu&apos;à la fin de ce délai, puis
+          prolongé à une année complète à compter de la première tranche dès que
+          le prix est entièrement réglé. Si le solde n&apos;est pas réglé dans
+          le délai, l&apos;accès au compte est suspendu, dans les mêmes
+          conditions qu&apos;un Abonnement expiré, jusqu&apos;à son règlement ;
+          les sommes déjà versées ne sont pas remboursées. Tant qu&apos;un
+          paiement en 3 fois est en cours, l&apos;Abonnement ne peut pas être
+          réglé ni renouvelé d&apos;une autre manière. Une cagnotte (versements
+          libres) ouverte avant la mise en place du paiement en 3 fois reste
+          soumise aux règles en vigueur à son ouverture.
         </p>
         <p>
-          <strong>Achat d&apos;une formation seule.</strong> Certaines
-          formations peuvent être achetées à l&apos;unité, sans Abonnement, au
-          prix affiché sur leur page, en un seul paiement. L&apos;acheteur
-          dispose alors d&apos;un compte « apprenant » qui donne accès, sans
-          limite de durée, à la ou aux formations achetées, pour le temps où la
-          Plateforme les propose. Ce compte ne donne pas accès aux autres
-          formations, à la communauté, au mentorat ni au programme ambassadeur,
-          et ne permet ni de percevoir de commissions ni d&apos;effectuer de
-          retraits. Le prix d&apos;une formation achetée seule n&apos;est pas
-          déduit d&apos;un Abonnement souscrit ensuite : l&apos;apprenant qui
-          s&apos;abonne paie l&apos;Abonnement à son prix en vigueur, devient
-          Membre et conserve les formations achetées. La politique de
-          remboursement ci-dessus s&apos;applique à cet achat comme à un
-          Abonnement.
+          <strong>Achat d&apos;une formation seule.</strong> La vente de
+          formations à l&apos;unité a pris fin le 9 décembre 2026. Une formation
+          achetée seule avant cette date reste soumise aux règles suivantes.
+          L&apos;acheteur dispose d&apos;un compte « apprenant » qui donne
+          accès, sans limite de durée, à la ou aux formations achetées, pour le
+          temps où la Plateforme les propose. Ce compte ne donne pas accès aux
+          autres formations, à la communauté, au mentorat ni au programme
+          ambassadeur, et ne permet ni de percevoir de commissions ni
+          d&apos;effectuer de retraits. Le prix d&apos;une formation achetée
+          seule n&apos;est pas déduit d&apos;un Abonnement souscrit ensuite :
+          l&apos;apprenant qui s&apos;abonne paie l&apos;Abonnement à son prix
+          en vigueur, devient Membre et conserve les formations achetées. La
+          politique de remboursement ci-dessus s&apos;applique à cet achat comme
+          à un Abonnement.
         </p>
       </Section>
 
@@ -231,10 +247,10 @@ export default function ConditionsUtilisationPage() {
           <li>
             L&apos;Ambassadeur perçoit une commission sur les achats réellement
             payés par les personnes qu&apos;il a parrainées : leur premier
-            abonnement, chacun de leurs renouvellements, et les formations
-            achetées à l&apos;unité. Aucune commission n&apos;est versée pour le
-            simple fait d&apos;inscrire une personne, ni sur une période
-            d&apos;abonnement offerte par la Plateforme.
+            abonnement, chacun de leurs renouvellements et leur passage de la
+            formule Découverte à la formule Premium. Aucune commission
+            n&apos;est versée pour le simple fait d&apos;inscrire une personne,
+            ni sur une période d&apos;abonnement offerte par la Plateforme.
           </li>
           <li>
             La commission sur un renouvellement est versée au Parrain enregistré

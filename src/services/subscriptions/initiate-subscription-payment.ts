@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { payments } from "@/db/schema/payments";
-import { getCurrentParameterValue } from "@/repositories/parameter-versions";
 import { resolveSaleAttribution } from "@/services/attribution/resolve-referral";
 import { getActivePaymentProvider } from "@/services/payments/provider-selector";
 import { bictorysSupports } from "@/config/bictorys-country-operators";
@@ -17,6 +16,8 @@ import {
 } from "@/services/workshops/discount";
 import { checkPromoCode, promoDiscount } from "@/services/pricing/promo-codes";
 import { assertNoOpenSplitPlan } from "./open-split-plan";
+import type { SubscriptionTier } from "@/db/schema/subscription-tier";
+import { resolveSubscriptionPurchase, TIER_LABEL } from "./tiers";
 
 function splitFullName(fullName: string): {
   firstName: string;
@@ -69,12 +70,30 @@ export async function initiateSubscriptionPayment(input: {
   // The first visit the browser remembers (promo-codes.ts's
   // OFFER_START_COOKIE), for a code valid a few hours per visitor.
   offerStartCookie?: string;
+  // The formula chosen (tiers.ts), Premium when not given; upgrade: from
+  // the Découverte period in progress to Premium, for the difference.
+  tier?: SubscriptionTier;
+  upgrade?: boolean;
 }) {
   if (!input.installment) await assertNoOpenSplitPlan(db, input.buyerUserId);
+  const purchase = input.installment
+    ? null
+    : await resolveSubscriptionPurchase(db, input.buyerUserId, {
+        tier: input.tier ?? "PREMIUM",
+        upgrade: input.upgrade,
+      });
+  // Promo and workshop codes are worked out from Premium's price and stay
+  // as they were (explicit user decision: SAVE80 untouched for now): a
+  // full Premium year only, never Découverte nor an upgrade.
+  const codesAllowed =
+    !!purchase && purchase.tier === "PREMIUM" && !purchase.upgradeOf;
+  if (input.discountCode?.trim() && purchase && !codesAllowed) {
+    throw new Error(
+      "Les codes promo s'appliquent uniquement à l'abonnement Premium.",
+    );
+  }
   const typedCode =
-    !input.installment && input.discountCode?.trim()
-      ? input.discountCode
-      : undefined;
+    codesAllowed && input.discountCode?.trim() ? input.discountCode : undefined;
   const promo = typedCode
     ? await checkPromoCode(db, {
         userId: input.buyerUserId,
@@ -87,7 +106,7 @@ export async function initiateSubscriptionPayment(input: {
     typedCode && !promo ? normalizeWorkshopCode(typedCode) : undefined;
   const fullAmount = input.installment
     ? input.installment.amount
-    : await getCurrentParameterValue(db, "subscription.price_in_cfa");
+    : purchase!.amount;
   const attribution = input.installment
     ? null
     : await resolveSaleAttribution(input.buyerUserId, input.visitorToken);
@@ -154,6 +173,8 @@ export async function initiateSubscriptionPayment(input: {
             ambassadorUserId: attribution?.ambassadorUserId ?? null,
             attributionId: attribution?.attributionId ?? null,
             workshopCode: workshopCode ?? null,
+            tier: purchase!.tier,
+            upgradeOf: purchase!.upgradeOf,
             ...(promo?.ok && {
               promoCode: promo.code,
               promoPercentOff: promo.percentOff,
@@ -168,7 +189,9 @@ export async function initiateSubscriptionPayment(input: {
       amount,
       description: input.installment
         ? "Versement — abonnement annuel Kinetix Africa"
-        : "Abonnement annuel Kinetix Africa",
+        : purchase!.upgradeOf
+          ? "Passage à l'abonnement Premium Kinetix Africa"
+          : `Abonnement annuel ${TIER_LABEL[purchase!.tier]} Kinetix Africa`,
       customer: { email: input.email, firstName, lastName, phone: input.phone },
       returnUrl: input.returnUrl,
       idempotencyKey,

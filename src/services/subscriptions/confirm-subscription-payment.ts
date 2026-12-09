@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import type { Executor } from "@/db/executor";
 import { payments } from "@/db/schema/payments";
@@ -25,6 +25,7 @@ import {
 import { ambassadorProfiles } from "@/db/schema/ambassador-profiles";
 import { spendWorkshopDiscount } from "@/services/workshops/discount";
 import { closeOpenInstallmentPlan } from "./close-installment-plan";
+import type { SubscriptionTier } from "@/db/schema/subscription-tier";
 
 type SubscriptionPaymentMetadata = {
   ambassadorUserId?: string | null;
@@ -43,6 +44,12 @@ type SubscriptionPaymentMetadata = {
   // sponsor's commission waits for the rest — both settled by
   // completeSplitPlan once everything is paid.
   splitUntil?: string | null;
+  // The formula paid for (tiers.ts); absent on every payment from before
+  // the two formulas, which were all Premium.
+  tier?: SubscriptionTier | null;
+  // An upgrade from Découverte to Premium: the Découverte row it attaches
+  // to. The new PREMIUM row keeps that row's expiresAt.
+  upgradeOf?: string | null;
 };
 
 // The direct commission on a first subscription. Without a referencePrice
@@ -173,7 +180,32 @@ export async function confirmSubscriptionPurchase(
     where: eq(subscriptions.userId, buyerUserId),
     orderBy: desc(subscriptions.expiresAt),
   });
-  const isFirstSubscription = !priorSubscription;
+  const upgradedRow = metadata?.upgradeOf
+    ? await tx.query.subscriptions.findFirst({
+        where: and(
+          eq(subscriptions.id, metadata.upgradeOf),
+          eq(subscriptions.userId, buyerUserId),
+        ),
+      })
+    : null;
+  if (metadata?.upgradeOf && !upgradedRow) {
+    throw new Error(
+      `Abonnement à faire passer au Premium introuvable : ${paymentId}`,
+    );
+  }
+  // An upgrade is paid at the rate of the period it upgrades (explicit
+  // user decision: commissions unchanged): the first subscription's rate
+  // when that period was the member's very first one, the renewal rate
+  // otherwise — on the difference actually paid.
+  const firstRow = upgradedRow
+    ? await tx.query.subscriptions.findFirst({
+        where: eq(subscriptions.userId, buyerUserId),
+        orderBy: [asc(subscriptions.createdAt)],
+      })
+    : null;
+  const isFirstSubscription = upgradedRow
+    ? firstRow?.id === upgradedRow.id
+    : !priorSubscription;
 
   // Still active or inside the grace period: the new year continues from
   // the previous expiry, so early renewal never loses paid days and the
@@ -189,7 +221,9 @@ export async function confirmSubscriptionPurchase(
   const splitUntil = metadata?.splitUntil
     ? new Date(metadata.splitUntil)
     : null;
-  const expiresAt = splitUntil ?? addOneYear(base);
+  const expiresAt = upgradedRow
+    ? upgradedRow.expiresAt
+    : (splitUntil ?? addOneYear(base));
 
   const businessVolume = await getCurrentParameterValue(
     tx,
@@ -206,9 +240,12 @@ export async function confirmSubscriptionPurchase(
       businessVolume,
       ambassadorUserId,
       attributionId,
+      tier: upgradedRow ? "PREMIUM" : (metadata?.tier ?? "PREMIUM"),
       // Until the rest is paid, the deadline isn't an expiry to remind of:
       // the payment in 3 times sends its own reminder (installments.ts).
-      ...(splitUntil
+      // An upgrade shares its expiry with the Découverte row, which
+      // already sends the reminders: never twice.
+      ...(splitUntil || upgradedRow
         ? { reminder7dSentAt: new Date(), reminder1dSentAt: new Date() }
         : {}),
     })

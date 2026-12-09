@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Loader2, PartyPopper } from "lucide-react";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { FORMULA_STORAGE_KEY } from "@/lib/subscription-tiers";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, type RegisterInput } from "@/schemas/auth";
@@ -48,6 +49,15 @@ export function RegisterForm({
   } | null>(null);
   // Signed in at once (no email confirmation): on the way to payment.
   const [redirecting, setRedirecting] = useState(false);
+  // « Choisir Découverte » on the pricing: remembered for the payment page,
+  // reached after sign-up and maybe the confirmation email
+  // (plan-chooser.tsx).
+  useEffect(() => {
+    const formule = new URLSearchParams(window.location.search).get("formule");
+    if (formule === "decouverte" || formule === "premium") {
+      window.localStorage.setItem(FORMULA_STORAGE_KEY, formule);
+    }
+  }, []);
   const {
     register,
     handleSubmit,

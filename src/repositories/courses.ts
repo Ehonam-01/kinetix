@@ -8,7 +8,21 @@ import { quizAttempts, quizzes } from "@/db/schema/quizzes";
 import { refunds } from "@/db/schema/refunds";
 import { sales } from "@/db/schema/sales";
 import { slugify } from "@/lib/utils";
-import { hasActiveSubscription } from "./subscriptions";
+import { COURSE_SALES_OPEN } from "@/config/course-sales";
+import type { SubscriptionTier } from "@/db/schema/subscription-tier";
+import { getAccessTier } from "./subscriptions";
+
+// Whether a subscription formula opens a course (explicit user decision,
+// 9 December 2026): Premium opens everything, Découverte only the courses
+// the admin marked DISCOVERY.
+export function tierOpensCourse(
+  tier: SubscriptionTier | null,
+  courseTier: SubscriptionTier,
+) {
+  return (
+    tier === "PREMIUM" || (tier === "DISCOVERY" && courseTier === "DISCOVERY")
+  );
+}
 
 // A single annual subscription unlocks every course (explicit user decision,
 // "remplacement complet": no course keeps an individual price anymore — see
@@ -57,7 +71,8 @@ export async function hasCourseAccess(
   // Announced but not open yet: visible, never openable by a member.
   if (course!.comingSoon) return false;
 
-  if (await hasActiveSubscription(executor, userId)) return true;
+  if (tierOpensCourse(await getAccessTier(executor, userId), course!.tier))
+    return true;
 
   // Legacy: a course bought individually before the subscription pivot.
   const purchased = await executor.query.sales.findFirst({
@@ -251,6 +266,10 @@ export type CourseSummary = {
   accessible: boolean;
   // Announced but not open yet for this viewer (never for an admin).
   comingSoon: boolean;
+  // The formula the course belongs to, and whether this subscriber's
+  // formula (Découverte) leaves it closed: offered as an upgrade.
+  tier: SubscriptionTier;
+  needsPremium: boolean;
   totalLessons: number;
   completedLessons: number;
 };
@@ -267,7 +286,8 @@ export async function listCoursesForUser(
     where: eq(profiles.id, userId),
   });
   const isAdmin = profile?.role === "ADMIN";
-  const subscribed = await hasActiveSubscription(executor, userId);
+  const accessTier = await getAccessTier(executor, userId);
+  const subscribed = accessTier !== null;
 
   // What's published, plus the drafts shown as "Disponible bientôt"
   // (isCourseUpcoming); an archived or deactivated course never shows up.
@@ -290,8 +310,14 @@ export async function listCoursesForUser(
       description: course.description,
       category: course.category,
       thumbnailUrl: course.thumbnailUrl,
-      accessible: isAdmin || (!course.comingSoon && !isCourseUpcoming(course)),
+      accessible:
+        isAdmin ||
+        (!course.comingSoon &&
+          !isCourseUpcoming(course) &&
+          tierOpensCourse(accessTier, course.tier)),
       comingSoon: !isAdmin && (course.comingSoon || isCourseUpcoming(course)),
+      tier: course.tier,
+      needsPremium: !isAdmin && !tierOpensCourse(accessTier, course.tier),
       ...progressList[i],
     }));
   }
@@ -346,6 +372,8 @@ export async function listCoursesForUser(
       !course.comingSoon &&
       !isCourseUpcoming(course),
     comingSoon: course.comingSoon || isCourseUpcoming(course),
+    tier: course.tier,
+    needsPremium: false,
     ...progressList[i],
   }));
 }
@@ -423,8 +451,11 @@ export type MarketingCourseSummary = {
   description: string | null;
   category: string | null;
   price: number | null;
-  // Bought on its own, for life; null: only through the subscription.
+  // Bought on its own, for life; null: only through the subscription
+  // (always, while COURSE_SALES_OPEN is off).
   salePrice: number | null;
+  // The formula that opens it.
+  tier: SubscriptionTier;
   thumbnailUrl: string | null;
   durationMinutes: number | null;
   moduleCount: number;
@@ -492,7 +523,8 @@ export async function listPublishedCoursesForMarketing(
     description: course.description,
     category: course.category,
     price: course.price,
-    salePrice: course.salePrice,
+    salePrice: COURSE_SALES_OPEN ? course.salePrice : null,
+    tier: course.tier,
     thumbnailUrl: course.thumbnailUrl,
     durationMinutes: course.durationMinutes,
     moduleCount: moduleCountByCourse.get(course.id) ?? 0,
@@ -647,5 +679,9 @@ export async function getPublicCourse(executor: Executor, slugOrId: string) {
       : eq(courses.slug, slugOrId),
   });
   if (!isCourseVisible(course)) return null;
-  return getCourseContent(executor, course!.id);
+  const content = await getCourseContent(executor, course!.id);
+  // Not sold on its own any more (COURSE_SALES_OPEN): the public pages
+  // never see a sale price, so no "Acheter" anywhere.
+  if (!content || COURSE_SALES_OPEN) return content;
+  return { ...content, course: { ...content.course, salePrice: null } };
 }
