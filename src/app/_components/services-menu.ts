@@ -3,12 +3,6 @@ import { SERVICES, type Service } from "@/config/services";
 // The « Services » menu (explicit user decision, 9 December 2026): the
 // services Kinetix sells to organisations, grouped by kind, each opening
 // its section of /services.
-export const ESSENTIAL_LINKS: { href: string; label: string }[] = [
-  { href: "/services", label: "Tous nos services" },
-  { href: "/formations", label: "Nos formations" },
-  { href: "/contact", label: "Nous contacter" },
-];
-
 const pick = (...slugs: string[]) =>
   slugs.map((slug) => SERVICES.find((s) => s.slug === slug)!);
 

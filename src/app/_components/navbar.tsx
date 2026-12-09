@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "./logo";
 import { quoteHref } from "@/config/services";
-import { ESSENTIAL_LINKS, SERVICE_GROUPS, serviceHref } from "./services-menu";
+import { SERVICE_GROUPS, serviceHref } from "./services-menu";
 
 // « IA », « Communauté » and « Ambassadeurs » left the bar; Services lists
 // what Kinetix sells to organisations (explicit user decisions,
@@ -25,30 +25,12 @@ const TRAILING_LINKS = [
 const linkClass =
   "text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg px-3 py-2 text-sm font-medium transition-colors";
 
-// The Services panel: the essentials, the services by kind, a quote card,
-// and the way to the training side.
+// The Services panel: the services by kind, a quote card, and the way to
+// the training side.
 function ServicesPanel({ onNavigate }: { onNavigate: () => void }) {
   return (
     <div className="border-border bg-card text-card-foreground mx-auto max-w-7xl rounded-3xl border p-8 shadow-2xl">
-      <div className="grid gap-8 lg:grid-cols-[1fr_1fr_1fr_1fr_1.1fr]">
-        <div>
-          <p className="text-muted-foreground mb-4 text-xs font-semibold tracking-wide uppercase">
-            L&apos;essentiel
-          </p>
-          <ul className="space-y-3">
-            {ESSENTIAL_LINKS.map((link) => (
-              <li key={link.label}>
-                <a
-                  href={link.href}
-                  onClick={onNavigate}
-                  className="hover:text-brand-accent text-lg font-bold transition-colors"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <div className="grid gap-8 lg:grid-cols-[1fr_1fr_1fr_1.1fr]">
         {SERVICE_GROUPS.map((group) => (
           <div key={group.title}>
             <p className="text-muted-foreground mb-4 text-xs font-semibold tracking-wide uppercase">
