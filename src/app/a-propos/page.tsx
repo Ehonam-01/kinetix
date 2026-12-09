@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   BookOpen,
@@ -33,8 +34,9 @@ export const metadata: Metadata = {
 
 // The « À propos » page (explicit user request, 9 December 2026). Only
 // what the site already states — the homepage's problem, pillars and
-// steps, and the publisher from the legal notice: no figure, team member
-// or testimonial is made up here.
+// steps, the founder as the workshop page already presents him (with his
+// photo, public/ehonam.png — explicit user request) and the publisher from
+// the legal notice: no figure, team member or testimonial is made up here.
 const PROBLEMS = [
   {
     title: "Pas de direction claire",
@@ -199,7 +201,54 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="bg-muted/40 py-16 sm:py-20">
+        <section className="bg-muted/40 py-16 sm:py-24">
+          <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 sm:px-6 md:grid-cols-[18rem_1fr] lg:px-8">
+            <div className="relative mx-auto w-64 md:w-full">
+              <div
+                aria-hidden="true"
+                className="bg-brand-accent absolute inset-0 translate-x-2.5 -translate-y-2.5 rounded-2xl"
+              />
+              <Image
+                src="/ehonam.png"
+                alt="Ehonam AFANSI, fondateur de Kinetix Africa"
+                width={917}
+                height={1067}
+                sizes="(min-width: 768px) 18rem, 16rem"
+                className="relative w-full rounded-2xl object-cover shadow-lg"
+              />
+            </div>
+            <div>
+              <span className="text-brand-accent text-xs font-semibold tracking-widest uppercase">
+                Le fondateur
+              </span>
+              <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+                Ehonam AFANSI
+              </h2>
+              <div className="mt-5 space-y-4 leading-relaxed">
+                <p>
+                  Entrepreneur, consultant digital et passionné d&apos;IA,
+                  Ehonam AFANSI forme depuis des années des jeunes africains aux
+                  compétences du numérique : création web, vibe coding, motion
+                  design et vidéo avec l&apos;IA.
+                </p>
+                <p>
+                  Il a fondé {SITE_NAME} pour réunir au même endroit ce qui
+                  manque le plus à celles et ceux qui veulent avancer : des
+                  formations concrètes, des mentors et une communauté. Il est
+                  aussi le promoteur de la plateforme de freelancing{" "}
+                  <strong>Edossimé</strong> et de plusieurs autres outils
+                  numériques.
+                </p>
+                <blockquote className="border-brand-accent border-l-4 pl-4 text-lg italic">
+                  « Je ne crois pas aux diplômes qui dorment dans un tiroir. Je
+                  crois aux compétences qui changent une vie. »
+                </blockquote>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-16 sm:py-20">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <h2 className="text-2xl font-semibold tracking-tight">
               Qui édite {SITE_NAME}
@@ -229,7 +278,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="py-16 sm:py-24">
+        <section className="bg-muted/40 py-16 sm:py-24">
           <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 text-center sm:px-6 lg:px-8">
             <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
               Prêt à passer à l&apos;action ?
