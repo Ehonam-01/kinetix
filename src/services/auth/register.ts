@@ -5,6 +5,7 @@ import { db } from "@/db/client";
 import { profiles } from "@/db/schema/profiles";
 import { isPasswordPwned, PWNED_PASSWORD_MESSAGE } from "@/lib/pwned-password";
 import { createClient } from "@/lib/supabase/server";
+import { ensureProfile } from "@/services/auth/ensure-profile";
 import {
   findActiveProfileByUsername,
   generateUsername,
@@ -77,7 +78,7 @@ export async function registerUser(
   const supabase = await createClient();
   const origin = await getTrustedOrigin();
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -111,7 +112,18 @@ export async function registerUser(
     },
   });
 
-  if (!error) return { error: null };
+  if (!error) {
+    // Email confirmation off in Supabase (explicit user decision, 9 December
+    // 2026: the confirmation step lost one sign-up in four before payment):
+    // the member is signed in right away and sent straight on — a member to
+    // the subscription page, a learner to what they came to buy. With it on,
+    // no session yet: the form says to open the confirmation email.
+    if (data.session && data.user) {
+      await ensureProfile(data.user);
+      return { error: null, next: learnerNext ?? "/dashboard/subscription" };
+    }
+    return { error: null, next: null };
+  }
   // Supabase's own wording stays in the log (security audit M8, SEC-09).
   console.error("Inscription refusée par Supabase :", error.code);
   switch (error.code) {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MailCheck, PartyPopper } from "lucide-react";
+import { Loader2, MailCheck, PartyPopper } from "lucide-react";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -46,6 +46,8 @@ export function RegisterForm({
     firstName: string;
     email: string;
   } | null>(null);
+  // Signed in at once (no email confirmation): on the way to payment.
+  const [redirecting, setRedirecting] = useState(false);
   const {
     register,
     handleSubmit,
@@ -61,6 +63,13 @@ export function RegisterForm({
       const result = await registerAction(values, formation, mentorat);
       if (result.error) {
         setServerError(result.error);
+      } else if ("next" in result && result.next) {
+        const next = result.next;
+        setRedirecting(true);
+        trackMarketingEvent("CompleteRegistration");
+        // A moment for the pixel's request to leave, then a full load so
+        // the next page reads the fresh session cookies.
+        window.setTimeout(() => window.location.assign(next), 400);
       } else {
         setSubmitted({
           firstName: values.fullName.trim().split(/\s+/)[0] ?? "",
@@ -72,6 +81,29 @@ export function RegisterForm({
 
   if (submitted) {
     return <RegistrationWelcome {...submitted} />;
+  }
+
+  if (redirecting) {
+    return (
+      <Card>
+        <CardContent>
+          <div className="space-y-4 py-6 text-center">
+            <div className="bg-brand-accent/15 mx-auto flex size-14 items-center justify-center rounded-full">
+              <PartyPopper className="text-brand-accent size-7" />
+            </div>
+            <h2 className="text-xl font-semibold text-balance">
+              Ton compte est créé !
+            </h2>
+            <p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
+              <Loader2 className="size-4 animate-spin" />
+              {learner
+                ? "On t'emmène à ton achat..."
+                : "On t'emmène à ton abonnement..."}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
