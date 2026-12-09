@@ -10,7 +10,6 @@ import {
   Users,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { LEGAL_ENTITY } from "@/config/legal";
 import { SITE_OG_IMAGE } from "@/config/og";
 import { SITE_NAME, SITE_TAGLINE } from "@/config/site";
 import { cn } from "@/lib/utils";
@@ -110,7 +109,6 @@ const STEPS = [
 ];
 
 export default function AboutPage() {
-  const e = LEGAL_ENTITY;
   return (
     <>
       <Navbar />
@@ -244,36 +242,6 @@ export default function AboutPage() {
                 </blockquote>
               </div>
             </div>
-          </div>
-        </section>
-
-        <section className="py-16 sm:py-20">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2 className="text-2xl font-semibold tracking-tight">
-              Qui édite {SITE_NAME}
-            </h2>
-            <p className="text-muted-foreground mt-4">
-              La plateforme {SITE_NAME} est éditée par {e.companyName}. Pour
-              toute question, écris-nous à{" "}
-              <a
-                href={`mailto:${e.email}`}
-                className="text-foreground underline"
-              >
-                {e.email}
-              </a>{" "}
-              ou passe par la{" "}
-              <Link href="/contact" className="text-foreground underline">
-                page contact
-              </Link>
-              . Les informations légales complètes sont dans les{" "}
-              <Link
-                href="/mentions-legales"
-                className="text-foreground underline"
-              >
-                mentions légales
-              </Link>
-              .
-            </p>
           </div>
         </section>
 

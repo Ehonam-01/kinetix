@@ -3,7 +3,7 @@
 // placeholder to fill in — the legal pages render them highlighted so a
 // missing one can't go unnoticed in production.
 export const LEGAL_ENTITY = {
-  companyName: "EXCELLENCIA GROUP LTD",
+  companyName: "NAMATECH",
   // An English private limited company (company numbers without an SC/NI
   // prefix are registered in England and Wales).
   legalForm: "société de droit anglais (private limited company)",
