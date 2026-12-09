@@ -15,6 +15,7 @@ import { SITE_NAME, SITE_TAGLINE } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { Footer } from "../_components/footer";
 import { Navbar } from "../_components/navbar";
+import { TeamSection } from "./team-section";
 
 const TITLE = `À propos — ${SITE_NAME}`;
 const DESCRIPTION = `Qui est ${SITE_NAME}, pourquoi la plateforme existe et ce qu'elle propose : formations, mentorat et communauté à l'ère de l'IA.`;
@@ -244,6 +245,8 @@ export default function AboutPage() {
             </div>
           </div>
         </section>
+
+        <TeamSection />
 
         <section className="bg-muted/40 py-16 sm:py-24">
           <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 text-center sm:px-6 lg:px-8">
