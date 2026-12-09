@@ -52,6 +52,10 @@ const LIMITS = {
   marketingVisit: { tokens: 20, window: "1 m" },
   // Support tickets and replies, per member.
   supportMessage: { tokens: 10, window: "15 m" },
+  // « Confirme ton adresse » emails asked again, and address changes
+  // (which re-check the password), per member.
+  emailVerification: { tokens: 3, window: "1 h" },
+  emailChange: { tokens: 5, window: "1 h" },
 } as const satisfies Record<
   string,
   { tokens: number; window: `${number} ${"s" | "m" | "h"}` }

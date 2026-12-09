@@ -39,14 +39,19 @@ import {
 import { StatCard } from "@/components/stat-card";
 import { BalanceEvolutionChart } from "@/components/balance-evolution-chart";
 import { OrientationPrompt } from "./orientation-prompt";
+import { EmailNotice } from "@/components/account/email-notice";
 
 // A plain customer never sees the MLM tree, commissions, generations,
 // level, or ambassador balance (section 23 of the master prompt) — only
 // once ambassador_profiles exists for them does this page show the fuller
 // view (section 24). The account-detail summary (email/rôle/statut) moved
 // to /dashboard/settings so it can also be edited from one place.
-export default async function DashboardPage() {
-  const { profile } = await requireMemberArea();
+export default async function DashboardPage({
+  searchParams,
+}: PageProps<"/dashboard">) {
+  const { authUser, profile } = await requireMemberArea();
+  // Back from the « confirme ton adresse » link (app/verifier-email).
+  const emailParam = (await searchParams).email;
 
   if (profile.status === "SUSPENDED") {
     return (
@@ -71,6 +76,24 @@ export default async function DashboardPage() {
   );
   const topNotices = (
     <>
+      {emailParam === "confirme" && profile.emailVerifiedAt && (
+        <p className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+          Ton adresse e-mail est confirmée. Merci !
+        </p>
+      )}
+      {emailParam === "lien-invalide" && !profile.emailVerifiedAt && (
+        <p className="text-destructive border-destructive/30 bg-destructive/10 rounded-2xl border px-4 py-3 text-sm">
+          Ce lien de confirmation n&apos;est plus valable. Demande-en un nouveau
+          ci-dessous.
+        </p>
+      )}
+      {authUser.email && !profile.emailVerifiedAt && (
+        <EmailNotice
+          email={authUser.email}
+          verified={false}
+          context="dashboard"
+        />
+      )}
       {newSupportReplies > 0 && (
         <Link
           href="/dashboard/support"

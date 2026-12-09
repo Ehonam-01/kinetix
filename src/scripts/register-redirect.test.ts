@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // (confirmation on) → the form says to open the email.
 const signUp = vi.fn();
 const ensureProfile = vi.fn();
+const sendVerificationEmail = vi.fn(async () => {});
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/db/client", () => ({
@@ -14,6 +15,9 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { signUp } }),
 }));
 vi.mock("@/services/auth/ensure-profile", () => ({ ensureProfile }));
+vi.mock("@/services/auth/email-verification", () => ({
+  sendVerificationEmail,
+}));
 vi.mock("@/lib/trusted-origin", () => ({
   getTrustedOrigin: async () => "https://example.test",
 }));
@@ -41,6 +45,7 @@ describe("registerUser redirect", () => {
   beforeEach(() => {
     signUp.mockReset();
     ensureProfile.mockReset();
+    sendVerificationEmail.mockClear();
   });
 
   it("sends a member signed in at once to the subscription page", async () => {
@@ -50,6 +55,11 @@ describe("registerUser redirect", () => {
     const result = await registerUser(input);
     expect(result).toEqual({ error: null, next: "/dashboard/subscription" });
     expect(ensureProfile).toHaveBeenCalledWith(user);
+    expect(sendVerificationEmail).toHaveBeenCalledWith({
+      userId: "u1",
+      email: "kana@example.test",
+      fullName: "Kana Test",
+    });
   });
 
   it("sends a learner to the course they came to buy", async () => {
@@ -74,5 +84,6 @@ describe("registerUser redirect", () => {
     const result = await registerUser(input);
     expect(result).toEqual({ error: null, next: null });
     expect(ensureProfile).not.toHaveBeenCalled();
+    expect(sendVerificationEmail).not.toHaveBeenCalled();
   });
 });

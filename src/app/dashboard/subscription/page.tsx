@@ -3,6 +3,7 @@ import { db } from "@/db/client";
 import { CountrySupportHint } from "@/components/support/country-support-hint";
 import { getSubscriptionStatus } from "@/repositories/subscriptions";
 import { requireUser } from "@/services/auth/current-user";
+import { EmailNotice } from "@/components/account/email-notice";
 import { getPaymentOptions } from "./payment-options";
 import { PriceTag } from "./price-tag";
 import {
@@ -19,7 +20,7 @@ import { SubscriptionPanel } from "./subscription-panel";
 export default async function SubscriptionPage() {
   // Open to a learner too (courses bought on their own): subscribing is how
   // they become a member.
-  const { profile } = await requireUser();
+  const { authUser, profile } = await requireUser();
   const isLearner = profile.accountType === "LEARNER";
   const [status, options] = await Promise.all([
     getSubscriptionStatus(db, profile.id),
@@ -56,6 +57,14 @@ export default async function SubscriptionPage() {
           </p>
         )}
       </div>
+
+      {authUser.email && (
+        <EmailNotice
+          email={authUser.email}
+          verified={profile.emailVerifiedAt !== null}
+          context="subscription"
+        />
+      )}
 
       {/* Covers the hosted-checkout redirect (Moneroo, or PayDunya/Bictorys
           with no operator recognized): the member left for the provider's

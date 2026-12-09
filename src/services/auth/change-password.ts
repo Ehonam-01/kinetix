@@ -12,7 +12,7 @@ import { describeUpdateError, signOutOtherSessions } from "./password-security";
 // authentication — every admin — Supabase then refused the password change
 // for lack of aal2, and the admin lost their verified session on top of it.
 // The throwaway session is revoked right after.
-async function isCurrentPassword(email: string, password: string) {
+export async function isCurrentPassword(email: string, password: string) {
   const client = createStatelessClient(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
     publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,

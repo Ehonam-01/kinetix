@@ -99,6 +99,12 @@ export const profiles = pgTable("profiles", {
   // the browser remembers (cookie kx_offer_start) or else that moment.
   // Pinned here so a new browser or a cleared cookie never restarts it.
   offerStartedAt: timestamp("offer_started_at", { withTimezone: true }),
+  // When the member proved they read this address (the link in the
+  // « confirme ton adresse » email, services/auth/email-verification.ts).
+  // Sign-up no longer waits for it (email confirmation off in Supabase,
+  // 9 December 2026): it only drives the dashboard reminder. Cleared when
+  // the address changes.
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

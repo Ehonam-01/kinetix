@@ -673,6 +673,13 @@
       "when": 1796746321973,
       "tag": "0095_promo_code_image",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796821521064,
+      "tag": "0096_email_verified_at",
+      "breakpoints": true
     }
   ]
 }

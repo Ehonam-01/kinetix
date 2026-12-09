@@ -1,11 +1,13 @@
 import "server-only";
 import { eq } from "drizzle-orm";
+import { after } from "next/server";
 import { getTrustedOrigin } from "@/lib/trusted-origin";
 import { db } from "@/db/client";
 import { profiles } from "@/db/schema/profiles";
 import { isPasswordPwned, PWNED_PASSWORD_MESSAGE } from "@/lib/pwned-password";
 import { createClient } from "@/lib/supabase/server";
 import { ensureProfile } from "@/services/auth/ensure-profile";
+import { sendVerificationEmail } from "@/services/auth/email-verification";
 import {
   findActiveProfileByUsername,
   generateUsername,
@@ -120,6 +122,20 @@ export async function registerUser(
     // no session yet: the form says to open the confirmation email.
     if (data.session && data.user) {
       await ensureProfile(data.user);
+      // « Confirme ton adresse », which blocks nothing: sent once the
+      // response is on its way, the member goes on to payment meanwhile
+      // (services/auth/email-verification.ts).
+      const userId = data.user.id;
+      const sendLink = () =>
+        sendVerificationEmail({ userId, email, fullName }).catch((err) =>
+          console.error("E-mail de confirmation non envoyé :", err),
+        );
+      try {
+        after(sendLink);
+      } catch {
+        // Outside a request (tests, scripts): sent right away.
+        void sendLink();
+      }
       return { error: null, next: learnerNext ?? "/dashboard/subscription" };
     }
     return { error: null, next: null };
