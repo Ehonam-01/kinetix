@@ -7,6 +7,7 @@ import { quoteHref, SERVICES } from "@/config/services";
 import { SITE_NAME } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { Footer } from "../_components/footer";
+import { GridBackdrop } from "../_components/grid-backdrop";
 import { Navbar } from "../_components/navbar";
 
 const TITLE = `Nos services — ${SITE_NAME}`;
@@ -34,15 +35,25 @@ export default function ServicesPage() {
     <>
       <Navbar />
       <main>
-        <section className="from-primary to-primary/85 bg-linear-to-br py-20 text-white sm:py-24">
-          <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-            <span className="text-brand-accent text-xs font-semibold tracking-widest uppercase">
+        <section className="relative overflow-hidden">
+          <GridBackdrop />
+          <div
+            aria-hidden="true"
+            className="bg-primary/15 absolute top-0 -right-40 size-128 rounded-full blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="bg-accent absolute -bottom-24 -left-40 size-112 rounded-full blur-3xl"
+          />
+          <div className="relative mx-auto max-w-4xl px-4 py-20 text-center sm:px-6 lg:px-8 lg:py-28">
+            <span className="text-primary bg-primary/10 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase">
               Nos services
             </span>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-              Nous construisons tes outils numériques.
+            <h1 className="font-heading mt-6 text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+              Nous construisons{" "}
+              <span className="text-[#E8712A]">tes outils numériques.</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg text-white/85">
+            <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty">
               Sites web, SaaS, digitalisation, IA et vidéo : pour les
               entreprises, les ONG et les porteurs de projet.
             </p>
