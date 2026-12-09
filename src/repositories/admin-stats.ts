@@ -46,10 +46,14 @@ export async function getAdminOverviewStats(
   const [revenueRow, monthRevenueRow, commissionRow, monthSubsRow] =
     await Promise.all([
       executor
-        .select({ total: sql<string>`coalesce(sum(${subscriptions.pricePaid}), 0)` })
+        .select({
+          total: sql<string>`coalesce(sum(${subscriptions.pricePaid}), 0)`,
+        })
         .from(subscriptions),
       executor
-        .select({ total: sql<string>`coalesce(sum(${subscriptions.pricePaid}), 0)` })
+        .select({
+          total: sql<string>`coalesce(sum(${subscriptions.pricePaid}), 0)`,
+        })
         .from(subscriptions)
         .where(gte(subscriptions.createdAt, monthStart)),
       executor
@@ -123,4 +127,25 @@ export async function getRevenueHistory(
   }
 
   return points;
+}
+
+// The member and course counts of the admin overview, in one round trip
+// (they were worked out from the full member list and every course with
+// its modules and lessons — three queries in a row for two numbers).
+export async function getAdminCounts(executor: Executor) {
+  const [row] = await executor.execute<{
+    active: number;
+    pending: number;
+    courses: number;
+  }>(sql`
+    select
+      (select count(*)::int from profiles where status = 'ACTIVE') as active,
+      (select count(*)::int from profiles where status = 'PENDING_PAYMENT') as pending,
+      (select count(*)::int from courses) as courses
+  `);
+  return {
+    activeMembers: Number(row?.active ?? 0),
+    pendingMembers: Number(row?.pending ?? 0),
+    courseCount: Number(row?.courses ?? 0),
+  };
 }

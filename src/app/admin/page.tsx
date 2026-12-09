@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   Banknote,
@@ -11,12 +12,11 @@ import {
   UserPlus,
 } from "lucide-react";
 import { db } from "@/db/client";
-import { listMembers } from "@/repositories/admin-members";
-import { listAllCoursesForAdmin } from "@/repositories/courses";
 import { listAuditLogs } from "@/repositories/audit-logs";
 import { listMembersInGracePeriod } from "@/repositories/subscriptions";
 import { listMonthsToClose, monthLabel } from "@/repositories/leaderboard";
 import {
+  getAdminCounts,
   getAdminOverviewStats,
   getRevenueHistory,
 } from "@/repositories/admin-stats";
@@ -33,36 +33,17 @@ import { requireAdmin } from "@/services/auth/current-user";
 // getRevenueHistory) on top of its existing queries.
 export const dynamic = "force-dynamic";
 
-export default async function AdminOverviewPage() {
-  // Re-checked here, not only in admin/layout.tsx: a layout isn't
-  // re-run on every navigation, so it can't be the only gate (Next.js
-  // authentication guide, "Layouts and auth checks").
-  await requireAdmin();
-  const [
-    members,
-    courses,
-    recentActivity,
-    stats,
-    revenueHistory,
-    inGrace,
-    monthsToClose,
-  ] = await Promise.all([
-    listMembers(db),
-    listAllCoursesForAdmin(db),
-    listAuditLogs(db, 8),
-    getAdminOverviewStats(db),
-    getRevenueHistory(db, 30),
+// One block per data source, each streamed as soon as its own queries
+// answer (explicit user request: the overview took too long): the frame
+// and the first figures show without waiting for the slowest block.
+async function Alerts() {
+  const [inGrace, monthsToClose] = await Promise.all([
     listMembersInGracePeriod(db),
     listMonthsToClose(db),
   ]);
-
-  const activeMembers = members.filter((m) => m.status === "ACTIVE").length;
-  const pendingMembers = members.filter(
-    (m) => m.status === "PENDING_PAYMENT",
-  ).length;
-
+  if (monthsToClose.length === 0 && inGrace.length === 0) return null;
   return (
-    <div className="space-y-8">
+    <div className="space-y-3">
       {monthsToClose.length > 0 && (
         <Link
           href="/admin/classement"
@@ -99,104 +80,164 @@ export default async function AdminOverviewPage() {
           </span>
         </Link>
       )}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          icon={Banknote}
-          label="Chiffre d'affaires total"
-          value={`${stats.totalRevenue.toLocaleString("fr-FR")} F`}
-          href="/admin/subscriptions"
-          color="emerald"
-        />
-        <StatCard
-          icon={TrendingUp}
-          label="Chiffre d'affaires (ce mois)"
-          value={`${stats.revenueThisMonth.toLocaleString("fr-FR")} F`}
-          href="/admin/subscriptions"
-          color="blue"
-        />
-        <StatCard
-          icon={Coins}
-          label="Commissions versées"
-          value={`${stats.totalCommissionsPaid.toLocaleString("fr-FR")} F`}
-          href="/admin/commissions"
-          color="rose"
-        />
-        <StatCard
-          icon={UserPlus}
-          label="Nouveaux abonnements (30j)"
-          value={stats.newSubscriptionsThisMonth}
-          href="/admin/subscriptions"
-          color="cyan"
-        />
-      </div>
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          icon={UserCheck}
-          label="Membres actifs"
-          value={activeMembers}
-          href="/admin/members"
-          color="blue"
-        />
-        <StatCard
-          icon={Clock}
-          label="En attente de paiement"
-          value={pendingMembers}
-          href="/admin/members"
-          color="amber"
-        />
-        <StatCard
-          icon={BookOpen}
-          label="Cours publiés"
-          value={courses.length}
-          href="/admin/courses"
-          color="emerald"
-        />
-      </div>
+async function MoneyStats() {
+  const stats = await getAdminOverviewStats(db);
+  return (
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <StatCard
+        icon={Banknote}
+        label="Chiffre d'affaires total"
+        value={`${stats.totalRevenue.toLocaleString("fr-FR")} F`}
+        href="/admin/subscriptions"
+        color="emerald"
+      />
+      <StatCard
+        icon={TrendingUp}
+        label="Chiffre d'affaires (ce mois)"
+        value={`${stats.revenueThisMonth.toLocaleString("fr-FR")} F`}
+        href="/admin/subscriptions"
+        color="blue"
+      />
+      <StatCard
+        icon={Coins}
+        label="Commissions versées"
+        value={`${stats.totalCommissionsPaid.toLocaleString("fr-FR")} F`}
+        href="/admin/commissions"
+        color="rose"
+      />
+      <StatCard
+        icon={UserPlus}
+        label="Nouveaux abonnements (30j)"
+        value={stats.newSubscriptionsThisMonth}
+        href="/admin/subscriptions"
+        color="cyan"
+      />
+    </div>
+  );
+}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Chiffre d&apos;affaires — 30 derniers jours</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AdminRevenueChart points={revenueHistory} />
-        </CardContent>
-      </Card>
+async function MemberStats() {
+  const counts = await getAdminCounts(db);
+  return (
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <StatCard
+        icon={UserCheck}
+        label="Membres actifs"
+        value={counts.activeMembers}
+        href="/admin/members"
+        color="blue"
+      />
+      <StatCard
+        icon={Clock}
+        label="En attente de paiement"
+        value={counts.pendingMembers}
+        href="/admin/members"
+        color="amber"
+      />
+      <StatCard
+        icon={BookOpen}
+        label="Cours publiés"
+        value={counts.courseCount}
+        href="/admin/courses"
+        color="emerald"
+      />
+    </div>
+  );
+}
 
-      <div>
-        <h2 className="text-muted-foreground mb-3 text-xs font-semibold tracking-wide uppercase">
-          Activité récente
-        </h2>
-        {recentActivity.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            Aucune action récente.
-          </p>
-        ) : (
-          <div className="divide-y rounded-2xl border">
-            {recentActivity.map((log) => (
-              <div
-                key={log.id}
-                className="flex items-center justify-between px-4 py-3 text-sm"
-              >
-                <div>
-                  <p className="font-medium">
-                    {AUDIT_ACTION_LABEL[log.action] ?? log.action}
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    Par {log.actorName}
-                  </p>
-                </div>
-                <span className="text-muted-foreground text-xs">
-                  {log.createdAt.toLocaleString("fr-FR", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </span>
+async function RevenueCard() {
+  const revenueHistory = await getRevenueHistory(db, 30);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Chiffre d&apos;affaires — 30 derniers jours</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <AdminRevenueChart points={revenueHistory} />
+      </CardContent>
+    </Card>
+  );
+}
+
+async function RecentActivity() {
+  const recentActivity = await listAuditLogs(db, 8);
+  return (
+    <div>
+      <h2 className="text-muted-foreground mb-3 text-xs font-semibold tracking-wide uppercase">
+        Activité récente
+      </h2>
+      {recentActivity.length === 0 ? (
+        <p className="text-muted-foreground text-sm">Aucune action récente.</p>
+      ) : (
+        <div className="divide-y rounded-2xl border">
+          {recentActivity.map((log) => (
+            <div
+              key={log.id}
+              className="flex items-center justify-between px-4 py-3 text-sm"
+            >
+              <div>
+                <p className="font-medium">
+                  {AUDIT_ACTION_LABEL[log.action] ?? log.action}
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  Par {log.actorName}
+                </p>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+              <span className="text-muted-foreground text-xs">
+                {log.createdAt.toLocaleString("fr-FR", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CardsSkeleton({ count }: { count: number }) {
+  return (
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="bg-muted h-28 animate-pulse rounded-2xl" />
+      ))}
+    </div>
+  );
+}
+
+function BlockSkeleton({ height }: { height: string }) {
+  return <div className={`bg-muted animate-pulse rounded-2xl ${height}`} />;
+}
+
+export default async function AdminOverviewPage() {
+  // Re-checked here, not only in admin/layout.tsx: a layout isn't
+  // re-run on every navigation, so it can't be the only gate (Next.js
+  // authentication guide, "Layouts and auth checks").
+  await requireAdmin();
+
+  return (
+    <div className="space-y-8">
+      <Suspense fallback={null}>
+        <Alerts />
+      </Suspense>
+      <Suspense fallback={<CardsSkeleton count={4} />}>
+        <MoneyStats />
+      </Suspense>
+      <Suspense fallback={<CardsSkeleton count={3} />}>
+        <MemberStats />
+      </Suspense>
+      <Suspense fallback={<BlockSkeleton height="h-80" />}>
+        <RevenueCard />
+      </Suspense>
+      <Suspense fallback={<BlockSkeleton height="h-64" />}>
+        <RecentActivity />
+      </Suspense>
     </div>
   );
 }

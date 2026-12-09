@@ -6,9 +6,14 @@ import { AdminTopBar } from "./admin-topbar";
 import { AdminIdleLogout } from "./idle-logout";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  const { profile } = await requireAdmin();
   // Badges in the sidebar, like unread messages: what awaits the admin.
-  const badges = await getAdminSidebarBadges();
+  // Counted while the session is checked, not after (the layout waited for
+  // one, then the other); nothing is shown unless requireAdmin passes — it
+  // redirects otherwise.
+  const [{ profile }, badges] = await Promise.all([
+    requireAdmin(),
+    getAdminSidebarBadges(),
+  ]);
 
   return (
     <MobileSidebarProvider>
