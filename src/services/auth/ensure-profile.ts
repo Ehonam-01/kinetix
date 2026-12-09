@@ -1,7 +1,9 @@
 import "server-only";
 import type { User } from "@supabase/supabase-js";
 import { z } from "zod";
+import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
+import { profiles } from "@/db/schema/profiles";
 import {
   findProfileById,
   insertProfileIfMissing,
@@ -29,9 +31,29 @@ const sponsorIdSchema = z.string().uuid();
 // no sponsorship at all. A member who'd ticked "Devenir ambassadeur" then
 // couldn't have their paid subscription confirmed (joinAmbassadorProgram
 // fell through to createRootNode) — caught live in production.
+// When the member opened Supabase's own confirmation link: confirmed well
+// after the account was created (an address confirmed automatically, with
+// confirmation off, gets the creation instant). Same rule as migration
+// 0096. Counts as a verified address (profiles.email_verified_at).
+function confirmedByLink(user: User) {
+  if (!user.email_confirmed_at || !user.created_at) return null;
+  const confirmed = new Date(user.email_confirmed_at);
+  return confirmed.getTime() - new Date(user.created_at).getTime() > 5_000
+    ? confirmed
+    : null;
+}
+
 export async function ensureProfile(user: User) {
   const existing = await findProfileById(user.id);
-  if (existing) return existing;
+  if (existing) {
+    const confirmed = existing.emailVerifiedAt ? null : confirmedByLink(user);
+    if (!confirmed) return existing;
+    await db
+      .update(profiles)
+      .set({ emailVerifiedAt: confirmed })
+      .where(eq(profiles.id, user.id));
+    return { ...existing, emailVerifiedAt: confirmed };
+  }
 
   const parsedFullName = registerSchema.shape.fullName.safeParse(
     user.user_metadata?.full_name,
@@ -59,6 +81,7 @@ export async function ensureProfile(user: User) {
     // Signed up to buy a course on its own (services/auth/register.ts).
     accountType:
       user.user_metadata?.account_type === "LEARNER" ? "LEARNER" : "MEMBER",
+    emailVerifiedAt: confirmedByLink(user),
   });
 
   // The campaign the sign-up came from (Admin → Marketing). Never allowed

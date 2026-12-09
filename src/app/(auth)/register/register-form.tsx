@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Loader2, MailCheck, PartyPopper } from "lucide-react";
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { Loader2, PartyPopper } from "lucide-react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, type RegisterInput } from "@/schemas/auth";
 import { registerAction } from "./actions";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { RegistrationWelcome } from "./registration-welcome";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
@@ -80,7 +80,14 @@ export function RegisterForm({
   }
 
   if (submitted) {
-    return <RegistrationWelcome {...submitted} />;
+    return (
+      <RegistrationWelcome
+        {...submitted}
+        learner={learner}
+        formation={formation}
+        mentorat={mentorat}
+      />
+    );
   }
 
   if (redirecting) {
@@ -204,66 +211,6 @@ export function RegisterForm({
             .
           </p>
         </form>
-      </CardContent>
-    </Card>
-  );
-}
-
-// What a new member sees right after signing up: congratulations, and
-// where the confirmation email went.
-export function RegistrationWelcome({
-  firstName,
-  email,
-}: {
-  firstName: string;
-  email: string;
-}) {
-  // The sign-up is done: reported to the Meta pixel (if accepted).
-  useEffect(() => {
-    trackMarketingEvent("CompleteRegistration");
-  }, []);
-  return (
-    <Card>
-      <CardContent>
-        <div className="space-y-5 text-center">
-          <div className="bg-brand-accent/15 mx-auto flex size-14 items-center justify-center rounded-full">
-            <PartyPopper className="text-brand-accent size-7" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-xl font-semibold text-balance">
-              Félicitations
-              {firstName ? ` ${firstName}` : ""}, bienvenue dans la communauté
-              Kinetix !
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Ton compte est créé. Il ne reste qu&apos;une étape pour
-              l&apos;activer.
-            </p>
-          </div>
-          <div className="border-border bg-muted/40 space-y-2 rounded-xl border p-4 text-left text-sm">
-            <p className="flex items-center gap-2 font-medium">
-              <MailCheck className="size-4 shrink-0 text-emerald-600" />
-              Un e-mail de confirmation t&apos;a été envoyé
-            </p>
-            <p className="text-muted-foreground break-all">
-              à <strong className="text-foreground">{email}</strong>
-            </p>
-            <p className="text-muted-foreground">
-              Ouvre-le et clique sur le lien pour confirmer ton adresse, puis
-              connecte-toi.
-            </p>
-          </div>
-          <p className="text-muted-foreground text-xs">
-            Pas reçu d&apos;ici quelques minutes ? Regarde dans les spams ou le
-            courrier indésirable.
-          </p>
-          <Link
-            href="/login"
-            className={cn(buttonVariants({ size: "lg" }), "w-full")}
-          >
-            Aller à la connexion
-          </Link>
-        </div>
       </CardContent>
     </Card>
   );

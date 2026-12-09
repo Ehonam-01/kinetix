@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { db } from "@/db/client";
 import { createClient } from "@/lib/supabase/server";
+import { getSubscriptionStatus } from "@/repositories/subscriptions";
 import { ensureProfile } from "@/services/auth/ensure-profile";
 import {
   createRecoveryProof,
@@ -28,7 +30,7 @@ export async function GET(request: Request) {
       // being opened in the signup browser. Binary tree placement is
       // deliberately not triggered here: it only happens once the
       // subscription payment is confirmed.
-      await ensureProfile(data.user);
+      const profile = await ensureProfile(data.user);
 
       // A reset link opened in the browser that asked for it (the request
       // cookie), or an old link still carrying next=/reset-password.
@@ -36,9 +38,19 @@ export async function GET(request: Request) {
       const isRecovery =
         next === "/reset-password" ||
         cookieStore.has(RECOVERY_REQUEST_COOKIE_NAME);
-      const response = NextResponse.redirect(
-        `${origin}${isRecovery ? "/reset-password" : next}`,
-      );
+      // A member back from the sign-up confirmation link, not subscribed
+      // yet: straight to payment, the purchase they were finishing
+      // (explicit user request, 9 December 2026), not the dashboard.
+      let destination = isRecovery ? "/reset-password" : next;
+      if (
+        !isRecovery &&
+        !rawNext &&
+        profile?.accountType === "MEMBER" &&
+        !(await getSubscriptionStatus(db, data.user.id)).active
+      ) {
+        destination = "/dashboard/subscription";
+      }
+      const response = NextResponse.redirect(`${origin}${destination}`);
       // Coming from a password-recovery email: the reset form will only
       // accept a new password with this proof (services/auth/
       // password-recovery.ts, security audit SEC-03).

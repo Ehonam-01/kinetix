@@ -97,6 +97,7 @@ export async function insertProfileIfMissing(values: {
   phone?: string | null;
   goal?: string | null;
   accountType?: "MEMBER" | "LEARNER";
+  emailVerifiedAt?: Date | null;
 }) {
   // Availability was already checked at registration time
   // (services/auth/register.ts), but profile creation is deferred until

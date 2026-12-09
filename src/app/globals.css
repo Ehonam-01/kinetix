@@ -481,3 +481,44 @@ html.kx-launch-on .kx-launch {
     display: none;
   }
 }
+
+/* The « vérifie ton e-mail » screen after sign-up (app/(auth)/register/
+   registration-welcome.tsx): a confetti burst, then the envelope breathing
+   and the current step pulsing. */
+@keyframes kx-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+  }
+}
+@keyframes kx-envelope {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.04);
+  }
+}
+@keyframes kx-step-ring {
+  0% {
+    box-shadow: 0 0 0 0
+      color-mix(in oklab, var(--brand-accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-confetti-piece {
+    display: none;
+  }
+  .kx-envelope,
+  .kx-step-current {
+    animation: none !important;
+  }
+}

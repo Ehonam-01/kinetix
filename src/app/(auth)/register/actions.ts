@@ -2,7 +2,13 @@
 
 import { cookies } from "next/headers";
 import { GOAL_COOKIE_NAME, isGoalValue } from "@/config/goals";
-import { isIpRateLimited, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import {
+  isIpRateLimited,
+  isRateLimited,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit";
+import { getTrustedOrigin } from "@/lib/trusted-origin";
+import { createClient } from "@/lib/supabase/server";
 import { db } from "@/db/client";
 import { getPublicCourse } from "@/repositories/courses";
 import { findPublishedService } from "@/repositories/mentor-services";
@@ -65,4 +71,51 @@ export async function registerAction(
   });
   if (!result.error && goal) cookieStore.delete(GOAL_COOKIE_NAME);
   return result;
+}
+
+// « Renvoyer l'e-mail » on the screen after sign-up: Supabase sends its
+// confirmation link again, back to the same place as the first one (the
+// course or mentoring service a learner came to buy). Capped per address
+// and per IP; the answer never says whether the address has an account.
+export async function resendSignupEmailAction(
+  rawEmail: string,
+  formation?: string,
+  mentorat?: string,
+) {
+  const parsed = registerSchema.shape.email.safeParse(rawEmail);
+  if (!parsed.success) return { error: "Adresse e-mail invalide." };
+  const email = parsed.data.toLowerCase();
+  if (
+    (await isIpRateLimited("passwordResetByIp")) ||
+    (await isRateLimited("passwordResetByEmail", `signup:${email}`))
+  ) {
+    return { error: RATE_LIMIT_MESSAGE };
+  }
+  const next = formation
+    ? `/formations/${encodeURIComponent(formation)}/acheter`
+    : mentorat && isUuid(mentorat)
+      ? `/mentorat/${mentorat}`
+      : null;
+  const origin = await getTrustedOrigin();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo: next
+        ? `${origin}/auth/callback?next=${encodeURIComponent(next)}`
+        : `${origin}/auth/callback`,
+    },
+  });
+  if (error) {
+    console.error("Renvoi de l'e-mail d'inscription refusé :", error.code);
+    if (
+      error.code === "over_email_send_rate_limit" ||
+      error.code === "over_request_rate_limit"
+    ) {
+      return { error: "Patiente une minute avant de redemander l'e-mail." };
+    }
+    return { error: "Impossible de renvoyer l'e-mail pour le moment." };
+  }
+  return { error: null };
 }

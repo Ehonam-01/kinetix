@@ -89,7 +89,9 @@ describe("email verification (pglite)", () => {
       userId: id,
       email: "a@example.test",
     });
-    expect(readEmailToken(`${token.slice(0, -1)}0`)).toBeNull();
+    expect(
+      readEmailToken(`${token.slice(0, -1)}${token.endsWith("0") ? "1" : "0"}`),
+    ).toBeNull();
     const other = createEmailToken(randomUUID(), "a@example.test");
     expect(
       readEmailToken(`${id}.${other.split(".").slice(1).join(".")}`),
