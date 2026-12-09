@@ -12,18 +12,22 @@ const ONE_YEAR = 365 * 24 * 3600;
 
 // The first visit this browser remembers, recorded on the first call. The
 // payment form pins the same start on the account (promo-codes.ts), so the
-// countdown below is the one that really applies.
+// countdown below is the one that really applies. Read once per page and
+// kept: useSyncExternalStore needs the same value on every call, and the
+// cookie must never be rewritten once it holds a start.
+const OFFER_START_RE = new RegExp(`(?:^|; )${OFFER_START_COOKIE}=([0-9]+)`);
+let offerStart: string | null = null;
 function readOfferStart(): string {
-  const match = document.cookie.match(
-    new RegExp(`(?:^|; )${OFFER_START_COOKIE}=(\d+)`),
-  );
+  if (offerStart !== null) return offerStart;
+  const match = document.cookie.match(OFFER_START_RE);
   const saved = match ? Number(match[1]) : NaN;
   if (Number.isFinite(saved) && saved > 0 && saved <= Date.now()) {
-    return String(saved);
+    offerStart = String(saved);
+  } else {
+    offerStart = String(Date.now());
+    document.cookie = `${OFFER_START_COOKIE}=${offerStart}; Max-Age=${ONE_YEAR}; Path=/; SameSite=Lax`;
   }
-  const now = String(Date.now());
-  document.cookie = `${OFFER_START_COOKIE}=${now}; Max-Age=${ONE_YEAR}; Path=/; SameSite=Lax`;
-  return now;
+  return offerStart;
 }
 const noSubscribe = () => () => {};
 const noStart = () => null;
