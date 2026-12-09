@@ -228,16 +228,15 @@ export default function AboutPage() {
                 <p>
                   Entrepreneur, consultant digital et passionné d&apos;IA,
                   Ehonam AFANSI forme depuis des années des jeunes africains aux
-                  compétences du numérique : création web, vibe coding, motion
-                  design et vidéo avec l&apos;IA.
+                  compétences du numérique : graphisme, montage vidéo, création
+                  de sites web et de SaaS.
                 </p>
                 <p>
                   Il a fondé {SITE_NAME} pour réunir au même endroit ce qui
                   manque le plus à celles et ceux qui veulent avancer : des
-                  formations concrètes, des mentors et une communauté. Il est
-                  aussi le promoteur de la plateforme de freelancing{" "}
-                  <strong>Edossimé</strong> et de plusieurs autres outils
-                  numériques.
+                  formations concrètes, des mentors et une communauté. Il a
+                  plusieurs SaaS à son actif et porte aussi la plateforme de
+                  freelancing <strong>Edossimé</strong>.
                 </p>
                 <blockquote className="border-brand-accent border-l-4 pl-4 text-lg italic">
                   « Je ne crois pas aux diplômes qui dorment dans un tiroir. Je
