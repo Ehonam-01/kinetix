@@ -9,9 +9,10 @@ import {
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { GridBackdrop } from "./grid-backdrop";
 
 // Split hero: copy on the left, a round portrait with floating cards on the
-// right, pillars strip underneath. Always on the same dark blue background
+// right, pillars strip underneath. Always on the same dark background
 // regardless of light/dark site theme, so text colors are hard-coded
 // white/amber rather than theme tokens (same reasoning as final-cta.tsx).
 // The floating cards illustrate what the platform feels like — they
@@ -89,19 +90,19 @@ function MentorCard() {
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-[oklch(0.2_0.07_262)]">
-      {/* Background: deep brand blue with two soft glows. */}
+    <section className="relative overflow-hidden bg-[oklch(0.145_0_0)] text-white">
+      {/* Background: the ambassador and À propos heroes' (explicit user
+          request) — near-black with the pinstripe grid, a blue glow top
+          right and a softer one bottom left. Pinned to the dark theme's
+          values so the white copy reads in both themes. */}
+      <GridBackdrop />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-br from-[oklch(0.24_0.09_262)] via-[oklch(0.19_0.07_262)] to-[oklch(0.14_0.05_262)]"
+        className="bg-primary/15 absolute top-0 -right-40 size-128 rounded-full blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="bg-primary/30 absolute -top-32 -left-32 size-96 rounded-full blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="bg-brand-accent/15 absolute right-0 bottom-0 size-96 rounded-full blur-3xl"
+        className="absolute -bottom-24 -left-40 size-112 rounded-full bg-[oklch(0.29_0.05_262.4)] blur-3xl"
       />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pt-10 pb-10 sm:gap-12 sm:px-6 sm:pt-16 sm:pb-12 lg:grid-cols-[1.15fr_1fr] lg:gap-8 lg:px-8 lg:pt-24 lg:pb-16">
