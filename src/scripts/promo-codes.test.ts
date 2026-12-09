@@ -283,6 +283,7 @@ describe("promo codes (pglite, fake provider)", () => {
       startsAt: null,
       endsAt: null,
       imageUrl: null,
+      firstSubscriptionOnly: true,
     });
     const [save80] = await listPromoCodes(localDb);
     expect(save80).toMatchObject({ code: "SAVE80", uses: 0 });

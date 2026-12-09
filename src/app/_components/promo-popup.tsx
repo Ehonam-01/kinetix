@@ -3,7 +3,11 @@
 import { X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { LaunchCountdown } from "@/components/launch-countdown";
-import { promoPriceOf, usePromoDeadline } from "@/components/promo-countdown";
+import {
+  promoPriceOf,
+  promoTerms,
+  usePromoDeadline,
+} from "@/components/promo-countdown";
 import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
 import { LaunchOfferPopup, useHomePopup } from "./launch-offer-popup";
@@ -15,6 +19,7 @@ type Promo = {
   startsAt: string | null;
   endsAt: string | null;
   imageUrl: string | null;
+  firstSubscriptionOnly: boolean;
 };
 
 type Launch = {
@@ -24,8 +29,15 @@ type Launch = {
   lastDayLabel: string | null;
 } | null;
 
+// The visual shown when the admin has uploaded none: the SAVE80 end-of-year
+// one (explicit user request, 9 December 2026), resized from public/.
+const DEFAULT_PROMO_IMAGE = "/promo-save80.webp";
+
 // Once closed, back the next day while the visitor's window still runs.
 const PROMO_SNOOZE_MS = 24 * 60 * 60 * 1000;
+// A few seconds after the page shows (explicit user request, 9 December
+// 2026), not the launch popup's 20.
+const PROMO_OPEN_AFTER_MS = 4_000;
 
 // The promo's visual in the homepage popup (explicit user decision,
 // 8 December 2026), with its code, its price and the visitor's time left.
@@ -47,9 +59,11 @@ function PromoPopup({
   const { open, ctaRef, close, remember } = useHomePopup(
     `kx-promo-popup-dismissed:${promo.code}:${imageUrl}`,
     PROMO_SNOOZE_MS,
+    PROMO_OPEN_AFTER_MS,
   );
   if (!open) return null;
   const { base, promoPrice } = promoPriceOf(price, reference, promo.percentOff);
+  const terms = promoTerms(promo);
 
   return (
     <div
@@ -85,7 +99,7 @@ function PromoPopup({
             <span className="text-red-600 dark:text-red-400">{promo.code}</span>
           </h2>
           <p className="text-sm">
-            Ton 1er abonnement à{" "}
+            {terms.lead}{" "}
             <strong className="text-base">{formatPrice(promoPrice)}</strong> au
             lieu de {formatPrice(base)}.
           </p>
@@ -114,9 +128,7 @@ function PromoPopup({
             Plus tard
           </button>
           <p className="text-muted-foreground text-xs">
-            Saisis {promo.code} au moment du paiement. Offre personnelle valable{" "}
-            {promo.windowHours} h à partir de ta première visite, sur le premier
-            abonnement.
+            Saisis {promo.code} au moment du paiement. {terms.footnote}
           </p>
         </div>
       </div>
@@ -124,8 +136,8 @@ function PromoPopup({
   );
 }
 
-// The homepage popup: the promo's visual while this visitor's window runs
-// and the promo has one, else the launch offer as before (if any).
+// The homepage popup: the promo's visual (the admin's, else the default
+// one) while this visitor's window runs, else the launch offer as before.
 export function HomePopup({
   promo,
   launch,
@@ -140,11 +152,11 @@ export function HomePopup({
     startsAt: promo?.startsAt ?? null,
     endsAt: promo?.endsAt ?? null,
   });
-  if (promo?.imageUrl && deadline !== null) {
+  if (promo && deadline !== null) {
     return (
       <PromoPopup
         promo={promo}
-        imageUrl={promo.imageUrl}
+        imageUrl={promo.imageUrl ?? DEFAULT_PROMO_IMAGE}
         deadline={deadline}
         price={price}
         reference={launch?.nextPrice ?? null}

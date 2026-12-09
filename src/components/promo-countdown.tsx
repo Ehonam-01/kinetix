@@ -80,6 +80,45 @@ export function promoPriceOf(
   };
 }
 
+// The wording shared by the pricing block and the homepage popup, from the
+// promo's own settings: a promo ending in December is the end-of-year gift
+// (explicit user decision, 9 December 2026), its last day is named, and
+// « premier abonnement » only appears when the code really is limited to it.
+export function promoTerms({
+  windowHours,
+  endsAt,
+  firstSubscriptionOnly,
+}: {
+  windowHours: number;
+  endsAt: string | null;
+  firstSubscriptionOnly: boolean;
+}) {
+  // endsAt is the day after the last one, at midnight UTC (admin's
+  // toPeriod): the last day is the instant before.
+  const last = endsAt ? new Date(new Date(endsAt).getTime() - 1) : null;
+  const yearEnd = last !== null && last.getUTCMonth() === 11;
+  const lastDay = last
+    ? new Intl.DateTimeFormat("fr-FR", {
+        day: "numeric",
+        month: "long",
+        timeZone: "UTC",
+      }).format(last)
+    : null;
+  const conditions = [
+    `valable ${windowHours} h à partir de ta première visite`,
+    lastDay ? `jusqu'au ${lastDay} au plus tard` : null,
+    firstSubscriptionOnly ? "sur le premier abonnement" : null,
+  ].filter(Boolean);
+  return {
+    lead: yearEnd
+      ? "Cadeau de fin d'année : ton abonnement à"
+      : firstSubscriptionOnly
+        ? "Ton 1er abonnement à"
+        : "Ton abonnement à",
+    footnote: `Offre personnelle ${conditions.join(", ")}.`,
+  };
+}
+
 // A promo code valid windowHours after each visitor's first visit (e.g.
 // SAVE80, 72 h): the price with the code and the time left. Gone once the
 // visitor's window (or the code itself, endsAt) is over: the offer really
@@ -90,10 +129,12 @@ export function PromoCountdown({
   windowHours,
   startsAt,
   endsAt,
+  firstSubscriptionOnly,
   price,
   reference,
 }: {
   code: string;
+  firstSubscriptionOnly: boolean;
   percentOff: number;
   windowHours: number;
   // The promo's first day: a visitor who came before gets their hours from
@@ -108,6 +149,7 @@ export function PromoCountdown({
   const deadline = usePromoDeadline({ windowHours, startsAt, endsAt });
   if (deadline === null) return null;
   const { base, promoPrice } = promoPriceOf(price, reference, percentOff);
+  const terms = promoTerms({ windowHours, endsAt, firstSubscriptionOnly });
 
   return (
     <div className="space-y-3 rounded-2xl border-2 border-red-500/60 bg-red-500/10 p-4 text-center">
@@ -115,7 +157,7 @@ export function PromoCountdown({
         <Gift className="size-4" />-{percentOff} % avec le code {code}
       </p>
       <p className="text-sm">
-        Ton 1er abonnement à{" "}
+        {terms.lead}{" "}
         <strong className="text-base">{formatPrice(promoPrice)}</strong> au lieu
         de {formatPrice(base)}. Saisis <strong>{code}</strong> au moment du
         paiement.
@@ -126,10 +168,7 @@ export function PromoCountdown({
         boxClassName="bg-red-500/15"
         labelClassName="text-muted-foreground"
       />
-      <p className="text-muted-foreground text-xs">
-        Offre personnelle valable {windowHours} h à partir de ta première
-        visite, sur le premier abonnement.
-      </p>
+      <p className="text-muted-foreground text-xs">{terms.footnote}</p>
     </div>
   );
 }

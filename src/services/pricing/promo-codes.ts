@@ -73,6 +73,7 @@ export async function getFeaturedPromo(executor: Executor) {
       startsAt: promoCodes.startsAt,
       endsAt: promoCodes.endsAt,
       imageUrl: promoCodes.imageUrl,
+      firstSubscriptionOnly: promoCodes.firstSubscriptionOnly,
     })
     .from(promoCodes)
     .where(and(openWhere(), isNotNull(promoCodes.windowHours)))
@@ -86,6 +87,7 @@ export async function getFeaturedPromo(executor: Executor) {
     startsAt: row.startsAt?.toISOString() ?? null,
     endsAt: row.endsAt?.toISOString() ?? null,
     imageUrl: row.imageUrl,
+    firstSubscriptionOnly: row.firstSubscriptionOnly,
   };
 }
 

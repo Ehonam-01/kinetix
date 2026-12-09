@@ -50,6 +50,7 @@ export function PricingSection({
     windowHours: number;
     startsAt: string | null;
     endsAt: string | null;
+    firstSubscriptionOnly: boolean;
   } | null;
 }) {
   const { price, nextPrice: regularPrice, endsAt, savings } = offer;

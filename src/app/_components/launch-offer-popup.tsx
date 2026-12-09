@@ -46,7 +46,11 @@ function rememberDismissal(storageKey: string) {
 // the promo's (promo-popup.tsx): after OPEN_AFTER_MS or half the page
 // scrolled, never over the cookie banner, Escape closes it, and once
 // closed it stays closed for snoozeMs in that browser (storageKey).
-export function useHomePopup(storageKey: string, snoozeMs: number) {
+export function useHomePopup(
+  storageKey: string,
+  snoozeMs: number,
+  openAfterMs: number = OPEN_AFTER_MS,
+) {
   const [open, setOpen] = useState(false);
   const ctaRef = useRef<HTMLAnchorElement>(null);
 
@@ -64,7 +68,7 @@ export function useHomePopup(storageKey: string, snoozeMs: number) {
     const onBanner = () => {
       if (due) show();
     };
-    const timer = window.setTimeout(show, OPEN_AFTER_MS);
+    const timer = window.setTimeout(show, openAfterMs);
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       if (max > 0 && window.scrollY / max >= OPEN_AFTER_SCROLL) show();
@@ -76,7 +80,7 @@ export function useHomePopup(storageKey: string, snoozeMs: number) {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener(CONSENT_BANNER_EVENT, onBanner);
     };
-  }, [storageKey, snoozeMs]);
+  }, [storageKey, snoozeMs, openAfterMs]);
 
   useEffect(() => {
     if (!open) return;
