@@ -70,9 +70,15 @@ export function FrozenAccountScreen({
     </div>
   );
   const expired = options.expiredPlan;
+  // The outside way to pay (shop + WhatsApp proof) sits apart from the
+  // form, under an « OU » divider (explicit user request, 9 December 2026:
+  // inside the card it read as one more step of the form to fill in).
+  const otherWay =
+    !blocked &&
+    Boolean(options.supportWhatsapp || options.alternativePaymentUrl);
 
   return (
-    <div className="from-primary/15 via-background to-accent/40 flex min-h-screen items-center justify-center bg-linear-to-br p-4">
+    <div className="from-primary/15 via-background to-accent/40 flex min-h-screen flex-col items-center justify-center gap-6 bg-linear-to-br p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -110,17 +116,28 @@ export function FrozenAccountScreen({
             ) : (
               panel
             )}
-            <CountrySupportHint
-              whatsapp={options.supportWhatsapp}
-              context="paiement"
-              alternativePaymentUrl={options.alternativePaymentUrl}
-            />
           </CardContent>
         )}
         <CardContent className={blocked ? undefined : "pt-0"}>
           <LogoutButton />
         </CardContent>
       </Card>
+      {otherWay && (
+        <div className="w-full max-w-md space-y-6">
+          <div className="text-muted-foreground flex items-center gap-3 text-xs font-semibold tracking-widest uppercase">
+            <span className="bg-border h-px flex-1" />
+            Ou
+            <span className="bg-border h-px flex-1" />
+          </div>
+          <div className="bg-card rounded-2xl shadow-xl shadow-black/10">
+            <CountrySupportHint
+              whatsapp={options.supportWhatsapp}
+              context="paiement"
+              alternativePaymentUrl={options.alternativePaymentUrl}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

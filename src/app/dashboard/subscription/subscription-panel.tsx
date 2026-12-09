@@ -108,7 +108,10 @@ export function SubscriptionPanel({
             discountCodeField={discountCodeField}
           />
         ) : activeProvider === "BICTORYS" ? (
-          <SubscribeButton price={price} />
+          <SubscribeButton
+            price={price}
+            discountCodeField={discountCodeField}
+          />
         ) : (
           <MonerooSubscribeButton price={price} />
         )

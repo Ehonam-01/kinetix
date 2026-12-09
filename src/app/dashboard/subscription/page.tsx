@@ -164,13 +164,24 @@ export default async function SubscriptionPage() {
             otherCountries={otherCountries}
             discountCodeField={options.discountCodeField}
           />
+        </CardContent>
+      </Card>
+      {/* The outside way to pay, apart from the form under an « OU »
+          divider (explicit user request, 9 December 2026). */}
+      {(supportWhatsapp || alternativePaymentUrl) && (
+        <>
+          <div className="text-muted-foreground flex items-center gap-3 text-xs font-semibold tracking-widest uppercase">
+            <span className="bg-border h-px flex-1" />
+            Ou
+            <span className="bg-border h-px flex-1" />
+          </div>
           <CountrySupportHint
             whatsapp={supportWhatsapp}
             context="paiement"
             alternativePaymentUrl={alternativePaymentUrl}
           />
-        </CardContent>
-      </Card>
+        </>
+      )}
     </div>
   );
 }
