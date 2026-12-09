@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const courses = await listPublishedCoursesForMarketing(db);
   const pages = [
     "/",
+    "/a-propos",
     "/formations",
     "/programme-ambassadeur",
     "/atelier-video-ia",

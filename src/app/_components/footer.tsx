@@ -33,6 +33,7 @@ const COLUMNS: { title: string; links: { label: string; href?: string }[] }[] =
       title: "Kinetix",
       links: [
         { label: "Accueil", href: "/" },
+        { label: "À propos", href: "/a-propos" },
         { label: "Notre vision", href: "/#vision" },
         { label: "Contact", href: "/contact" },
       ],
