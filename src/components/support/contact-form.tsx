@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { whatsappHref } from "@/lib/whatsapp";
 
+export const QUOTE_SUBJECT = "Demande de devis (nos services)";
+
 const SUBJECTS = [
+  QUOTE_SUBJECT,
   "Question sur les formations",
   "Inscription ou paiement de l'abonnement",
   "Programme ambassadeur",
@@ -28,18 +31,26 @@ export function ContactForm({
   email,
   defaultName = "",
   defaultUsername = "",
+  defaultSubject,
+  defaultMessage = "",
 }: {
   whatsapp: string | null;
   email: string;
   defaultName?: string;
   defaultUsername?: string;
+  // A quote request from /services (contact?service=…): the subject and the
+  // service named, ready to complete.
+  defaultSubject?: string;
+  defaultMessage?: string;
 }) {
   const [name, setName] = useState(defaultName);
   // A signed-in member's pseudo, sent along for support without a field
   // (no pseudo to type any more).
   const username = defaultUsername;
-  const [subject, setSubject] = useState<string>(SUBJECTS[0]);
-  const [message, setMessage] = useState("");
+  const [subject, setSubject] = useState<string>(
+    defaultSubject ?? "Question sur les formations",
+  );
+  const [message, setMessage] = useState(defaultMessage);
   const [error, setError] = useState<string | null>(null);
 
   if (!whatsapp) {

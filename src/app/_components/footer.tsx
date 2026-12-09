@@ -34,6 +34,7 @@ const COLUMNS: { title: string; links: { label: string; href?: string }[] }[] =
       links: [
         { label: "Accueil", href: "/" },
         { label: "À propos", href: "/a-propos" },
+        { label: "Nos services", href: "/services" },
         { label: "Notre vision", href: "/#vision" },
         { label: "Contact", href: "/contact" },
       ],

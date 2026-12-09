@@ -7,10 +7,12 @@ import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "./logo";
-import { ESSENTIAL_LINKS, SERVICE_GROUPS } from "./services-menu";
+import { quoteHref } from "@/config/services";
+import { ESSENTIAL_LINKS, SERVICE_GROUPS, serviceHref } from "./services-menu";
 
-// « IA », « Communauté » and « Ambassadeurs » now live in the Services
-// menu (explicit user decision, 9 December 2026).
+// « IA », « Communauté » and « Ambassadeurs » left the bar; Services lists
+// what Kinetix sells to organisations (explicit user decisions,
+// 9 December 2026).
 const LEADING_LINKS = [
   { href: "/", label: "Accueil" },
   { href: "/a-propos", label: "À propos" },
@@ -20,13 +22,11 @@ const TRAILING_LINKS = [
   { href: "/#tarif", label: "Tarif" },
 ];
 
-const ORIENTATION_HREF = "/orientation?objectif=incertain";
-
 const linkClass =
   "text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg px-3 py-2 text-sm font-medium transition-colors";
 
-// The Services panel: the essentials, the services by kind, a card for
-// whoever doesn't know where to start, and a way out to contact.
+// The Services panel: the essentials, the services by kind, a quote card,
+// and the way to the training side.
 function ServicesPanel({ onNavigate }: { onNavigate: () => void }) {
   return (
     <div className="border-border bg-card text-card-foreground mx-auto max-w-7xl rounded-3xl border p-8 shadow-2xl">
@@ -55,59 +55,55 @@ function ServicesPanel({ onNavigate }: { onNavigate: () => void }) {
               {group.title}
             </p>
             <ul className="space-y-4">
-              {group.links.map((link) => (
-                <li key={link.label}>
-                  <a
-                    href={link.href}
+              {group.services.map((service) => (
+                <li key={service.slug}>
+                  <Link
+                    href={serviceHref(service.slug)}
                     onClick={onNavigate}
-                    {...(link.external && {
-                      target: "_blank",
-                      rel: "noopener noreferrer",
-                    })}
                     className="group block"
                   >
                     <span className="group-hover:text-brand-accent block text-sm font-semibold transition-colors">
-                      {link.label}
+                      {service.label}
                     </span>
                     <span className="text-muted-foreground block text-xs">
-                      {link.description}
+                      {service.short}
                     </span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
         ))}
-        <a
-          href={ORIENTATION_HREF}
+        <Link
+          href={quoteHref()}
           onClick={onNavigate}
           className="border-brand-accent/30 bg-brand-accent/10 hover:bg-brand-accent/15 flex flex-col justify-between gap-6 rounded-2xl border p-5 transition-colors"
         >
           <span>
             <span className="block text-lg leading-snug font-bold">
-              Tu ne sais pas par où commencer ?
+              Un projet en tête ?
             </span>
             <span className="text-muted-foreground mt-2 block text-sm">
-              Dis-nous ce que tu veux accomplir, on t&apos;aide à trouver ta
-              direction.
+              Décris-le en quelques lignes : on te répond sur WhatsApp avec une
+              proposition.
             </span>
           </span>
           <span className="text-brand-accent flex items-center gap-2 text-sm font-semibold">
             <span className="bg-background flex size-8 items-center justify-center rounded-full">
               <ArrowRight className="size-4" />
             </span>
-            Trouver ma direction
+            Demander un devis
           </span>
-        </a>
+        </Link>
       </div>
       <div className="border-border text-muted-foreground mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-5 text-sm">
-        <span>Tu cherches autre chose ?</span>
+        <span>Tu veux plutôt apprendre ?</span>
         <Link
-          href="/contact"
+          href="/formations"
           onClick={onNavigate}
           className="text-foreground font-semibold hover:underline"
         >
-          Nous contacter
+          Voir les formations
         </Link>
         <Link
           href="/register"
@@ -279,34 +275,39 @@ export function Navbar() {
                     <p className="text-muted-foreground px-3 pb-1 text-xs font-semibold tracking-wide uppercase">
                       {group.title}
                     </p>
-                    {group.links.map((link) => (
-                      <a
-                        key={link.label}
-                        href={link.href}
+                    {group.services.map((service) => (
+                      <Link
+                        key={service.slug}
+                        href={serviceHref(service.slug)}
                         onClick={() => setMenuOpen(false)}
-                        {...(link.external && {
-                          target: "_blank",
-                          rel: "noopener noreferrer",
-                        })}
                         className="hover:bg-muted block rounded-lg px-3 py-2"
                       >
                         <span className="block text-sm font-medium">
-                          {link.label}
+                          {service.label}
                         </span>
                         <span className="text-muted-foreground block text-xs">
-                          {link.description}
+                          {service.short}
                         </span>
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 ))}
-                <a
-                  href={ORIENTATION_HREF}
-                  onClick={() => setMenuOpen(false)}
-                  className="text-brand-accent block px-3 text-sm font-semibold"
-                >
-                  Tu ne sais pas par où commencer ? Trouver ma direction
-                </a>
+                <div className="flex flex-col gap-1 px-3">
+                  <Link
+                    href="/services"
+                    onClick={() => setMenuOpen(false)}
+                    className="text-sm font-semibold"
+                  >
+                    Tous nos services
+                  </Link>
+                  <Link
+                    href={quoteHref()}
+                    onClick={() => setMenuOpen(false)}
+                    className="text-brand-accent text-sm font-semibold"
+                  >
+                    Un projet en tête ? Demander un devis
+                  </Link>
+                </div>
               </div>
             )}
             {TRAILING_LINKS.map((link) => (
