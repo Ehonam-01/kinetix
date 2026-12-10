@@ -29,6 +29,25 @@ export function DashboardTopBar({
     router.push(`/dashboard/network?q=${encodeURIComponent(query.trim())}`);
   }
 
+  // The subscription payment page (/dashboard/subscription) drops the bar
+  // — search, rewards, name — so nothing pulls away from paying (explicit
+  // user request, 10 December 2026); the page has its own title. The side
+  // menu stays: on a phone, its button is all that is left here.
+  if (pathname.startsWith("/dashboard/subscription")) {
+    return (
+      <div className="px-4 pt-4 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Ouvrir le menu"
+          className="bg-muted hover:bg-accent flex size-9 items-center justify-center rounded-full"
+        >
+          <Menu className="size-4" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="border-border bg-card border-b px-4 pt-6 pb-8 sm:rounded-tr-3xl sm:px-8">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
