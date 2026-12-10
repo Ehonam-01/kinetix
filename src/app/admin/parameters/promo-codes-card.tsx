@@ -171,7 +171,9 @@ function PromoForm({
 
 const toSettings = (values: FormValues) => ({
   percentOff: Number(values.percentOff),
-  windowHours: values.windowHours.trim() ? Number(values.windowHours) : null,
+  // Empty or 0 both mean no per-visitor window.
+  windowHours:
+    Number(values.windowHours.trim()) > 0 ? Number(values.windowHours) : null,
   firstDay: values.firstDay || null,
   lastDay: values.lastDay || null,
   firstSubscriptionOnly: values.firstOnly,
@@ -333,6 +335,9 @@ export function PromoCodesCard({
                       )
                     }
                   />
+                  {error && (
+                    <p className="text-destructive mt-2 text-sm">{error}</p>
+                  )}
                 </div>
               )}
             </li>
@@ -367,7 +372,7 @@ export function PromoCodesCard({
           }
         />
       </div>
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {error && !editing && <p className="text-destructive text-sm">{error}</p>}
     </div>
   );
 }
