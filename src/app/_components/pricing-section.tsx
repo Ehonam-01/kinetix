@@ -102,14 +102,12 @@ export function PricingSection({
                         {
                           label: "Découverte",
                           price: discoveryPrice,
-                          reference: discoveryRegular,
                         },
                       ]
                     : []),
                   {
                     label: discoveryPrice !== null ? "Premium" : null,
                     price,
-                    reference: regularPrice,
                   },
                 ]}
               />

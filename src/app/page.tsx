@@ -117,14 +117,12 @@ export default async function HomePage() {
                 {
                   label: "Découverte",
                   price: tierPrices.discovery,
-                  reference: tierPrices.discoveryRegular,
                 },
               ]
             : []),
           {
             label: tierPrices.discovery !== null ? "Premium" : null,
             price: launchOffer.price,
-            reference: launchOffer.nextPrice,
           },
         ]}
         launch={

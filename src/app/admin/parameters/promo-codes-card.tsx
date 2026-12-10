@@ -183,15 +183,13 @@ const toSettings = (values: FormValues) => ({
 export function PromoCodesCard({
   codes,
   price,
-  reference,
 }: {
   codes: PromoRow[];
+  // Premium's price: the percentage comes off it, never off the
+  // struck-through price (services/pricing/promo-codes.ts's promoPrice).
   price: number;
-  // The struck-through price the percentage comes off (services/pricing/
-  // promo-codes.ts's promoPrice, same formula).
-  reference: number | null;
 }) {
-  const base = reference !== null && reference > price ? reference : price;
+  const base = price;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);

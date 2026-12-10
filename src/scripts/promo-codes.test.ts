@@ -80,10 +80,10 @@ describe("promo codes (pglite, fake provider)", () => {
   it("takes 80 % off with SAVE80, typed in any case", async () => {
     const id = await member();
     const { payment } = await pay(id, " save80 ");
-    // seedBaselineParameters: 15 000 F, struck through at 35 000 F
-    // (migration 0059): 80 % off 35 000 F.
-    expect(payment.amount).toBe(7000);
-    expect(charges.at(-1)).toBe(7000);
+    // seedBaselineParameters: 15 000 F (struck through at 35 000 F,
+    // migration 0059, which no longer counts): 80 % off 15 000 F.
+    expect(payment.amount).toBe(3000);
+    expect(charges.at(-1)).toBe(3000);
     expect(payment.metadata).toMatchObject({
       promoCode: "SAVE80",
       promoPercentOff: 80,
@@ -183,7 +183,9 @@ describe("promo codes (pglite, fake provider)", () => {
     expect(full.amount).toBe(15000);
   });
 
-  it("comes off the struck-through price when there is one: 95 000 → 19 000 F", async () => {
+  // Explicit user decision, 10 December 2026: off the price charged, never
+  // the struck-through one.
+  it("comes off the price, not the struck-through one: 45 000 → 9 000 F", async () => {
     await localDb
       .update(schema.parameterVersions)
       .set({ value: 45000 })
@@ -200,11 +202,10 @@ describe("promo codes (pglite, fake provider)", () => {
         ),
       );
     const { payment } = await pay(await member(), "SAVE80");
-    expect(payment.amount).toBe(19000);
+    expect(payment.amount).toBe(9000);
     const { promoPrice } = await import("@/services/pricing/promo-codes");
-    // Never above the price itself.
-    expect(promoPrice(45000, 95000, 10)).toBe(45000);
-    expect(promoPrice(45000, null, 80)).toBe(9000);
+    expect(promoPrice(45000, 10)).toBe(40500);
+    expect(promoPrice(45000, 50)).toBe(22500);
   });
 
   it("follows the period and settings changed in admin", async () => {
@@ -291,7 +292,7 @@ describe("promo codes (pglite, fake provider)", () => {
 
   // Explicit user decision, 10 December 2026: the promo applies to
   // Découverte too, off its own struck-through price; never to an upgrade.
-  it("applies to Découverte off its own struck-through price", async () => {
+  it("applies to Découverte off its own price", async () => {
     await localDb.insert(schema.promoCodes).values({
       code: "TEST50",
       percentOff: 50,
@@ -317,8 +318,8 @@ describe("promo codes (pglite, fake provider)", () => {
       discountCode: "test50",
       tier: "DISCOVERY",
     });
-    // 50 % off 25 000 F.
-    expect(payment.amount).toBe(12500);
+    // 50 % off 15 000 F (its 25 000 F struck-through price doesn't count).
+    expect(payment.amount).toBe(7500);
     expect(payment.metadata).toMatchObject({
       tier: "DISCOVERY",
       promoCode: "TEST50",

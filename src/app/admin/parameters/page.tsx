@@ -224,11 +224,7 @@ export default async function AdminParametersPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <PromoCodesCard
-            codes={promoCodes}
-            price={price ?? 0}
-            reference={regularPrice}
-          />
+          <PromoCodesCard codes={promoCodes} price={price ?? 0} />
         </CardContent>
       </Card>
 

@@ -65,18 +65,13 @@ export function usePromoDeadline({
   return deadline > now * 1000 ? deadline : null;
 }
 
-// The price with the code: percentOff off the struck-through price when
-// there is one (services/pricing/promo-codes.ts's promoPrice, same
-// formula), never more than the price.
-export function promoPriceOf(
-  price: number,
-  reference: number | null,
-  percentOff: number,
-) {
-  const base = reference !== null && reference > price ? reference : price;
+// The price with the code: percentOff off the price itself, never the
+// struck-through one (services/pricing/promo-codes.ts's promoPrice, same
+// formula).
+export function promoPriceOf(price: number, percentOff: number) {
   return {
-    base,
-    promoPrice: Math.min(price, Math.round((base * (100 - percentOff)) / 100)),
+    base: price,
+    promoPrice: Math.round((price * (100 - percentOff)) / 100),
   };
 }
 
@@ -120,11 +115,10 @@ export function promoTerms({
 }
 
 // One formula the code applies to: its name (null when it is the only
-// one), its price and its struck-through price.
+// one) and its price.
 export type PromoFormula = {
   label: string | null;
   price: number;
-  reference: number | null;
 };
 
 // « Ton abonnement à 7 500 F au lieu de 15 000 F. », or one line per
@@ -140,11 +134,7 @@ export function PromoPrices({
   percentOff: number;
 }) {
   if (formulas.length === 1) {
-    const { base, promoPrice } = promoPriceOf(
-      formulas[0].price,
-      formulas[0].reference,
-      percentOff,
-    );
+    const { base, promoPrice } = promoPriceOf(formulas[0].price, percentOff);
     return (
       <p className="text-sm">
         {lead} à{" "}
@@ -158,11 +148,7 @@ export function PromoPrices({
       <p>{lead} :</p>
       <ul className="space-y-0.5">
         {formulas.map((formula) => {
-          const { base, promoPrice } = promoPriceOf(
-            formula.price,
-            formula.reference,
-            percentOff,
-          );
+          const { base, promoPrice } = promoPriceOf(formula.price, percentOff);
           return (
             <li key={formula.label}>
               {formula.label} à{" "}
@@ -197,9 +183,8 @@ export function PromoCountdown({
   // it (same rule as promo-codes.ts's checkPromoCode).
   startsAt: string | null;
   endsAt: string | null;
-  // Each formula's price and struck-through price: the percentage comes
-  // off the latter (services/pricing/promo-codes.ts's promoPrice, same
-  // formula).
+  // Each formula's price: the percentage comes off it (services/pricing/
+  // promo-codes.ts's promoPrice, same formula).
   formulas: PromoFormula[];
 }) {
   const deadline = usePromoDeadline({ windowHours, startsAt, endsAt });

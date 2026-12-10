@@ -28,35 +28,29 @@ export function normalizePromoCode(code: string) {
   return code.trim().toUpperCase();
 }
 
-// The price with a promo code (explicit user decision, 7 December 2026:
-// SAVE80 is 80 % off the struck-through price — 95 000 F → 19 000 F —, the
-// one every page shows next to the price): percentOff comes off that
-// reference price when there is one above the price, else off the price.
-// Never more than the price itself. Mirrored in components/
-// promo-countdown.tsx and the admin card (client side).
-export function promoPrice(
-  price: number,
-  reference: number | null,
-  percentOff: number,
-) {
-  const base = reference !== null && reference > price ? reference : price;
-  return Math.min(price, Math.round((base * (100 - percentOff)) / 100));
+// The price with a promo code: percentOff comes off the price actually
+// charged, never off the struck-through price (explicit user decision,
+// 10 December 2026, replacing the 7 December rule: SAV50 on 45 000 F →
+// 22 500 F). Mirrored in components/promo-countdown.tsx and the admin card
+// (client side).
+export function promoPrice(price: number, percentOff: number) {
+  return Math.round((price * (100 - percentOff)) / 100);
 }
 
 // What the code takes off today's price of the formula, in whole francs.
 // Découverte too since 10 December 2026 (explicit user decision: « il
-// concerne l'abonnement Découverte »), off its own struck-through price.
+// concerne l'abonnement Découverte »), off its own price.
 export async function promoDiscount(
   executor: Executor,
   percentOff: number,
   tier: SubscriptionTier = "PREMIUM",
 ) {
   const prices = await getTierPrices(executor);
-  const [price, reference] =
+  const price =
     tier === "DISCOVERY" && prices.discovery !== null
-      ? [prices.discovery, prices.discoveryRegular]
-      : [prices.premium, prices.premiumRegular];
-  return { price, discount: price - promoPrice(price, reference, percentOff) };
+      ? prices.discovery
+      : prices.premium;
+  return { price, discount: price - promoPrice(price, percentOff) };
 }
 
 const openWhere = () =>
