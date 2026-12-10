@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   SALES_PAGE_LIMITS,
+  listProblems,
   splitLines,
   type CourseSalesPage,
 } from "@/lib/course-sales-page";
@@ -29,6 +30,17 @@ export function EditSalesPageForm({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
+  // Shown while typing, so a line that is too long is found before saving.
+  const outcomeProblems = listProblems(
+    splitLines(outcomes),
+    SALES_PAGE_LIMITS.outcomes,
+    "Ce que tu vas apprendre",
+  );
+  const audienceProblems = listProblems(
+    splitLines(audience),
+    SALES_PAGE_LIMITS.audience,
+    "Pour qui ?",
+  );
 
   function setFaqItem(
     index: number,
@@ -89,6 +101,7 @@ export function EditSalesPageForm({
           }
           className={TEXTAREA}
         />
+        <LineProblems problems={outcomeProblems} />
       </div>
 
       <div className="space-y-2">
@@ -106,6 +119,7 @@ export function EditSalesPageForm({
           }
           className={TEXTAREA}
         />
+        <LineProblems problems={audienceProblems} />
       </div>
 
       <div className="space-y-3">
@@ -174,5 +188,16 @@ export function EditSalesPageForm({
         {pending ? "Enregistrement..." : "Enregistrer"}
       </Button>
     </div>
+  );
+}
+
+function LineProblems({ problems }: { problems: string[] }) {
+  if (problems.length === 0) return null;
+  return (
+    <ul className="text-destructive space-y-1 text-xs">
+      {problems.map((problem) => (
+        <li key={problem}>{problem}</li>
+      ))}
+    </ul>
   );
 }

@@ -13,7 +13,9 @@ export const SALES_PAGE_LIMITS = {
   outcomes: 8,
   audience: 6,
   faq: 10,
-  item: 200,
+  // Raised from 200 (explicit user report, 10 December 2026: a learning
+  // point was refused with no way to tell which one).
+  item: 300,
   answer: 1000,
 } as const;
 
@@ -25,17 +27,36 @@ export function splitLines(text: string): string[] {
     .filter(Boolean);
 }
 
-function cleanList(items: string[], max: number, label: string): string[] {
+// What is wrong with one list, in words the admin can act on: too many
+// lines, or the lines that are too long, quoted by their start. Shared by
+// the form (shown while typing) and the server check. Empty when fine.
+export function listProblems(
+  items: string[],
+  max: number,
+  label: string,
+): string[] {
   const cleaned = items.map((item) => item.trim()).filter(Boolean);
+  const problems: string[] = [];
   if (cleaned.length > max) {
-    throw new Error(`${label} : ${max} lignes au plus.`);
-  }
-  if (cleaned.some((item) => item.length > SALES_PAGE_LIMITS.item)) {
-    throw new Error(
-      `${label} : ${SALES_PAGE_LIMITS.item} caractères au plus par ligne.`,
+    problems.push(
+      `${label} : ${cleaned.length} lignes, ${max} au plus. Chaque retour à la ligne compte pour un point.`,
     );
   }
-  return cleaned;
+  cleaned.forEach((item, index) => {
+    if (item.length > SALES_PAGE_LIMITS.item) {
+      const start = item.length > 50 ? `${item.slice(0, 50)}…` : item;
+      problems.push(
+        `${label}, ligne ${index + 1} (« ${start} ») : ${item.length} caractères, ${SALES_PAGE_LIMITS.item} au plus. Raccourcis-la ou coupe-la en deux lignes.`,
+      );
+    }
+  });
+  return problems;
+}
+
+function cleanList(items: string[], max: number, label: string): string[] {
+  const problems = listProblems(items, max, label);
+  if (problems.length > 0) throw new Error(problems.join(" "));
+  return items.map((item) => item.trim()).filter(Boolean);
 }
 
 // Checks and tidies what the admin sent. Throws a message the admin can

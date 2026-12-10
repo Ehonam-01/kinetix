@@ -53,6 +53,22 @@ describe("course sales page", () => {
         ...EMPTY,
         learningOutcomes: Array.from({ length: 9 }, (_, i) => `Point ${i}`),
       }),
-    ).toThrow("8 lignes au plus");
+    ).toThrow("9 lignes, 8 au plus");
+  });
+
+  it("names the line that is too long", () => {
+    const long = `Comprendre ${"x".repeat(300)}`;
+    expect(() =>
+      normalizeSalesPage({
+        ...EMPTY,
+        learningOutcomes: ["Un point court", long],
+      }),
+    ).toThrow(/ligne 2 \(« Comprendre x+… »\) : 311 caractères, 300 au plus/);
+    expect(
+      normalizeSalesPage({
+        ...EMPTY,
+        learningOutcomes: ["y".repeat(300)],
+      }).learningOutcomes,
+    ).toHaveLength(1);
   });
 });
