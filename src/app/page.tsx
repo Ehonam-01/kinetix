@@ -62,11 +62,11 @@ export const metadata: Metadata = {
 export const revalidate = 600;
 
 export default async function HomePage() {
-  const [courses, launchOffer, discoveryPrice, promo, reviews, testimonials] =
+  const [courses, launchOffer, tierPrices, promo, reviews, testimonials] =
     await Promise.all([
       listPublishedCoursesForMarketing(db, 6),
       getLaunchOffer(db),
-      getTierPrices(db).then((p) => p.discovery),
+      getTierPrices(db),
       // Out of reach: the pricing shows without the promo.
       getFeaturedPromo(db).catch((error) => {
         console.error("Code promo de l'accueil illisible :", error);
@@ -97,7 +97,8 @@ export default async function HomePage() {
         <TestimonialsSection testimonials={testimonials} />
         <PricingSection
           offer={launchOffer}
-          discoveryPrice={discoveryPrice}
+          discoveryPrice={tierPrices.discovery}
+          discoveryRegular={tierPrices.discoveryRegular}
           promo={promo}
         />
         <LearnerAmbassadorSection />

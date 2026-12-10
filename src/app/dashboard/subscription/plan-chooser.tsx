@@ -35,12 +35,22 @@ export function PlanChooser({
   premiumExtra,
   ...panel
 }: {
-  prices: { DISCOVERY: number; PREMIUM: number; premiumRegular: number | null };
+  prices: {
+    DISCOVERY: number;
+    PREMIUM: number;
+    premiumRegular: number | null;
+    discoveryRegular: number | null;
+  };
   initialTier?: Tier;
   // Shown under the cards while Premium is picked (the launch offer).
   premiumExtra?: ReactNode;
 } & Omit<Parameters<typeof SubscriptionPanel>[0], "price" | "plan">) {
   const [picked, setPicked] = useState<Tier | null>(null);
+  // Each formula's struck-through price (never charged), or null.
+  const struck: Record<Tier, number | null> = {
+    PREMIUM: prices.premiumRegular,
+    DISCOVERY: prices.discoveryRegular,
+  };
   // The formula picked on the pricing (« Choisir Découverte » →
   // /register?formule=decouverte), remembered across sign-up and the
   // confirmation email: preselected until the member picks one here.
@@ -93,13 +103,11 @@ export function PlanChooser({
                 <Icon className="text-brand-accent size-4" />
                 {formula.label}
               </span>
-              {value === "PREMIUM" &&
-                prices.premiumRegular !== null &&
-                prices.premiumRegular > prices.PREMIUM && (
-                  <span className="text-muted-foreground -mb-1.5 text-sm tabular-nums line-through">
-                    {formatPrice(prices.premiumRegular)}
-                  </span>
-                )}
+              {struck[value] !== null && struck[value]! > prices[value] && (
+                <span className="text-muted-foreground -mb-1.5 text-sm tabular-nums line-through">
+                  {formatPrice(struck[value]!)}
+                </span>
+              )}
               <span className="text-xl font-bold tabular-nums sm:text-2xl">
                 {formatPrice(prices[value])}
                 <span className="text-muted-foreground text-sm font-normal">

@@ -106,6 +106,7 @@ export default async function BuyCoursePage(
               icon={<Sparkles className="text-brand-accent size-5" />}
               title="Formule Découverte"
               price={prices.discovery!}
+              struck={prices.discoveryRegular}
               points={[
                 "Cette formation incluse",
                 "Toutes les formations Découverte",

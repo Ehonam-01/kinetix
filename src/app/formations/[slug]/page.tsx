@@ -80,7 +80,12 @@ export default async function PublicCoursePage(
       shareUrl={`${getSiteEnv().SITE_URL}/formations/${course.slug ?? course.id}`}
       rating={ratings.get(course.id) ?? null}
       reviews={reviews}
-      subscription={{ premium: offer.premium, discovery: offer.discovery }}
+      subscription={{
+        premium: offer.premium,
+        premiumRegular: offer.premiumRegular,
+        discovery: offer.discovery,
+        discoveryRegular: offer.discoveryRegular,
+      }}
     />
   );
 }

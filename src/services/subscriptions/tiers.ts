@@ -12,6 +12,11 @@ export { TIER_LABEL } from "@/lib/subscription-tiers";
 // by the admin (Paramètres → Tarif de l'abonnement); until it is set,
 // Découverte isn't offered anywhere and Premium is the only formula.
 export const DISCOVERY_PRICE_KEY = "subscription.discovery_price_in_cfa";
+// Découverte's struck-through price (explicit user request, 10 December
+// 2026), like Premium's: shown beside the price, never charged; 0 or unset =
+// nothing struck.
+export const DISCOVERY_REGULAR_PRICE_KEY =
+  "subscription.discovery_regular_price_in_cfa";
 
 export type TierPrices = {
   premium: number;
@@ -19,21 +24,31 @@ export type TierPrices = {
   premiumRegular: number | null;
   // null: Découverte not offered.
   discovery: number | null;
+  // Découverte's struck-through price: only when above its price.
+  discoveryRegular: number | null;
 };
 
 export async function getTierPrices(executor: Executor): Promise<TierPrices> {
-  const [offer, discovery] = await Promise.all([
+  const [offer, rawDiscovery, discoveryRegular] = await Promise.all([
     getLaunchOffer(executor),
     getCurrentParameterValueOrNull(executor, DISCOVERY_PRICE_KEY),
+    getCurrentParameterValueOrNull(executor, DISCOVERY_REGULAR_PRICE_KEY),
   ]);
+  // A Découverte at Premium's price or above would make no sense: not
+  // offered until the admin fixes it.
+  const discovery =
+    rawDiscovery !== null && rawDiscovery > 0 && rawDiscovery < offer.price
+      ? rawDiscovery
+      : null;
   return {
     premium: offer.price,
     premiumRegular: offer.nextPrice,
-    // A Découverte at Premium's price or above would make no sense: not
-    // offered until the admin fixes it.
-    discovery:
-      discovery !== null && discovery > 0 && discovery < offer.price
-        ? discovery
+    discovery,
+    discoveryRegular:
+      discovery !== null &&
+      discoveryRegular !== null &&
+      discoveryRegular > discovery
+        ? discoveryRegular
         : null,
   };
 }

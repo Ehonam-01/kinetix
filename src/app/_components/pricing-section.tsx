@@ -53,10 +53,13 @@ const DISCOVERY_INCLUDED = [
 export function PricingSection({
   offer,
   discoveryPrice = null,
+  discoveryRegular = null,
   promo = null,
 }: {
   offer: LaunchOffer;
   discoveryPrice?: number | null;
+  // Découverte's struck-through price (never charged), or null.
+  discoveryRegular?: number | null;
   promo?: {
     code: string;
     percentOff: number;
@@ -100,6 +103,11 @@ export function PricingSection({
                   <GraduationCap className="text-brand-accent size-5" />
                   <p className="text-lg font-semibold">Découverte</p>
                 </div>
+                {discoveryRegular !== null && (
+                  <p className="text-muted-foreground -mb-4 text-xl font-semibold tabular-nums line-through">
+                    {formatPrice(discoveryRegular)}
+                  </p>
+                )}
                 <p className="flex items-baseline gap-2">
                   <span className="text-4xl font-bold tracking-tight tabular-nums">
                     {formatPrice(discoveryPrice)}

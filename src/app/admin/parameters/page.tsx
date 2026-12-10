@@ -10,7 +10,10 @@ import {
   REGULAR_PRICE_KEY,
 } from "@/services/pricing/launch-offer";
 import { LaunchEndForm } from "./launch-end-form";
-import { DISCOVERY_PRICE_KEY } from "@/services/subscriptions/tiers";
+import {
+  DISCOVERY_PRICE_KEY,
+  DISCOVERY_REGULAR_PRICE_KEY,
+} from "@/services/subscriptions/tiers";
 import { PromoCodesCard } from "./promo-codes-card";
 import { listPromoCodes } from "@/services/pricing/promo-codes";
 import {
@@ -29,6 +32,8 @@ const PARAMETER_LABEL: Record<string, string> = {
   "subscription.price_in_cfa": "Prix de l'abonnement Premium (F CFA)",
   "subscription.discovery_price_in_cfa":
     "Prix de l'abonnement Découverte (F CFA)",
+  "subscription.discovery_regular_price_in_cfa":
+    "Prix barré Découverte (F CFA)",
   "subscription.regular_price_in_cfa": "Prix barré (F CFA)",
   "subscription.business_volume": "Points générés par l'abonnement",
   "withdrawal.minimum_amount": "Montant minimum de retrait (F CFA)",
@@ -54,6 +59,7 @@ const PRICE_CARD_KEYS = new Set([
   PRICE_KEY,
   REGULAR_PRICE_KEY,
   DISCOVERY_PRICE_KEY,
+  DISCOVERY_REGULAR_PRICE_KEY,
 ]);
 
 const PARAMETER_HINT: Record<string, string> = {
@@ -74,15 +80,23 @@ export default async function AdminParametersPage() {
   // re-run on every navigation, so it can't be the only gate (Next.js
   // authentication guide, "Layouts and auth checks").
   await requireAdmin();
-  const [parameters, scheduled, price, regularPrice, promoCodes, discovery] =
-    await Promise.all([
-      listCurrentParameters(db),
-      getScheduledParameterVersion(db, PRICE_KEY),
-      getCurrentParameterValueOrNull(db, PRICE_KEY),
-      getCurrentParameterValueOrNull(db, REGULAR_PRICE_KEY),
-      listPromoCodes(db),
-      getCurrentParameterValueOrNull(db, DISCOVERY_PRICE_KEY),
-    ]);
+  const [
+    parameters,
+    scheduled,
+    price,
+    regularPrice,
+    promoCodes,
+    discovery,
+    discoveryRegular,
+  ] = await Promise.all([
+    listCurrentParameters(db),
+    getScheduledParameterVersion(db, PRICE_KEY),
+    getCurrentParameterValueOrNull(db, PRICE_KEY),
+    getCurrentParameterValueOrNull(db, REGULAR_PRICE_KEY),
+    listPromoCodes(db),
+    getCurrentParameterValueOrNull(db, DISCOVERY_PRICE_KEY),
+    getCurrentParameterValueOrNull(db, DISCOVERY_REGULAR_PRICE_KEY),
+  ]);
   const struckThrough =
     price !== null && regularPrice !== null && regularPrice > price;
   const scheduledEnd = scheduled
@@ -140,6 +154,18 @@ export default async function AdminParametersPage() {
                 0 = formule Découverte non proposée (Premium seul). Doit être
                 inférieur au prix Premium. Le passage au Premium coûte la
                 différence entre les deux prix.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">
+                Prix barré Découverte (F CFA)
+              </p>
+              <EditParameterForm
+                parameterKey={DISCOVERY_REGULAR_PRICE_KEY}
+                currentValue={discoveryRegular ?? 0}
+              />
+              <p className="text-muted-foreground text-xs">
+                0 = rien de barré. Doit être supérieur au prix Découverte.
               </p>
             </div>
           </div>

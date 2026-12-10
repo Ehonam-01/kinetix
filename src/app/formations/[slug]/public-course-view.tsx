@@ -79,8 +79,13 @@ export function PublicCourseView({
   }[];
   // The two formulas as sold today (services/subscriptions/tiers.ts):
   // Premium's price (launch offer included), and Découverte's, or null
-  // while it isn't offered.
-  subscription: { premium: number; discovery: number | null };
+  // while it isn't offered; each with its struck-through price or null.
+  subscription: {
+    premium: number;
+    premiumRegular: number | null;
+    discovery: number | null;
+    discoveryRegular: number | null;
+  };
 }) {
   const { course } = content;
   // The cheapest formula that opens this course (explicit user decision,
@@ -471,6 +476,11 @@ export function PublicCourseView({
                     highlighted={false}
                     title="Formule Découverte"
                     price={formatPrice(subscription.discovery!)}
+                    struck={
+                      subscription.discoveryRegular !== null
+                        ? formatPrice(subscription.discoveryRegular)
+                        : null
+                    }
                     priceNote="par an"
                     items={["Cette formation incluse", ...DISCOVERY_INCLUDES]}
                     href="/register?formule=decouverte"
@@ -483,6 +493,11 @@ export function PublicCourseView({
                     twoFormulas ? "Formule Premium" : `Abonnement ${SITE_NAME}`
                   }
                   price={formatPrice(subscription.premium)}
+                  struck={
+                    subscription.premiumRegular !== null
+                      ? formatPrice(subscription.premiumRegular)
+                      : null
+                  }
                   priceNote="par an"
                   items={["Cette formation incluse", ...SUBSCRIPTION_INCLUDES]}
                   href="/register"

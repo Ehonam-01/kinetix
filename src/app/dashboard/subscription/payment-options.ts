@@ -115,6 +115,7 @@ export async function getPaymentOptions(userId: string) {
             DISCOVERY: tierPrices.discovery,
             PREMIUM: tierPrices.premium,
             premiumRegular: tierPrices.premiumRegular,
+            discoveryRegular: tierPrices.discoveryRegular,
           }
         : null,
     // On Découverte today: going Premium for the difference, expiry
