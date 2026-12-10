@@ -71,7 +71,7 @@ describe("registerUser redirect", () => {
     const result = await registerUser(input, { learnerCourseSlug: "video-ia" });
     expect(result).toEqual({
       error: null,
-      next: "/formations/video-ia/acheter",
+      next: "/formations/video-ia/acheter?seule=1",
     });
   });
 

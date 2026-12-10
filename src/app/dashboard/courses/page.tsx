@@ -126,7 +126,7 @@ export default async function CoursesPage(
                   email confirmation didn't bring them back to its page. */}
               {typeof authUser.user_metadata?.learner_course === "string" ? (
                 <Link
-                  href={`/formations/${encodeURIComponent(authUser.user_metadata.learner_course)}/acheter`}
+                  href={`/formations/${encodeURIComponent(authUser.user_metadata.learner_course)}/acheter?seule=1`}
                   className="text-primary underline"
                 >
                   Finaliser l&apos;achat de ta formation

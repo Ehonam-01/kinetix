@@ -441,7 +441,11 @@ export function PublicCourseView({
               <div
                 className={cn(
                   "mt-5 grid gap-5",
-                  (salePrice !== null || discoveryCourse) && "md:grid-cols-2",
+                  [salePrice !== null, discoveryCourse, true].filter(Boolean)
+                    .length === 3
+                    ? "md:grid-cols-2 xl:grid-cols-3"
+                    : (salePrice !== null || discoveryCourse) &&
+                        "md:grid-cols-2",
                 )}
               >
                 {salePrice !== null && (
@@ -462,10 +466,10 @@ export function PublicCourseView({
                     cta="Acheter la formation"
                   />
                 )}
-                {salePrice === null && discoveryCourse && (
+                {discoveryCourse && (
                   <OfferCard
                     highlighted={false}
-                    title="Découverte"
+                    title="Formule Découverte"
                     price={formatPrice(subscription.discovery!)}
                     priceNote="par an"
                     items={["Cette formation incluse", ...DISCOVERY_INCLUDES]}
@@ -475,7 +479,9 @@ export function PublicCourseView({
                 )}
                 <OfferCard
                   highlighted={salePrice === null}
-                  title={twoFormulas ? "Premium" : `Abonnement ${SITE_NAME}`}
+                  title={
+                    twoFormulas ? "Formule Premium" : `Abonnement ${SITE_NAME}`
+                  }
                   price={formatPrice(subscription.premium)}
                   priceNote="par an"
                   items={["Cette formation incluse", ...SUBSCRIPTION_INCLUDES]}

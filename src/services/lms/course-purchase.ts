@@ -18,7 +18,10 @@ import {
 import { hasCourseAccess, isCourseVisible } from "@/repositories/courses";
 import { createCommissionEvent } from "@/services/mlm/commission";
 import { isSaspayEnabled } from "@/repositories/payment-settings";
-import { hasActiveSubscription } from "@/repositories/subscriptions";
+import {
+  getAccessTier,
+  hasActiveSubscription,
+} from "@/repositories/subscriptions";
 import { resolveSaleAttribution } from "@/services/attribution/resolve-referral";
 import { getActivePaymentProvider } from "@/services/payments/provider-selector";
 import { bictorysSupports } from "@/config/bictorys-country-operators";
@@ -50,6 +53,10 @@ export async function coursePurchaseRefusal(
   }
   if (await hasCourseAccess(executor, profile.id, course.id)) {
     return "Tu as déjà accès à cette formation.";
+  }
+  // A Découverte subscriber on a Premium course: the upgrade, not a sale.
+  if ((await getAccessTier(executor, profile.id)) === "DISCOVERY") {
+    return "Cette formation fait partie de la formule Premium : passe au Premium en payant seulement la différence.";
   }
   // A member who already subscribed once (whose account opens with the
   // subscription): renewing gives back every course.

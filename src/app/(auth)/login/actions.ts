@@ -37,7 +37,7 @@ export async function loginAction(input: unknown, next?: string) {
 
   if (
     typeof next === "string" &&
-    /^\/formations\/[\w-]+\/acheter$/.test(next)
+    /^\/formations\/[\w-]+\/acheter(\?seule=1)?$/.test(next)
   ) {
     redirect(next);
   }

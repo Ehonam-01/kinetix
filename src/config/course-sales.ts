@@ -1,6 +1,7 @@
-// Buying a course on its own (explicit user decision, 9 December 2026:
-// « oublier les achats individuels » — the two formulas, Découverte and
-// Premium, replace it). Switched off rather than removed: each course keeps
-// its sale price in the database, unused, and whatever was bought before
-// stays open to its buyer (repositories/courses.ts's hasCourseAccess).
-export const COURSE_SALES_OPEN = false;
+// Buying a course on its own, alongside the two formulas (explicit user
+// decisions: switched off on 9 December 2026, back on 10 December 2026 —
+// « certains voudront juste acheter une seule formation »). Before paying,
+// the purchase page offers the subscription first, then lets the visitor
+// go on with the course alone (formations/[slug]/acheter). Off: no course
+// is sold on its own, each keeps its sale price in the database unused.
+export const COURSE_SALES_OPEN = true;

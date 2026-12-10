@@ -92,7 +92,7 @@ export async function resendSignupEmailAction(
     return { error: RATE_LIMIT_MESSAGE };
   }
   const next = formation
-    ? `/formations/${encodeURIComponent(formation)}/acheter`
+    ? `/formations/${encodeURIComponent(formation)}/acheter?seule=1`
     : mentorat && isUuid(mentorat)
       ? `/mentorat/${mentorat}`
       : null;

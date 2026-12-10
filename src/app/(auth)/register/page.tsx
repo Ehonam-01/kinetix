@@ -38,7 +38,7 @@ export default async function RegisterPage({
       ? await findPublishedService(db, mentorat)
       : null;
   const learnerNext = learnerCourse
-    ? `/formations/${learnerCourse.slug}/acheter`
+    ? `/formations/${learnerCourse.slug}/acheter?seule=1`
     : mentorService
       ? `/mentorat/${mentorService.id}`
       : null;

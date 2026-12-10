@@ -79,7 +79,9 @@ export function CourseCard({ course }: { course: MarketingCourseSummary }) {
                 </span>
                 <span className="text-sm font-semibold text-green-600">
                   {course.salePrice !== null && course.salePrice < course.price
-                    ? "ou gratuit avec l'abonnement"
+                    ? course.tier === "DISCOVERY"
+                      ? "ou inclus dans Découverte et Premium"
+                      : "ou inclus dans Premium"
                     : course.tier === "DISCOVERY"
                       ? "Inclus dans Découverte et Premium"
                       : "Inclus dans Premium"}

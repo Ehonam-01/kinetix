@@ -42,7 +42,7 @@ export async function registerUser(
   const learnerCourseSlug = extra.learnerCourseSlug ?? null;
   const learnerMentorServiceId = extra.learnerMentorServiceId ?? null;
   const learnerNext = learnerCourseSlug
-    ? `/formations/${learnerCourseSlug}/acheter`
+    ? `/formations/${learnerCourseSlug}/acheter?seule=1`
     : learnerMentorServiceId
       ? `/mentorat/${learnerMentorServiceId}`
       : null;

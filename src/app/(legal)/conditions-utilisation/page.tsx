@@ -199,20 +199,19 @@ export default function ConditionsUtilisationPage() {
           soumise aux règles en vigueur à son ouverture.
         </p>
         <p>
-          <strong>Achat d&apos;une formation seule.</strong> La vente de
-          formations à l&apos;unité a pris fin le 9 décembre 2026. Une formation
-          achetée seule avant cette date reste soumise aux règles suivantes.
-          L&apos;acheteur dispose d&apos;un compte « apprenant » qui donne
-          accès, sans limite de durée, à la ou aux formations achetées, pour le
-          temps où la Plateforme les propose. Ce compte ne donne pas accès aux
-          autres formations, à la communauté, au mentorat ni au programme
-          ambassadeur, et ne permet ni de percevoir de commissions ni
-          d&apos;effectuer de retraits. Le prix d&apos;une formation achetée
-          seule n&apos;est pas déduit d&apos;un Abonnement souscrit ensuite :
-          l&apos;apprenant qui s&apos;abonne paie l&apos;Abonnement à son prix
-          en vigueur, devient Membre et conserve les formations achetées. La
-          politique de remboursement ci-dessus s&apos;applique à cet achat comme
-          à un Abonnement.
+          <strong>Achat d&apos;une formation seule.</strong> Certaines
+          formations peuvent être achetées à l&apos;unité, sans Abonnement, au
+          prix affiché sur leur page, en un seul paiement. L&apos;acheteur
+          dispose d&apos;un compte « apprenant » qui donne accès, sans limite de
+          durée, à la ou aux formations achetées, pour le temps où la Plateforme
+          les propose. Ce compte ne donne pas accès aux autres formations, à la
+          communauté, au mentorat ni au programme ambassadeur, et ne permet ni
+          de percevoir de commissions ni d&apos;effectuer de retraits. Le prix
+          d&apos;une formation achetée seule n&apos;est pas déduit d&apos;un
+          Abonnement souscrit ensuite : l&apos;apprenant qui s&apos;abonne paie
+          l&apos;Abonnement à son prix en vigueur, devient Membre et conserve
+          les formations achetées. La politique de remboursement ci-dessus
+          s&apos;applique à cet achat comme à un Abonnement.
         </p>
       </Section>
 
@@ -247,10 +246,11 @@ export default function ConditionsUtilisationPage() {
           <li>
             L&apos;Ambassadeur perçoit une commission sur les achats réellement
             payés par les personnes qu&apos;il a parrainées : leur premier
-            abonnement, chacun de leurs renouvellements et leur passage de la
-            formule Découverte à la formule Premium. Aucune commission
-            n&apos;est versée pour le simple fait d&apos;inscrire une personne,
-            ni sur une période d&apos;abonnement offerte par la Plateforme.
+            abonnement, chacun de leurs renouvellements, leur passage de la
+            formule Découverte à la formule Premium et les formations achetées à
+            l&apos;unité. Aucune commission n&apos;est versée pour le simple
+            fait d&apos;inscrire une personne, ni sur une période
+            d&apos;abonnement offerte par la Plateforme.
           </li>
           <li>
             La commission sur un renouvellement est versée au Parrain enregistré

@@ -4,7 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
+  Crown,
   Infinity as InfinityIcon,
+  Sparkles,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
@@ -17,6 +19,8 @@ import {
 import { getCurrentUser } from "@/services/auth/current-user";
 import { coursePurchaseRefusal } from "@/services/lms/course-purchase";
 import { CoursePurchaseForm } from "./purchase-form";
+import { getTierPrices } from "@/services/subscriptions/tiers";
+import { formatPrice } from "@/lib/format-price";
 
 export const metadata: Metadata = {
   title: "Acheter la formation",
@@ -26,10 +30,17 @@ export const metadata: Metadata = {
 // One course bought on its own, for life (explicit user decision): sign in
 // or create a learner account first, then pay by mobile money. Read for
 // each visit (the visitor's own account).
+//
+// Before that, the subscription is offered first (explicit user decision,
+// 10 December 2026): the formulas that include this course side by side
+// with the course alone, and « Continuer avec cette formation seule »
+// leads on to the payment (?seule=1).
 export default async function BuyCoursePage(
   props: PageProps<"/formations/[slug]/acheter">,
 ) {
   const { slug } = await props.params;
+  const { seule } = await props.searchParams;
+  const alone = seule === "1";
   const content = await getPublicCourse(db, slug);
   if (!content) notFound();
   // Not sold on its own (any more): the course's own page, where the
@@ -41,9 +52,114 @@ export default async function BuyCoursePage(
   const price = course.salePrice!;
   const coursePath = `/formations/${course.slug ?? course.id}`;
   const here = `${coursePath}/acheter`;
+  const payStep = `${here}?seule=1`;
   const current = await getCurrentUser();
+  const prices = await getTierPrices(db);
+  const discoveryIncludes =
+    course.tier === "DISCOVERY" && prices.discovery !== null;
+  const hasAccess = current
+    ? await hasCourseAccess(db, current.profile.id, course.id)
+    : false;
+  const refusal =
+    current && !hasAccess
+      ? await coursePurchaseRefusal(db, current.profile, course)
+      : null;
 
   let body: React.ReactNode;
+  if (!alone && !refusal && !hasAccess) {
+    // The subscription first: where each formula leads (a visitor signs
+    // up with it preselected, an account goes to its payment page).
+    const formulaHref = (formule: "decouverte" | "premium") =>
+      current
+        ? `/dashboard/subscription?formule=${formule}`
+        : `/register?formule=${formule}`;
+    const extra = prices.premium - price;
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
+        <Link
+          href={coursePath}
+          className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-2 text-sm font-medium"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Retour à la formation
+        </Link>
+        <div className="mt-3 text-center">
+          <p className="text-muted-foreground text-sm">{course.title}</p>
+          <h1 className="font-heading mt-1 text-2xl font-bold text-balance">
+            Avant de payer : et si tu prenais l&apos;abonnement ?
+          </h1>
+          <p className="text-muted-foreground mx-auto mt-2 max-w-lg text-sm">
+            {extra > 0
+              ? `Pour ${formatPrice(extra)} de plus, la formule Premium t'ouvre cette formation et toutes les autres pendant un an.`
+              : "Pour le même prix ou moins, la formule Premium t'ouvre cette formation et toutes les autres pendant un an."}
+          </p>
+        </div>
+
+        <div
+          className={cn(
+            "mt-6 grid gap-4",
+            discoveryIncludes ? "sm:grid-cols-2" : "sm:grid-cols-1",
+          )}
+        >
+          {discoveryIncludes && (
+            <FormulaOffer
+              icon={<Sparkles className="text-brand-accent size-5" />}
+              title="Formule Découverte"
+              price={prices.discovery!}
+              points={[
+                "Cette formation incluse",
+                "Toutes les formations Découverte",
+                "La communauté des membres",
+                "Passage au Premium à tout moment",
+              ]}
+              href={formulaHref("decouverte")}
+              cta="Choisir Découverte"
+            />
+          )}
+          <FormulaOffer
+            highlighted
+            icon={<Crown className="text-brand-accent size-5" />}
+            title="Formule Premium"
+            price={prices.premium}
+            struck={prices.premiumRegular}
+            points={[
+              "Cette formation incluse",
+              "Toutes les formations du catalogue",
+              "Les nouvelles formations de l'année",
+              "La communauté et le programme ambassadeur",
+            ]}
+            href={formulaHref("premium")}
+            cta="Choisir Premium"
+          />
+        </div>
+
+        <div className="bg-card mt-6 flex flex-col items-center gap-3 rounded-2xl border p-5 text-center sm:flex-row sm:text-left">
+          <InfinityIcon
+            aria-hidden="true"
+            className="text-muted-foreground size-6 shrink-0"
+          />
+          <div className="flex-1">
+            <p className="font-semibold">
+              Cette formation seule : {formatPrice(price)}
+            </p>
+            <p className="text-muted-foreground text-sm">
+              Accès à vie à cette formation, en un seul paiement, sans
+              abonnement.
+            </p>
+          </div>
+          <Link
+            href={payStep}
+            className={cn(
+              buttonVariants({ size: "lg", variant: "outline" }),
+              "w-full sm:w-auto",
+            )}
+          >
+            Continuer avec cette formation seule
+          </Link>
+        </div>
+      </div>
+    );
+  }
   if (!current) {
     body = (
       <div className="space-y-3">
@@ -57,7 +173,7 @@ export default async function BuyCoursePage(
           Créer mon compte
         </Link>
         <Link
-          href={`/login?next=${encodeURIComponent(here)}`}
+          href={`/login?next=${encodeURIComponent(payStep)}`}
           className={cn(
             buttonVariants({ size: "lg", variant: "outline" }),
             "w-full",
@@ -67,7 +183,7 @@ export default async function BuyCoursePage(
         </Link>
       </div>
     );
-  } else if (await hasCourseAccess(db, current.profile.id, course.id)) {
+  } else if (hasAccess) {
     body = (
       <div className="space-y-3 text-center">
         <CheckCircle2 className="mx-auto size-10 text-green-600" />
@@ -81,7 +197,6 @@ export default async function BuyCoursePage(
       </div>
     );
   } else {
-    const refusal = await coursePurchaseRefusal(db, current.profile, course);
     body = refusal ? (
       <div className="space-y-3">
         <p className="text-sm">{refusal}</p>
@@ -130,13 +245,77 @@ export default async function BuyCoursePage(
         {body}
         <p className="text-muted-foreground border-t pt-4 text-xs">
           Tu veux tout le catalogue ?{" "}
-          <Link href="/register" className="underline">
-            L&apos;abonnement annuel
+          <Link href={here} className="underline">
+            La formule Premium
           </Link>{" "}
           donne accès à toutes les formations. Le prix de cette formation
           n&apos;en est pas déduit.
         </p>
       </div>
+    </div>
+  );
+}
+
+function FormulaOffer({
+  icon,
+  title,
+  price,
+  struck = null,
+  points,
+  href,
+  cta,
+  highlighted = false,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  price: number;
+  struck?: number | null;
+  points: string[];
+  href: string;
+  cta: string;
+  highlighted?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "bg-card flex flex-col gap-3 rounded-2xl border p-5",
+        highlighted && "border-brand-accent border-2 shadow-lg",
+      )}
+    >
+      <p className="flex items-center gap-2 font-semibold">
+        {icon}
+        {title}
+      </p>
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="text-3xl font-extrabold tabular-nums">
+          {formatPrice(price)}
+        </span>
+        <span className="text-muted-foreground text-sm">/ an</span>
+        {struck !== null && struck > price && (
+          <span className="text-muted-foreground text-sm tabular-nums line-through">
+            {formatPrice(struck)}
+          </span>
+        )}
+      </p>
+      <ul className="space-y-1.5 text-sm">
+        {points.map((point) => (
+          <li key={point} className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+            {point}
+          </li>
+        ))}
+      </ul>
+      <Link
+        href={href}
+        className={cn(
+          buttonVariants({ size: "lg" }),
+          "mt-auto w-full",
+          highlighted &&
+            "bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent/90",
+        )}
+      >
+        {cta}
+      </Link>
     </div>
   );
 }
