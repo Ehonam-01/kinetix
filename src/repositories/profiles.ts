@@ -95,6 +95,7 @@ export async function insertProfileIfMissing(values: {
   username: string;
   wantsAmbassador?: boolean;
   phone?: string | null;
+  country?: string | null;
   goal?: string | null;
   accountType?: "MEMBER" | "LEARNER";
   emailVerifiedAt?: Date | null;

@@ -12,6 +12,7 @@ describe("registerSchema", () => {
     email: "ama@example.com",
     whatsapp: "+228 90 00 00 00",
     password: "supersecret1",
+    country: "Togo",
   };
 
   it("accepts a registration without any pseudo or sponsor", () => {

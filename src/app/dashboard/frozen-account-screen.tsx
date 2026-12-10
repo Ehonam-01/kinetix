@@ -67,6 +67,7 @@ export function FrozenAccountScreen({
         activeProvider={options.activeProvider}
         installments={options.installments}
         otherCountries={options.otherCountries}
+        defaultCountry={options.defaultCountry}
         discountCodeField={options.discountCodeField}
       />
     ) : (
@@ -80,6 +81,7 @@ export function FrozenAccountScreen({
           activeProvider={options.activeProvider}
           installments={options.installments}
           otherCountries={options.otherCountries}
+          defaultCountry={options.defaultCountry}
           discountCodeField={options.discountCodeField}
         />
       </div>

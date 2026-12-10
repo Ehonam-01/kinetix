@@ -156,6 +156,7 @@ export default async function SubscriptionPage() {
               price={upgrade.price}
               activeProvider={activeProvider}
               otherCountries={otherCountries}
+              defaultCountry={options.defaultCountry}
               plan={{ tier: "PREMIUM", upgrade: true }}
             />
           </CardContent>
@@ -199,6 +200,7 @@ export default async function SubscriptionPage() {
               activeProvider={activeProvider}
               installments={installments}
               otherCountries={otherCountries}
+              defaultCountry={options.defaultCountry}
               discountCodeField={options.discountCodeField}
             />
           ) : (
@@ -211,6 +213,7 @@ export default async function SubscriptionPage() {
                 activeProvider={activeProvider}
                 installments={installments}
                 otherCountries={otherCountries}
+                defaultCountry={options.defaultCountry}
                 discountCodeField={options.discountCodeField}
               />
             </>

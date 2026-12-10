@@ -18,6 +18,7 @@ type Method = "MOBILE_MONEY" | "WALLET" | "INSTALLMENTS";
 
 export function SubscriptionPanel({
   price,
+  defaultCountry = null,
   activeProvider,
   installments: installmentsOffer,
   otherCountries = false,
@@ -25,6 +26,8 @@ export function SubscriptionPanel({
   plan,
 }: {
   price: number;
+  // The member's country code (payment-options.ts), preselected.
+  defaultCountry?: string | null;
   // The formula being paid (plan-chooser.tsx); Premium when absent.
   plan?: SubscriptionPlanChoice;
   activeProvider: string;
@@ -130,6 +133,7 @@ export function SubscriptionPanel({
             otherCountries={otherCountries}
             discountCodeField={codeField}
             tier={plan?.tier}
+            defaultCountry={defaultCountry}
             start={(country, operator, phone, otp, address, code) =>
               subscribeAction(
                 country,
@@ -147,6 +151,7 @@ export function SubscriptionPanel({
             price={price}
             discountCodeField={codeField}
             plan={plan}
+            defaultCountry={defaultCountry}
           />
         ) : (
           <MonerooSubscribeButton price={price} plan={plan} />

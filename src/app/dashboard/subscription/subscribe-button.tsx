@@ -27,18 +27,27 @@ export function SubscribeButton({
   price,
   discountCodeField = false,
   plan,
+  defaultCountry = null,
 }: {
   price: number;
   discountCodeField?: boolean;
   // The formula chosen (subscription-panel.tsx), priced again on the
   // server.
   plan?: SubscriptionPlanChoice;
+  // The member's country (payment-options.ts): preselected when Bictorys
+  // covers it.
+  defaultCountry?: string | null;
 }) {
   const router = useRouter();
   const discount = useDiscountCode(price, plan?.tier);
   const toPay = discount.toPay;
   const [pending, startTransition] = useTransition();
-  const [country, setCountry] = useState("");
+  const [country, setCountry] = useState(() =>
+    defaultCountry &&
+    BICTORYS_COUNTRY_OPTIONS.some((c) => c.value === defaultCountry)
+      ? defaultCountry
+      : "",
+  );
   const [operator, setOperator] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);

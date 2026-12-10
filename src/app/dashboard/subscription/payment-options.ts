@@ -16,6 +16,9 @@ import {
 } from "@/services/pricing/launch-offer";
 import { splitPaymentChoices, splitTranches } from "@/lib/split-payment";
 import { getSubscriptionStatus } from "@/repositories/subscriptions";
+import { eq } from "drizzle-orm";
+import { profiles } from "@/db/schema/profiles";
+import { countryCodeFromName } from "@/config/signup-countries";
 import { NEW_INSTALLMENT_PLANS } from "@/config/installments";
 import { getTierPrices, upgradePrice } from "@/services/subscriptions/tiers";
 import {
@@ -47,6 +50,7 @@ export async function getPaymentOptions(userId: string) {
     promoOpen,
     tierPrices,
     status,
+    profile,
   ] = await Promise.all([
     getCurrentParameterValue(db, "subscription.price_in_cfa"),
     getActiveProviderKey(db),
@@ -62,6 +66,10 @@ export async function getPaymentOptions(userId: string) {
     isPromoCodeOpen(db),
     getTierPrices(db),
     getSubscriptionStatus(db, userId),
+    db.query.profiles.findFirst({
+      where: eq(profiles.id, userId),
+      columns: { country: true },
+    }),
   ]);
   const upgradeAmount = upgradePrice(tierPrices);
 
@@ -107,6 +115,10 @@ export async function getPaymentOptions(userId: string) {
 
   return {
     price,
+    // The country given at sign-up (or in the settings), preselected on the
+    // payment form when it offers it (explicit user request, 10 December
+    // 2026); null otherwise.
+    defaultCountry: countryCodeFromName(profile?.country),
     // The two formulas (services/subscriptions/tiers.ts): both prices
     // when Découverte is offered, else null (Premium alone, as before).
     tiers:

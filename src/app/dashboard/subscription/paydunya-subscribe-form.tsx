@@ -50,6 +50,7 @@ export function PaydunyaSubscribeForm({
   discountCodeField = false,
   provider = "PAYDUNYA",
   tier = "PREMIUM",
+  defaultCountry = null,
 }: {
   price: number;
   start?: StartPayment;
@@ -66,6 +67,9 @@ export function PaydunyaSubscribeForm({
   provider?: string;
   // The formula paid for: a promo code comes off its own price.
   tier?: SubscriptionTier;
+  // The member's country (payment-options.ts): preselected when listed
+  // here, else nothing chosen.
+  defaultCountry?: string | null;
 }) {
   const bictorys = provider === "BICTORYS";
   const COUNTRY_OPTIONS = bictorys
@@ -76,7 +80,11 @@ export function PaydunyaSubscribeForm({
     : PAYDUNYA_OPERATORS_BY_COUNTRY;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [country, setCountry] = useState("");
+  const [country, setCountry] = useState(() =>
+    defaultCountry && COUNTRY_OPTIONS.some((c) => c.value === defaultCountry)
+      ? defaultCountry
+      : "",
+  );
   const [operator, setOperator] = useState("");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
