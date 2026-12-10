@@ -682,7 +682,9 @@ function OfferCard({
             variant: highlighted ? "default" : "outline",
           }),
           highlighted && ACCENT_BUTTON,
-          "mt-auto h-12 w-full text-base",
+          // Three cards side by side leave each button narrow: the label
+          // wraps inside it instead of running past its edges.
+          "mt-auto h-auto min-h-12 w-full px-3 py-2.5 text-center text-sm leading-snug whitespace-normal sm:text-base",
         )}
       >
         {cta}
