@@ -5,12 +5,14 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Crown,
   Infinity as InfinityIcon,
   Layers,
   ListChecks,
   Share2,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import type { getPublicCourse } from "@/repositories/courses";
@@ -456,6 +458,7 @@ export function PublicCourseView({
                 {salePrice !== null && (
                   <OfferCard
                     highlighted
+                    icon={InfinityIcon}
                     title="Cette formation seule"
                     price={formatPrice(salePrice)}
                     struck={
@@ -474,6 +477,7 @@ export function PublicCourseView({
                 {discoveryCourse && (
                   <OfferCard
                     highlighted={false}
+                    icon={Sparkles}
                     title="Formule Découverte"
                     price={formatPrice(subscription.discovery!)}
                     struck={
@@ -489,6 +493,7 @@ export function PublicCourseView({
                 )}
                 <OfferCard
                   highlighted={salePrice === null}
+                  icon={Crown}
                   title={
                     twoFormulas ? "Formule Premium" : `Abonnement ${SITE_NAME}`
                   }
@@ -628,6 +633,7 @@ function CourseFacts({
 }
 
 function OfferCard({
+  icon: Icon,
   title,
   price,
   struck = null,
@@ -638,6 +644,9 @@ function OfferCard({
   cta,
   highlighted,
 }: {
+  // Shown with the title in the card's header (explicit user request,
+  // 10 December 2026: « mets en valeur les entêtes »).
+  icon: typeof Crown;
   title: string;
   price: string;
   struck?: string | null;
@@ -655,7 +664,24 @@ function OfferCard({
         highlighted && "border-brand-accent/60 border-2 shadow-lg",
       )}
     >
-      <p className="font-semibold">{title}</p>
+      <div
+        className={cn(
+          "border-border -mx-6 -mt-6 mb-1 flex items-center gap-3 rounded-t-3xl border-b px-6 py-4 sm:-mx-7 sm:-mt-7 sm:px-7",
+          highlighted ? "bg-brand-accent/10" : "bg-muted/50",
+        )}
+      >
+        <span
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-xl",
+            highlighted
+              ? "bg-brand-accent text-brand-accent-foreground"
+              : "bg-brand-accent/15 text-brand-accent",
+          )}
+        >
+          <Icon aria-hidden="true" className="size-5" />
+        </span>
+        <p className="text-lg leading-tight font-bold">{title}</p>
+      </div>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
         <span className="text-3xl font-bold tabular-nums">{price}</span>
         {struck && (
