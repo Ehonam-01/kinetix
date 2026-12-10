@@ -325,4 +325,27 @@ describe("promo codes (pglite, fake provider)", () => {
       promoCode: "TEST50",
     });
   });
+
+  // Explicit user decision, 10 December 2026: SAV50 until 31 December, the
+  // same deadline for everyone (no per-visitor window, no restarting
+  // countdown).
+  it("puts forward a code with a last day and no per-visitor window", async () => {
+    const endsAt = new Date(Date.now() + 5 * 24 * HOUR);
+    await localDb.insert(schema.promoCodes).values({
+      code: "FIN50",
+      percentOff: 50,
+      windowHours: null,
+      endsAt,
+      firstSubscriptionOnly: false,
+    });
+    const { getFeaturedPromo, checkPromoCode } =
+      await import("@/services/pricing/promo-codes");
+    const featured = await getFeaturedPromo(localDb);
+    expect(featured).toMatchObject({ code: "FIN50", windowHours: null });
+    const result = await checkPromoCode(localDb, {
+      userId: await member(),
+      code: "fin50",
+    });
+    expect(result?.ok && result.expiresAt?.getTime()).toBe(endsAt.getTime());
+  });
 });

@@ -63,7 +63,7 @@ export function PricingSection({
   promo?: {
     code: string;
     percentOff: number;
-    windowHours: number;
+    windowHours: number | null;
     startsAt: string | null;
     endsAt: string | null;
     firstSubscriptionOnly: boolean;

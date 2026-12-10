@@ -68,7 +68,8 @@ export async function isPromoCodeOpen(executor: Executor) {
 }
 
 // The code the homepage puts forward with its countdown: the most recent
-// open one with a per-visitor window.
+// open one with a per-visitor window, or with a last day (the countdown
+// then runs to that day, the same for everyone).
 export async function getFeaturedPromo(executor: Executor) {
   const [row] = await executor
     .select({
@@ -81,10 +82,15 @@ export async function getFeaturedPromo(executor: Executor) {
       firstSubscriptionOnly: promoCodes.firstSubscriptionOnly,
     })
     .from(promoCodes)
-    .where(and(openWhere(), isNotNull(promoCodes.windowHours)))
+    .where(
+      and(
+        openWhere(),
+        or(isNotNull(promoCodes.windowHours), isNotNull(promoCodes.endsAt)),
+      ),
+    )
     .orderBy(desc(promoCodes.createdAt))
     .limit(1);
-  if (!row?.windowHours) return null;
+  if (!row) return null;
   return {
     code: row.code,
     percentOff: row.percentOff,

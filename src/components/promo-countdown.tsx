@@ -41,19 +41,25 @@ const nowInSeconds = () => Math.floor(Date.now() / 1000);
 // The end of this visitor's promo window (epoch ms), or null before the
 // browser is known or once it's over — the same rule as promo-codes.ts's
 // checkPromoCode: windowHours from the first visit (or from the promo's
-// first day, if later), never past the promo's last day.
+// first day, if later), never past the promo's last day. Without a
+// per-visitor window, the promo's own last day, the same for everyone
+// (explicit user decision, 10 December 2026: SAV50 until 31 December).
 export function usePromoDeadline({
   windowHours,
   startsAt,
   endsAt,
 }: {
-  windowHours: number;
+  windowHours: number | null;
   startsAt: string | null;
   endsAt: string | null;
 }) {
   const start = useSyncExternalStore(noSubscribe, readOfferStart, noStart);
   const now = useSyncExternalStore(subscribeTick, nowInSeconds, noStart);
   if (start === null || now === null) return null;
+  if (!windowHours) {
+    const end = endsAt ? new Date(endsAt).getTime() : null;
+    return end !== null && end > now * 1000 ? end : null;
+  }
   const windowStart = Math.max(
     Number(start),
     startsAt ? new Date(startsAt).getTime() : 0,
@@ -84,7 +90,7 @@ export function promoTerms({
   endsAt,
   firstSubscriptionOnly,
 }: {
-  windowHours: number;
+  windowHours: number | null;
   endsAt: string | null;
   firstSubscriptionOnly: boolean;
 }) {
@@ -99,18 +105,26 @@ export function promoTerms({
         timeZone: "UTC",
       }).format(last)
     : null;
-  const conditions = [
-    `valable ${windowHours} h à partir de ta première visite`,
-    lastDay ? `jusqu'au ${lastDay} au plus tard` : null,
-    firstSubscriptionOnly ? "sur le premier abonnement" : null,
-  ].filter(Boolean);
+  const conditions = windowHours
+    ? [
+        `valable ${windowHours} h à partir de ta première visite`,
+        lastDay ? `jusqu'au ${lastDay} au plus tard` : null,
+        firstSubscriptionOnly ? "sur le premier abonnement" : null,
+      ]
+    : [
+        lastDay ? `valable jusqu'au ${lastDay} inclus` : null,
+        firstSubscriptionOnly ? "sur le premier abonnement" : null,
+      ];
+  const footnote = conditions.filter(Boolean).join(", ");
   return {
     lead: yearEnd
       ? "Cadeau de fin d'année : ton abonnement"
       : firstSubscriptionOnly
         ? "Ton 1er abonnement"
         : "Ton abonnement",
-    footnote: `Offre personnelle ${conditions.join(", ")}.`,
+    footnote: windowHours
+      ? `Offre personnelle ${footnote}.`
+      : `Offre ${footnote}.`,
   };
 }
 
@@ -178,7 +192,7 @@ export function PromoCountdown({
   code: string;
   firstSubscriptionOnly: boolean;
   percentOff: number;
-  windowHours: number;
+  windowHours: number | null;
   // The promo's first day: a visitor who came before gets their hours from
   // it (same rule as promo-codes.ts's checkPromoCode).
   startsAt: string | null;

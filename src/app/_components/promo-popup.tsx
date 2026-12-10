@@ -15,7 +15,7 @@ import { LaunchOfferPopup, useHomePopup } from "./launch-offer-popup";
 type Promo = {
   code: string;
   percentOff: number;
-  windowHours: number;
+  windowHours: number | null;
   startsAt: string | null;
   endsAt: string | null;
   imageUrl: string | null;
@@ -146,7 +146,7 @@ export function HomePopup({
   formulas: PromoFormula[];
 }) {
   const deadline = usePromoDeadline({
-    windowHours: promo?.windowHours ?? 0,
+    windowHours: promo?.windowHours ?? null,
     startsAt: promo?.startsAt ?? null,
     endsAt: promo?.endsAt ?? null,
   });
