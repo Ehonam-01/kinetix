@@ -17,7 +17,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { trackMarketingEvent } from "@/lib/marketing-events";
 import {
   SIGNUP_COUNTRY_OPTIONS,
-  SIGNUP_OTHER_COUNTRY,
+  SIGNUP_MORE_COUNTRIES,
 } from "@/config/signup-countries";
 
 // The whole registration card: its header (title, "déjà inscrit ?") comes
@@ -62,13 +62,9 @@ export function RegisterForm({
       window.localStorage.setItem(FORMULA_STORAGE_KEY, formule);
     }
   }, []);
-  // The country picked in the list; « Autre pays » shows a field for its
-  // name, the value actually sent.
-  const [countryChoice, setCountryChoice] = useState("");
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -207,38 +203,27 @@ export function RegisterForm({
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="country-choice">Pays</Label>
+            <Label htmlFor="country">Pays</Label>
             <select
-              id="country-choice"
-              value={countryChoice}
-              onChange={(e) => {
-                const next = e.target.value;
-                setCountryChoice(next);
-                const option = SIGNUP_COUNTRY_OPTIONS.find(
-                  (c) => c.value === next,
-                );
-                setValue("country", option?.label ?? "", {
-                  shouldValidate: Boolean(errors.country),
-                });
-              }}
+              id="country"
+              autoComplete="country-name"
               className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-8 w-full rounded-lg border bg-transparent px-2.5 text-base outline-none focus-visible:ring-3 md:text-sm"
+              {...register("country")}
             >
               <option value="">Choisis ton pays</option>
               {SIGNUP_COUNTRY_OPTIONS.map((c) => (
-                <option key={c.value} value={c.value}>
+                <option key={c.value} value={c.label}>
                   {c.label}
                 </option>
               ))}
-              <option value={SIGNUP_OTHER_COUNTRY}>Autre pays</option>
+              <optgroup label="Autres pays">
+                {SIGNUP_MORE_COUNTRIES.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </optgroup>
             </select>
-            {countryChoice === SIGNUP_OTHER_COUNTRY && (
-              <Input
-                id="country"
-                autoComplete="country-name"
-                placeholder="Le nom de ton pays"
-                {...register("country")}
-              />
-            )}
             {errors.country && (
               <p className="text-destructive text-sm">
                 {errors.country.message}

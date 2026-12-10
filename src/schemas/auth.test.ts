@@ -35,6 +35,18 @@ describe("registerSchema", () => {
     expect(result.email).toBe("ama@example.com");
   });
 
+  it("only accepts a country picked from the list", () => {
+    expect(
+      registerSchema.safeParse({ ...base, country: "Gabon" }).success,
+    ).toBe(true);
+    expect(
+      registerSchema.safeParse({ ...base, country: "Ma ville" }).success,
+    ).toBe(false);
+    expect(registerSchema.safeParse({ ...base, country: "" }).success).toBe(
+      false,
+    );
+  });
+
   it("rejects a password shorter than 8 characters", () => {
     expect(
       registerSchema.safeParse({ ...base, password: "short" }).success,
