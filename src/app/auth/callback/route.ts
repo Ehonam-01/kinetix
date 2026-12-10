@@ -1,8 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { db } from "@/db/client";
 import { createClient } from "@/lib/supabase/server";
-import { getSubscriptionStatus } from "@/repositories/subscriptions";
 import { ensureProfile } from "@/services/auth/ensure-profile";
 import {
   createRecoveryProof,
@@ -10,6 +8,7 @@ import {
   RECOVERY_REQUEST_COOKIE_NAME,
   recoveryCookieOptions,
 } from "@/services/auth/password-recovery";
+import { signedInDestination } from "../signed-in-destination";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -30,26 +29,16 @@ export async function GET(request: Request) {
       // being opened in the signup browser. Binary tree placement is
       // deliberately not triggered here: it only happens once the
       // subscription payment is confirmed.
-      const profile = await ensureProfile(data.user);
-
       // A reset link opened in the browser that asked for it (the request
       // cookie), or an old link still carrying next=/reset-password.
       const cookieStore = await cookies();
       const isRecovery =
         next === "/reset-password" ||
         cookieStore.has(RECOVERY_REQUEST_COOKIE_NAME);
-      // A member back from the sign-up confirmation link, not subscribed
-      // yet: straight to payment, the purchase they were finishing
-      // (explicit user request, 9 December 2026), not the dashboard.
-      let destination = isRecovery ? "/reset-password" : next;
-      if (
-        !isRecovery &&
-        !rawNext &&
-        profile?.accountType === "MEMBER" &&
-        !(await getSubscriptionStatus(db, data.user.id)).active
-      ) {
-        destination = "/dashboard/subscription";
-      }
+      // The profile is created on the way (signed-in-destination.ts).
+      let destination = "/reset-password";
+      if (isRecovery) await ensureProfile(data.user);
+      else destination = await signedInDestination(data.user, rawNext);
       const response = NextResponse.redirect(`${origin}${destination}`);
       // Coming from a password-recovery email: the reset form will only
       // accept a new password with this proof (services/auth/

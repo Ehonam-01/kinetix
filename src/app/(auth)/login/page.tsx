@@ -32,7 +32,18 @@ export default async function LoginPage({
       <CardContent className="space-y-4">
         {error === "auth_callback_failed" && (
           <p className="text-destructive text-sm">
-            Le lien utilisé est invalide ou a expiré. Réessaie.
+            Ce lien n&apos;a pas pu t&apos;ouvrir ta session ici : il a
+            peut-être déjà servi, ou il a été ouvert dans un autre navigateur
+            que celui de ton inscription. Si tu venais de confirmer ton adresse,
+            elle est sans doute confirmée : connecte-toi avec ton e-mail et ton
+            mot de passe.
+          </p>
+        )}
+        {error === "confirm_failed" && (
+          <p className="text-destructive text-sm">
+            Ce lien de confirmation a expiré ou a déjà servi. Si ton adresse est
+            déjà confirmée, connecte-toi simplement avec ton e-mail et ton mot
+            de passe.
           </p>
         )}
         {error === "session_expired" && (
