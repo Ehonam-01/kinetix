@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SubscriptionTier } from "@/db/schema/subscription-tier";
+import { LaunchCountdown } from "@/components/launch-countdown";
 import { checkDiscountCodeAction } from "./actions";
 
 // The « Code promo » field of a payment form: the code typed, checked
@@ -82,20 +83,28 @@ export function DiscountCodeField({
       {discount !== null && (
         <p className="text-sm text-green-600">
           {discount.amount.toLocaleString("fr-FR")} F déduits : tu paies{" "}
-          <strong>{toPay.toLocaleString("fr-FR")} F</strong>
-          {discount.expiresAt &&
-            `, code valable jusqu'au ${new Date(
-              discount.expiresAt,
-            ).toLocaleString("fr-FR", {
-              day: "numeric",
-              month: "long",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}`}
-          .
+          <strong>{toPay.toLocaleString("fr-FR")} F</strong>.
         </p>
       )}
+      {discount?.expiresAt && <CodeExpiry expiresAt={discount.expiresAt} />}
       {error && <p className="text-destructive text-sm">{error}</p>}
+    </div>
+  );
+}
+
+// How long the code still works, counting down (explicit user request,
+// 10 December 2026: « ton code expire dans 3 jours » with a countdown
+// rather than a date). Shared by both payment forms.
+export function CodeExpiry({ expiresAt }: { expiresAt: string }) {
+  return (
+    <div className="space-y-1.5 rounded-lg border border-green-600/30 bg-green-600/5 p-3 text-center">
+      <p className="text-sm font-medium">Ton code expire dans :</p>
+      <LaunchCountdown
+        endsAt={expiresAt}
+        label="Temps restant pour utiliser ton code promo"
+        boxClassName="bg-green-600/15"
+        labelClassName="text-muted-foreground"
+      />
     </div>
   );
 }

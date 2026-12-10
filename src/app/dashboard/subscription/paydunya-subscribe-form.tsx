@@ -1,5 +1,6 @@
 "use client";
 
+import { CodeExpiry } from "./discount-code-field";
 import type { SubscriptionTier } from "@/db/schema/subscription-tier";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -421,19 +422,10 @@ export function PaydunyaSubscribeForm({
           {discount !== null && (
             <p className="text-sm text-green-600">
               {discount.amount.toLocaleString("fr-FR")} F déduits : tu paies{" "}
-              <strong>{toPay.toLocaleString("fr-FR")} F</strong>
-              {discount.expiresAt &&
-                `, code valable jusqu'au ${new Date(
-                  discount.expiresAt,
-                ).toLocaleString("fr-FR", {
-                  day: "numeric",
-                  month: "long",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}`}
-              .
+              <strong>{toPay.toLocaleString("fr-FR")} F</strong>.
             </p>
           )}
+          {discount?.expiresAt && <CodeExpiry expiresAt={discount.expiresAt} />}
           {codeError && <p className="text-destructive text-sm">{codeError}</p>}
         </div>
       )}
