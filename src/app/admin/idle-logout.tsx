@@ -24,7 +24,7 @@ function writeShared(at: number) {
   }
 }
 
-// An hour without touching the admin (explicit user decision): the page
+// 8 hours without touching the admin (explicit user decision): the page
 // goes to the sign-out itself, rather than waiting for the next click to
 // find the session over. Activity that loads nothing (reading, typing) is
 // reported to the server now and then, so the server's own count

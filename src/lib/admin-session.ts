@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { ADMIN_IDLE_MS } from "./admin-session-timing";
 
-// An admin session ends after an hour without activity, and when the
+// An admin session ends after 8 hours without activity, and when the
 // browser is closed (explicit user decision): the admin account validates
 // withdrawals and sets commission rates, so a session left open on a
 // shared or unattended computer mustn't stay usable.

@@ -105,7 +105,7 @@ async function verifyCode(
     code: code.data,
   });
   if (error) return { error: "Code incorrect ou expiré." };
-  // The admin session starts: an hour without activity or the browser
+  // The admin session starts: 8 hours without activity or the browser
   // closed ends it (lib/admin-session.ts).
   (await cookies()).set(
     ADMIN_SESSION_COOKIE,

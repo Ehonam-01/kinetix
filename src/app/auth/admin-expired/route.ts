@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ADMIN_SESSION_COOKIE } from "@/lib/admin-session";
 import { createClient } from "@/lib/supabase/server";
 
-// Where an admin session goes once it has ended (an hour without activity
+// Where an admin session goes once it has ended (8 hours without activity
 // or the browser closed, lib/admin-session.ts): signed out here, where
 // cookies can be written, then back to the login page. "local": only this
 // browser's session; the admin's other devices keep theirs.
