@@ -4,6 +4,7 @@ import { formatDuration } from "@/lib/utils";
 import { TierBadge } from "@/components/course/tier-badge";
 import type { MarketingCourseSummary } from "@/repositories/courses";
 import { formatPrice } from "@/lib/format-price";
+import { ComingSoonBadge } from "@/components/course/coming-soon-badge";
 
 export function CourseCard({ course }: { course: MarketingCourseSummary }) {
   return (
@@ -28,6 +29,11 @@ export function CourseCard({ course }: { course: MarketingCourseSummary }) {
           </span>
         )}
         <TierBadge tier={course.tier} className="absolute top-3 right-3" />
+        {/* Marked by the admin (explicit user request, 10 December 2026:
+            shown on the site too, not only to members). */}
+        {course.comingSoon && (
+          <ComingSoonBadge className="absolute bottom-3 left-3" />
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">

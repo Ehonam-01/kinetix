@@ -27,6 +27,7 @@ import { StarRatingDisplay } from "@/components/star-rating";
 import { formatPrice } from "@/lib/format-price";
 import { getVideoEmbedUrl } from "@/lib/video-embed";
 import { HERO_CTA_ID, StickyBuyBar } from "./sticky-buy-bar";
+import { ComingSoonBadge } from "@/components/course/coming-soon-badge";
 import { CoursePreviewVideo } from "./course-preview-video";
 import { PublicCourseOutline } from "./public-course-outline";
 
@@ -204,11 +205,14 @@ export function PublicCourseView({
             the rest. */}
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-8">
           <header className="rounded-3xl bg-neutral-900 p-6 text-white sm:p-8 lg:col-start-1 dark:border dark:border-white/10">
-            {course.category && (
-              <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium">
-                {course.category}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {course.category && (
+                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium">
+                  {course.category}
+                </span>
+              )}
+              {course.comingSoon && <ComingSoonBadge />}
+            </div>
             <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
               {course.title}
             </h1>

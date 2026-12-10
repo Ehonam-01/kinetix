@@ -456,6 +456,8 @@ export type MarketingCourseSummary = {
   salePrice: number | null;
   // The formula that opens it.
   tier: SubscriptionTier;
+  // Marked « bientôt disponible » by the admin: listed, not open yet.
+  comingSoon: boolean;
   thumbnailUrl: string | null;
   durationMinutes: number | null;
   moduleCount: number;
@@ -525,6 +527,7 @@ export async function listPublishedCoursesForMarketing(
     price: course.price,
     salePrice: COURSE_SALES_OPEN ? course.salePrice : null,
     tier: course.tier,
+    comingSoon: course.comingSoon,
     thumbnailUrl: course.thumbnailUrl,
     durationMinutes: course.durationMinutes,
     moduleCount: moduleCountByCourse.get(course.id) ?? 0,
