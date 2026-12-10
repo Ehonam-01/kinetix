@@ -166,6 +166,20 @@ export function RegisterForm({
             )}
           </div>
           <div className="space-y-2">
+            <Label htmlFor="password">Mot de passe</Label>
+            <PasswordInput
+              id="password"
+              autoComplete="new-password"
+              placeholder="8 caractères minimum"
+              {...register("password")}
+            />
+            {errors.password && (
+              <p className="text-destructive text-sm">
+                {errors.password.message}
+              </p>
+            )}
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="whatsapp">Numéro WhatsApp</Label>
             <Input
               id="whatsapp"
@@ -178,20 +192,6 @@ export function RegisterForm({
             {errors.whatsapp && (
               <p className="text-destructive text-sm">
                 {errors.whatsapp.message}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Mot de passe</Label>
-            <PasswordInput
-              id="password"
-              autoComplete="new-password"
-              placeholder="8 caractères minimum"
-              {...register("password")}
-            />
-            {errors.password && (
-              <p className="text-destructive text-sm">
-                {errors.password.message}
               </p>
             )}
           </div>
