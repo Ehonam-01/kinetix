@@ -12,7 +12,6 @@ describe("registerSchema", () => {
     email: "ama@example.com",
     whatsapp: "+228 90 00 00 00",
     password: "supersecret1",
-    country: "Togo",
   };
 
   it("accepts a registration without any pseudo or sponsor", () => {
@@ -33,18 +32,6 @@ describe("registerSchema", () => {
     });
     expect(result.fullName).toBe("Ama Koffi");
     expect(result.email).toBe("ama@example.com");
-  });
-
-  it("only accepts a country picked from the list", () => {
-    expect(
-      registerSchema.safeParse({ ...base, country: "Gabon" }).success,
-    ).toBe(true);
-    expect(
-      registerSchema.safeParse({ ...base, country: "Ma ville" }).success,
-    ).toBe(false);
-    expect(registerSchema.safeParse({ ...base, country: "" }).success).toBe(
-      false,
-    );
   });
 
   it("rejects a password shorter than 8 characters", () => {

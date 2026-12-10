@@ -15,10 +15,6 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { trackMarketingEvent } from "@/lib/marketing-events";
-import {
-  SIGNUP_COUNTRY_OPTIONS,
-  SIGNUP_MORE_COUNTRIES,
-} from "@/config/signup-countries";
 
 // The whole registration card: its header (title, "déjà inscrit ?") comes
 // from the server page and gives way to a welcome screen once the account
@@ -68,10 +64,7 @@ export function RegisterForm({
     formState: { errors },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      sponsorUsername: defaultSponsorUsername ?? "",
-      country: "",
-    },
+    defaultValues: { sponsorUsername: defaultSponsorUsername ?? "" },
   });
 
   function onSubmit(values: RegisterInput) {
@@ -199,34 +192,6 @@ export function RegisterForm({
             {errors.whatsapp && (
               <p className="text-destructive text-sm">
                 {errors.whatsapp.message}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="country">Pays</Label>
-            <select
-              id="country"
-              autoComplete="country-name"
-              className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-8 w-full rounded-lg border bg-transparent px-2.5 text-base outline-none focus-visible:ring-3 md:text-sm"
-              {...register("country")}
-            >
-              <option value="">Choisis ton pays</option>
-              {SIGNUP_COUNTRY_OPTIONS.map((c) => (
-                <option key={c.value} value={c.label}>
-                  {c.label}
-                </option>
-              ))}
-              <optgroup label="Autres pays">
-                {SIGNUP_MORE_COUNTRIES.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-            {errors.country && (
-              <p className="text-destructive text-sm">
-                {errors.country.message}
               </p>
             )}
           </div>

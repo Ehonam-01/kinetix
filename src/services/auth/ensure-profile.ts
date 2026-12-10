@@ -67,10 +67,6 @@ export async function ensureProfile(user: User) {
       : null,
   );
 
-  const parsedCountry = registerSchema.shape.country.safeParse(
-    user.user_metadata?.country,
-  );
-
   const profile = await insertProfileIfMissing({
     id: user.id,
     fullName: parsedFullName.success ? parsedFullName.data : "",
@@ -79,7 +75,6 @@ export async function ensureProfile(user: User) {
       : `membre_${user.id.slice(0, 8)}`,
     wantsAmbassador,
     phone,
-    country: parsedCountry.success ? parsedCountry.data : null,
     goal: isGoalValue(user.user_metadata?.goal)
       ? user.user_metadata.goal
       : null,

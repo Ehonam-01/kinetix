@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { SIGNUP_COUNTRY_NAMES } from "@/config/signup-countries";
 import { toWhatsappDigits, WHATSAPP_FORMAT_ERROR } from "@/lib/whatsapp";
 
 export const usernameSchema = z
@@ -28,14 +27,6 @@ export const registerSchema = z.object({
     return digits;
   }),
   password: z.string().min(8, "8 caractères minimum").max(72),
-  // The country's name (config/signup-countries.ts), stored on the profile
-  // and preselected on the payment form.
-  country: z
-    .string()
-    .refine(
-      (value) => SIGNUP_COUNTRY_NAMES.includes(value),
-      "Choisis ton pays",
-    ),
   // The sponsor's pseudo, from the page (?sponsor= link or the referral
   // link cookie), not typed. Empty: the visitor came on their own and is
   // attached to the platform's own account, the root of the network

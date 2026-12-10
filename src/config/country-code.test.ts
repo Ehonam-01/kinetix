@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countryCodeFromName } from "./signup-countries";
+import { countryCodeFromName } from "./country-code";
 
 describe("countryCodeFromName", () => {
   it("finds the payment form's code from the name on the profile", () => {

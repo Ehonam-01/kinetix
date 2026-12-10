@@ -37,7 +37,7 @@ export async function registerUser(
     learnerMentorServiceId?: string | null;
   } = {},
 ) {
-  const { fullName, email, whatsapp, password, country, sponsorUsername } =
+  const { fullName, email, whatsapp, password, sponsorUsername } =
     registerSchema.parse(input);
   const learnerCourseSlug = extra.learnerCourseSlug ?? null;
   const learnerMentorServiceId = extra.learnerMentorServiceId ?? null;
@@ -90,7 +90,6 @@ export async function registerUser(
         sponsor_id: sponsorId,
         wants_ambassador: wantsAmbassador,
         whatsapp,
-        country,
         ...(extra.goal ? { goal: extra.goal } : {}),
         // Kept with the account: the new member came without any referral
         // link (the answer to a member claiming them later).

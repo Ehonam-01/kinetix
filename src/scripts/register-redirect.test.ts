@@ -38,7 +38,6 @@ const input = {
   email: "kana@example.test",
   whatsapp: "+22890000000",
   password: "Un-mot-de-passe-solide-2026",
-  country: "Togo",
   sponsorUsername: "parrain",
 };
 

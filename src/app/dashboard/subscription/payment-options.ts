@@ -18,7 +18,7 @@ import { splitPaymentChoices, splitTranches } from "@/lib/split-payment";
 import { getSubscriptionStatus } from "@/repositories/subscriptions";
 import { eq } from "drizzle-orm";
 import { profiles } from "@/db/schema/profiles";
-import { countryCodeFromName } from "@/config/signup-countries";
+import { countryCodeFromName } from "@/config/country-code";
 import { NEW_INSTALLMENT_PLANS } from "@/config/installments";
 import { getTierPrices, upgradePrice } from "@/services/subscriptions/tiers";
 import {
@@ -115,7 +115,7 @@ export async function getPaymentOptions(userId: string) {
 
   return {
     price,
-    // The country given at sign-up (or in the settings), preselected on the
+    // The country the member set in their settings (« Pays »), preselected on the
     // payment form when it offers it (explicit user request, 10 December
     // 2026); null otherwise.
     defaultCountry: countryCodeFromName(profile?.country),
