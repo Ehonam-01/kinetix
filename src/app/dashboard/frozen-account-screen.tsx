@@ -87,12 +87,10 @@ export function FrozenAccountScreen({
       </div>
     );
   const expired = options.expiredPlan;
-  // The outside way to pay (shop + WhatsApp proof) sits apart from the
+  // The other way to pay (write to us on WhatsApp) sits apart from the
   // form, under an « OU » divider (explicit user request, 9 December 2026:
   // inside the card it read as one more step of the form to fill in).
-  const otherWay =
-    !blocked &&
-    Boolean(options.supportWhatsapp || options.alternativePaymentUrl);
+  const otherWay = !blocked && Boolean(options.supportWhatsapp);
 
   return (
     <div className="from-primary/15 via-background to-accent/40 flex min-h-screen flex-col items-center justify-center gap-6 bg-linear-to-br p-4">
@@ -150,7 +148,6 @@ export function FrozenAccountScreen({
             <CountrySupportHint
               whatsapp={options.supportWhatsapp}
               context="paiement"
-              alternativePaymentUrl={options.alternativePaymentUrl}
             />
           </div>
         </div>
