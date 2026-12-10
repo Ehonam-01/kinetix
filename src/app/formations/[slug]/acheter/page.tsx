@@ -127,7 +127,7 @@ export default async function BuyCoursePage(
               "Cette formation incluse",
               "Toutes les formations du catalogue",
               "Les nouvelles formations de l'année",
-              "La communauté et le programme ambassadeur",
+              "La communauté et ton espace affilié",
             ]}
             href={formulaHref("premium")}
             cta="Choisir Premium"

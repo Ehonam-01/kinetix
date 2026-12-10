@@ -56,7 +56,7 @@ export default async function SubscriptionPage() {
         {isLearner && (
           <p className="mt-2 text-sm">
             En t&apos;abonnant, tu deviens membre : tout le catalogue, la
-            communauté, le mentorat et le programme ambassadeur. Tu gardes les
+            communauté, le mentorat et ton espace affilié. Tu gardes les
             formations que tu as achetées ; leur prix n&apos;est pas déduit de
             l&apos;abonnement.
           </p>

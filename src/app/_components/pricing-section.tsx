@@ -24,14 +24,14 @@ const PREMIUM_INCLUDED = [
   "Autant de formations que tu veux, à ton rythme",
   "Des quiz pour valider chaque étape, ta progression sauvegardée",
   "La communauté des membres sur WhatsApp et Discord",
-  "L'accès au programme ambassadeur, si tu le souhaites",
+  "Ton espace affilié, avec ton lien à partager",
 ];
 
 const DISCOVERY_INCLUDED = [
   "Les formations Découverte, repérées dans le catalogue",
   "Des quiz pour valider chaque étape, ta progression sauvegardée",
   "La communauté des membres sur WhatsApp et Discord",
-  "L'accès au programme ambassadeur, si tu le souhaites",
+  "Ton espace affilié, avec ton lien à partager",
   "Passage au Premium à tout moment, en payant la différence",
 ];
 
