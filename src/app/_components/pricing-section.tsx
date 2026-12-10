@@ -48,8 +48,8 @@ const DISCOVERY_INCLUDED = [
 // for after the launch, struck through, and — once the admin has
 // programmed the end date — the last day, a countdown and the amount saved.
 // A promo code with a per-visitor window (services/pricing/promo-codes.ts's
-// getFeaturedPromo, e.g. SAVE80): its price and countdown on top, on
-// Premium only (the codes apply to it alone).
+// getFeaturedPromo, e.g. SAVE50): its prices and countdown in a block of
+// its own above the cards, for both formulas.
 export function PricingSection({
   offer,
   discoveryPrice = null,
@@ -87,6 +87,35 @@ export function PricingSection({
             </h2>
           </div>
         </Reveal>
+
+        {/* The promo code on its own, above the formulas it applies to
+            (explicit user request, 10 December 2026: no longer inside the
+            Premium card). */}
+        {promo && (
+          <Reveal delayMs={50}>
+            <div className="mx-auto mt-10 max-w-xl">
+              <PromoCountdown
+                {...promo}
+                formulas={[
+                  ...(discoveryPrice !== null
+                    ? [
+                        {
+                          label: "Découverte",
+                          price: discoveryPrice,
+                          reference: discoveryRegular,
+                        },
+                      ]
+                    : []),
+                  {
+                    label: discoveryPrice !== null ? "Premium" : null,
+                    price,
+                    reference: regularPrice,
+                  },
+                ]}
+              />
+            </div>
+          </Reveal>
+        )}
 
         <Reveal delayMs={100}>
           <div
@@ -162,13 +191,6 @@ export function PricingSection({
               <p className="text-muted-foreground -mt-2 text-sm">
                 Soit environ {formatPrice(perMonth)} par mois, par mobile money.
               </p>
-              {promo && (
-                <PromoCountdown
-                  {...promo}
-                  price={price}
-                  reference={regularPrice}
-                />
-              )}
               {launchOffer && endsAt && (
                 <div className="border-brand-accent/40 bg-background/70 space-y-3 rounded-2xl border p-4 text-center">
                   <p className="flex items-center justify-center gap-1.5 text-sm font-semibold">

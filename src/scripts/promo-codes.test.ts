@@ -288,4 +288,40 @@ describe("promo codes (pglite, fake provider)", () => {
     const [save80] = await listPromoCodes(localDb);
     expect(save80).toMatchObject({ code: "SAVE80", uses: 0 });
   });
+
+  // Explicit user decision, 10 December 2026: the promo applies to
+  // Découverte too, off its own struck-through price; never to an upgrade.
+  it("applies to Découverte off its own struck-through price", async () => {
+    await localDb.insert(schema.promoCodes).values({
+      code: "TEST50",
+      percentOff: 50,
+      firstSubscriptionOnly: false,
+    });
+    await localDb.insert(schema.parameterVersions).values([
+      { parameterKey: "subscription.discovery_price_in_cfa", value: 15000 },
+      {
+        parameterKey: "subscription.discovery_regular_price_in_cfa",
+        value: 25000,
+      },
+    ]);
+    const { initiateSubscriptionPayment } =
+      await import("@/services/subscriptions/initiate-subscription-payment");
+    const { payment } = await initiateSubscriptionPayment({
+      buyerUserId: await member(),
+      email: "m@example.test",
+      fullName: "Membre Test",
+      returnUrl: "https://kinetix.example/dashboard/subscription",
+      country: "TG",
+      operator: "TOGOCELL",
+      phone: "22890000000",
+      discountCode: "test50",
+      tier: "DISCOVERY",
+    });
+    // 50 % off 25 000 F.
+    expect(payment.amount).toBe(12500);
+    expect(payment.metadata).toMatchObject({
+      tier: "DISCOVERY",
+      promoCode: "TEST50",
+    });
+  });
 });

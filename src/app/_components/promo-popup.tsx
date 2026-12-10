@@ -4,11 +4,11 @@ import { X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { LaunchCountdown } from "@/components/launch-countdown";
 import {
-  promoPriceOf,
+  PromoPrices,
   promoTerms,
   usePromoDeadline,
+  type PromoFormula,
 } from "@/components/promo-countdown";
-import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
 import { LaunchOfferPopup, useHomePopup } from "./launch-offer-popup";
 
@@ -47,14 +47,12 @@ function PromoPopup({
   promo,
   imageUrl,
   deadline,
-  price,
-  reference,
+  formulas,
 }: {
   promo: Promo;
   imageUrl: string;
   deadline: number;
-  price: number;
-  reference: number | null;
+  formulas: PromoFormula[];
 }) {
   const { open, ctaRef, close, remember } = useHomePopup(
     `kx-promo-popup-dismissed:${promo.code}:${imageUrl}`,
@@ -62,7 +60,6 @@ function PromoPopup({
     PROMO_OPEN_AFTER_MS,
   );
   if (!open) return null;
-  const { base, promoPrice } = promoPriceOf(price, reference, promo.percentOff);
   const terms = promoTerms(promo);
 
   return (
@@ -98,11 +95,11 @@ function PromoPopup({
             -{promo.percentOff} % avec le code{" "}
             <span className="text-red-600 dark:text-red-400">{promo.code}</span>
           </h2>
-          <p className="text-sm">
-            {terms.lead}{" "}
-            <strong className="text-base">{formatPrice(promoPrice)}</strong> au
-            lieu de {formatPrice(base)}.
-          </p>
+          <PromoPrices
+            lead={terms.lead}
+            formulas={formulas}
+            percentOff={promo.percentOff}
+          />
           <LaunchCountdown
             endsAt={new Date(deadline).toISOString()}
             label="Temps restant pour utiliser ton code promo"
@@ -141,11 +138,12 @@ function PromoPopup({
 export function HomePopup({
   promo,
   launch,
-  price,
+  formulas,
 }: {
   promo: Promo | null;
   launch: Launch;
-  price: number;
+  // The formulas the code applies to (Découverte when offered, Premium).
+  formulas: PromoFormula[];
 }) {
   const deadline = usePromoDeadline({
     windowHours: promo?.windowHours ?? 0,
@@ -158,8 +156,7 @@ export function HomePopup({
         promo={promo}
         imageUrl={promo.imageUrl ?? DEFAULT_PROMO_IMAGE}
         deadline={deadline}
-        price={price}
-        reference={launch?.nextPrice ?? null}
+        formulas={formulas}
       />
     );
   }

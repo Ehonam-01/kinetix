@@ -42,9 +42,11 @@ export function SubscriptionPanel({
     tranches: [number, number, number] | null;
   };
 }) {
-  // Codes and the cagnotte belong to a full Premium year only; an upgrade
-  // is paid by mobile money only (no wallet).
+  // The cagnotte belongs to a full Premium year only; promo codes to a full
+  // year of either formula (explicit user decision, 10 December 2026); an
+  // upgrade is paid by mobile money only (no wallet), without a code.
   const fullPremium = !plan || (plan.tier === "PREMIUM" && !plan.upgrade);
+  const codeField = discountCodeField && !plan?.upgrade;
   const installments = fullPremium ? installmentsOffer : undefined;
   // A member who already started a cagnotte lands back on it.
   const [method, setMethod] = useState<Method>(
@@ -126,7 +128,8 @@ export function SubscriptionPanel({
           <PaydunyaSubscribeForm
             price={price}
             otherCountries={otherCountries}
-            discountCodeField={discountCodeField && fullPremium}
+            discountCodeField={codeField}
+            tier={plan?.tier}
             start={(country, operator, phone, otp, address, code) =>
               subscribeAction(
                 country,
@@ -142,7 +145,7 @@ export function SubscriptionPanel({
         ) : activeProvider === "BICTORYS" ? (
           <SubscribeButton
             price={price}
-            discountCodeField={discountCodeField && fullPremium}
+            discountCodeField={codeField}
             plan={plan}
           />
         ) : (

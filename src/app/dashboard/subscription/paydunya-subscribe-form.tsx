@@ -1,5 +1,6 @@
 "use client";
 
+import type { SubscriptionTier } from "@/db/schema/subscription-tier";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Lock } from "lucide-react";
@@ -48,6 +49,7 @@ export function PaydunyaSubscribeForm({
   otherCountries = false,
   discountCodeField = false,
   provider = "PAYDUNYA",
+  tier = "PREMIUM",
 }: {
   price: number;
   start?: StartPayment;
@@ -62,6 +64,8 @@ export function PaydunyaSubscribeForm({
   // countries and operators are offered (no Cameroun, Expresso, Wizall,
   // Djamo or Celtiis Cash, which only PayDunya takes).
   provider?: string;
+  // The formula paid for: a promo code comes off its own price.
+  tier?: SubscriptionTier;
 }) {
   const bictorys = provider === "BICTORYS";
   const COUNTRY_OPTIONS = bictorys
@@ -150,7 +154,7 @@ export function PaydunyaSubscribeForm({
     setCodeError(null);
     if (!discountCode.trim()) return;
     startTransition(async () => {
-      const result = await checkDiscountCodeAction(discountCode);
+      const result = await checkDiscountCodeAction(discountCode, tier);
       if (result.error !== null) setCodeError(result.error);
       else setDiscount(result);
     });

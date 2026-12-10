@@ -111,7 +111,22 @@ export default async function HomePage() {
           launch offer (promo-popup.tsx). */}
       <HomePopup
         promo={promo}
-        price={launchOffer.price}
+        formulas={[
+          ...(tierPrices.discovery !== null
+            ? [
+                {
+                  label: "Découverte",
+                  price: tierPrices.discovery,
+                  reference: tierPrices.discoveryRegular,
+                },
+              ]
+            : []),
+          {
+            label: tierPrices.discovery !== null ? "Premium" : null,
+            price: launchOffer.price,
+            reference: launchOffer.nextPrice,
+          },
+        ]}
         launch={
           launchOffer.nextPrice !== null
             ? {

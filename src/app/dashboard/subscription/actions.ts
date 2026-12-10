@@ -149,6 +149,7 @@ export async function subscribeAction(
 // discount.ts): what it takes off, until when, or why it can't be used.
 export async function checkDiscountCodeAction(
   code: string,
+  tierInput: string = "PREMIUM",
 ): Promise<
   | { amount: number; expiresAt: string | null; error: null }
   | { amount: null; expiresAt: null; error: string }
@@ -159,6 +160,8 @@ export async function checkDiscountCodeAction(
   if (await isRateLimited("lookup", `user:${profile.id}`)) {
     return refused(RATE_LIMIT_MESSAGE);
   }
+  // The formula picked on the form: the promo comes off its own price.
+  const tier = isSubscriptionTier(tierInput) ? tierInput : "PREMIUM";
   const promo = await checkPromoCode(db, {
     userId: profile.id,
     code,
@@ -166,12 +169,17 @@ export async function checkDiscountCodeAction(
   });
   if (promo) {
     if (!promo.ok) return refused(promo.error);
-    const { discount } = await promoDiscount(db, promo.percentOff);
+    const { discount } = await promoDiscount(db, promo.percentOff, tier);
     return {
       amount: discount,
       expiresAt: promo.expiresAt?.toISOString() ?? null,
       error: null,
     };
+  }
+  if (tier !== "PREMIUM") {
+    return refused(
+      "Ce code est invalide, ou c'est un code d'atelier : ceux-ci s'appliquent uniquement à l'abonnement Premium.",
+    );
   }
   const amount = await findWorkshopDiscount(db, code);
   return amount === null

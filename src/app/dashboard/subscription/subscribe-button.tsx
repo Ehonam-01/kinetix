@@ -35,7 +35,7 @@ export function SubscribeButton({
   plan?: SubscriptionPlanChoice;
 }) {
   const router = useRouter();
-  const discount = useDiscountCode(price);
+  const discount = useDiscountCode(price, plan?.tier);
   const toPay = discount.toPay;
   const [pending, startTransition] = useTransition();
   const [country, setCountry] = useState("");

@@ -14,7 +14,8 @@ import type { Executor } from "@/db/executor";
 import { profiles } from "@/db/schema/profiles";
 import { promoCodes } from "@/db/schema/promo-codes";
 import { subscriptions } from "@/db/schema/subscriptions";
-import { getLaunchOffer } from "./launch-offer";
+import type { SubscriptionTier } from "@/db/schema/subscription-tier";
+import { getTierPrices } from "@/services/subscriptions/tiers";
 
 // The cookie the homepage countdown sets on a visitor's first visit
 // (components/promo-countdown.tsx): the epoch milliseconds of that visit.
@@ -42,10 +43,20 @@ export function promoPrice(
   return Math.min(price, Math.round((base * (100 - percentOff)) / 100));
 }
 
-// What the code takes off today's price, in whole francs.
-export async function promoDiscount(executor: Executor, percentOff: number) {
-  const { price, nextPrice } = await getLaunchOffer(executor);
-  return { price, discount: price - promoPrice(price, nextPrice, percentOff) };
+// What the code takes off today's price of the formula, in whole francs.
+// Découverte too since 10 December 2026 (explicit user decision: « il
+// concerne l'abonnement Découverte »), off its own struck-through price.
+export async function promoDiscount(
+  executor: Executor,
+  percentOff: number,
+  tier: SubscriptionTier = "PREMIUM",
+) {
+  const prices = await getTierPrices(executor);
+  const [price, reference] =
+    tier === "DISCOVERY" && prices.discovery !== null
+      ? [prices.discovery, prices.discoveryRegular]
+      : [prices.premium, prices.premiumRegular];
+  return { price, discount: price - promoPrice(price, reference, percentOff) };
 }
 
 const openWhere = () =>

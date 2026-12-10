@@ -82,14 +82,13 @@ export async function initiateSubscriptionPayment(input: {
         tier: input.tier ?? "PREMIUM",
         upgrade: input.upgrade,
       });
-  // Promo and workshop codes are worked out from Premium's price and stay
-  // as they were (explicit user decision: SAVE80 untouched for now): a
-  // full Premium year only, never Découverte nor an upgrade.
-  const codesAllowed =
-    !!purchase && purchase.tier === "PREMIUM" && !purchase.upgradeOf;
+  // Promo codes apply to a full year of either formula (explicit user
+  // decision, 10 December 2026), each off its own price; never to an
+  // upgrade. A workshop participant's code stays on Premium only.
+  const codesAllowed = !!purchase && !purchase.upgradeOf;
   if (input.discountCode?.trim() && purchase && !codesAllowed) {
     throw new Error(
-      "Les codes promo s'appliquent uniquement à l'abonnement Premium.",
+      "Les codes promo ne s'appliquent pas au passage au Premium.",
     );
   }
   const typedCode =
@@ -102,6 +101,11 @@ export async function initiateSubscriptionPayment(input: {
       })
     : null;
   if (promo && !promo.ok) throw new Error(promo.error);
+  if (typedCode && !promo && purchase!.tier !== "PREMIUM") {
+    throw new Error(
+      "Les codes d'atelier s'appliquent uniquement à l'abonnement Premium.",
+    );
+  }
   const workshopCode =
     typedCode && !promo ? normalizeWorkshopCode(typedCode) : undefined;
   const fullAmount = input.installment
@@ -132,7 +136,7 @@ export async function initiateSubscriptionPayment(input: {
   // The promo's price is worked out from the same launch offer (price and
   // struck-through price) as fullAmount.
   const discount = promo?.ok
-    ? (await promoDiscount(db, promo.percentOff)).discount
+    ? (await promoDiscount(db, promo.percentOff, purchase!.tier)).discount
     : workshopCode
       ? await reserveWorkshopDiscount(db, workshopCode)
       : 0;

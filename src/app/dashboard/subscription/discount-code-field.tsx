@@ -4,13 +4,17 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { SubscriptionTier } from "@/db/schema/subscription-tier";
 import { checkDiscountCodeAction } from "./actions";
 
 // The « Code promo » field of a payment form: the code typed, checked
 // (checkDiscountCodeAction: a promo code like SAVE80 or a workshop code),
 // and what is left to pay. The server checks the code again when the
 // payment starts, whatever the form shows.
-export function useDiscountCode(price: number) {
+export function useDiscountCode(
+  price: number,
+  tier: SubscriptionTier = "PREMIUM",
+) {
   const [code, setCode] = useState("");
   const [discount, setDiscount] = useState<{
     amount: number;
@@ -24,7 +28,7 @@ export function useDiscountCode(price: number) {
     setError(null);
     if (!code.trim()) return;
     startTransition(async () => {
-      const result = await checkDiscountCodeAction(code);
+      const result = await checkDiscountCodeAction(code, tier);
       if (result.error !== null) setError(result.error);
       else setDiscount(result);
     });

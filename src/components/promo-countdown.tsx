@@ -111,12 +111,69 @@ export function promoTerms({
   ].filter(Boolean);
   return {
     lead: yearEnd
-      ? "Cadeau de fin d'année : ton abonnement à"
+      ? "Cadeau de fin d'année : ton abonnement"
       : firstSubscriptionOnly
-        ? "Ton 1er abonnement à"
-        : "Ton abonnement à",
+        ? "Ton 1er abonnement"
+        : "Ton abonnement",
     footnote: `Offre personnelle ${conditions.join(", ")}.`,
   };
+}
+
+// One formula the code applies to: its name (null when it is the only
+// one), its price and its struck-through price.
+export type PromoFormula = {
+  label: string | null;
+  price: number;
+  reference: number | null;
+};
+
+// « Ton abonnement à 7 500 F au lieu de 15 000 F. », or one line per
+// formula when there are two (Découverte and Premium, explicit user
+// decision, 10 December 2026).
+export function PromoPrices({
+  lead,
+  formulas,
+  percentOff,
+}: {
+  lead: string;
+  formulas: PromoFormula[];
+  percentOff: number;
+}) {
+  if (formulas.length === 1) {
+    const { base, promoPrice } = promoPriceOf(
+      formulas[0].price,
+      formulas[0].reference,
+      percentOff,
+    );
+    return (
+      <p className="text-sm">
+        {lead} à{" "}
+        <strong className="text-base">{formatPrice(promoPrice)}</strong> au lieu
+        de {formatPrice(base)}.
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-1 text-sm">
+      <p>{lead} :</p>
+      <ul className="space-y-0.5">
+        {formulas.map((formula) => {
+          const { base, promoPrice } = promoPriceOf(
+            formula.price,
+            formula.reference,
+            percentOff,
+          );
+          return (
+            <li key={formula.label}>
+              {formula.label} à{" "}
+              <strong className="text-base">{formatPrice(promoPrice)}</strong>{" "}
+              au lieu de {formatPrice(base)}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 // A promo code valid windowHours after each visitor's first visit (e.g.
@@ -130,8 +187,7 @@ export function PromoCountdown({
   startsAt,
   endsAt,
   firstSubscriptionOnly,
-  price,
-  reference,
+  formulas,
 }: {
   code: string;
   firstSubscriptionOnly: boolean;
@@ -141,14 +197,13 @@ export function PromoCountdown({
   // it (same rule as promo-codes.ts's checkPromoCode).
   startsAt: string | null;
   endsAt: string | null;
-  price: number;
-  // The struck-through price: the percentage comes off it (services/
-  // pricing/promo-codes.ts's promoPrice, same formula).
-  reference: number | null;
+  // Each formula's price and struck-through price: the percentage comes
+  // off the latter (services/pricing/promo-codes.ts's promoPrice, same
+  // formula).
+  formulas: PromoFormula[];
 }) {
   const deadline = usePromoDeadline({ windowHours, startsAt, endsAt });
   if (deadline === null) return null;
-  const { base, promoPrice } = promoPriceOf(price, reference, percentOff);
   const terms = promoTerms({ windowHours, endsAt, firstSubscriptionOnly });
 
   return (
@@ -156,11 +211,13 @@ export function PromoCountdown({
       <p className="flex items-center justify-center gap-1.5 text-sm font-bold tracking-wide text-red-600 uppercase dark:text-red-400">
         <Gift className="size-4" />-{percentOff} % avec le code {code}
       </p>
+      <PromoPrices
+        lead={terms.lead}
+        formulas={formulas}
+        percentOff={percentOff}
+      />
       <p className="text-sm">
-        {terms.lead}{" "}
-        <strong className="text-base">{formatPrice(promoPrice)}</strong> au lieu
-        de {formatPrice(base)}. Saisis <strong>{code}</strong> au moment du
-        paiement.
+        Saisis <strong>{code}</strong> au moment du paiement.
       </p>
       <LaunchCountdown
         endsAt={new Date(deadline).toISOString()}
