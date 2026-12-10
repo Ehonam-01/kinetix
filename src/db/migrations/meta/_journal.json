@@ -687,6 +687,13 @@
       "when": 1796835356509,
       "tag": "0097_subscription_tiers",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796911012039,
+      "tag": "0098_fix_promo_images_admin_check",
+      "breakpoints": true
     }
   ]
 }
