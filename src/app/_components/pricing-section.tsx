@@ -67,6 +67,7 @@ export function PricingSection({
     startsAt: string | null;
     endsAt: string | null;
     firstSubscriptionOnly: boolean;
+    imageUrl?: string | null;
   } | null;
 }) {
   const { price, nextPrice: regularPrice, endsAt, savings } = offer;
@@ -93,7 +94,12 @@ export function PricingSection({
             Premium card). */}
         {promo && (
           <Reveal delayMs={50}>
-            <div className="mx-auto mt-10 max-w-xl">
+            <div
+              className={cn(
+                "mx-auto mt-10",
+                promo.imageUrl ? "max-w-4xl" : "max-w-xl",
+              )}
+            >
               <PromoCountdown
                 {...promo}
                 formulas={[

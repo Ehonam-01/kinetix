@@ -188,8 +188,12 @@ export function PromoCountdown({
   endsAt,
   firstSubscriptionOnly,
   formulas,
+  imageUrl = null,
 }: {
   code: string;
+  // The promo's visual (uploaded in admin → Codes promo), shown beside the
+  // offer (explicit user request, 10 December 2026).
+  imageUrl?: string | null;
   firstSubscriptionOnly: boolean;
   percentOff: number;
   windowHours: number | null;
@@ -205,8 +209,8 @@ export function PromoCountdown({
   if (deadline === null) return null;
   const terms = promoTerms({ windowHours, endsAt, firstSubscriptionOnly });
 
-  return (
-    <div className="space-y-3 rounded-2xl border-2 border-red-500/60 bg-red-500/10 p-4 text-center">
+  const offer = (
+    <div className="space-y-3 text-center">
       <p className="flex items-center justify-center gap-1.5 text-sm font-bold tracking-wide text-red-600 uppercase dark:text-red-400">
         <Gift className="size-4" />-{percentOff} % avec le code {code}
       </p>
@@ -216,7 +220,11 @@ export function PromoCountdown({
         percentOff={percentOff}
       />
       <p className="text-sm">
-        Saisis <strong>{code}</strong> au moment du paiement.
+        Saisis{" "}
+        <span className="rounded-md border border-dashed border-red-500/60 bg-white/60 px-2 py-0.5 font-mono font-bold tracking-wider dark:bg-black/30">
+          {code}
+        </span>{" "}
+        au moment du paiement.
       </p>
       <LaunchCountdown
         endsAt={new Date(deadline).toISOString()}
@@ -225,6 +233,29 @@ export function PromoCountdown({
         labelClassName="text-muted-foreground"
       />
       <p className="text-muted-foreground text-xs">{terms.footnote}</p>
+    </div>
+  );
+
+  if (!imageUrl) {
+    return (
+      <div className="rounded-2xl border-2 border-red-500/60 bg-red-500/10 p-4">
+        {offer}
+      </div>
+    );
+  }
+  // With the visual: side by side on a wide screen, the visual on top on a
+  // phone.
+  return (
+    <div className="grid overflow-hidden rounded-3xl border-2 border-red-500/60 bg-red-500/10 shadow-lg md:grid-cols-2 md:items-center">
+      <a href="/register" tabIndex={-1} className="block">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the admin's upload, served from Supabase Storage */}
+        <img
+          src={imageUrl}
+          alt={`Offre ${code} : -${percentOff} %`}
+          className="aspect-square w-full object-cover"
+        />
+      </a>
+      <div className="p-5 sm:p-6">{offer}</div>
     </div>
   );
 }
