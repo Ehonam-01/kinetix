@@ -12,9 +12,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { GridBackdrop } from "./grid-backdrop";
 
 // Split hero: copy on the left, a round portrait with floating cards on the
-// right, pillars strip underneath. Always on the same dark background
-// regardless of light/dark site theme, so text colors are hard-coded
-// white/amber rather than theme tokens (same reasoning as final-cta.tsx).
+// right, pillars strip underneath. Follows the site theme (explicit user
+// request: the hero used to stay dark in light mode): theme tokens for the
+// background and text, a darker amber for the headline accent in light mode
+// so it stays readable on white.
 // The floating cards illustrate what the platform feels like — they
 // deliberately carry no member counts, earnings or other figures that
 // would read as a factual claim.
@@ -29,7 +30,7 @@ const PILLARS = [
 function ProgressCard() {
   const bars = [40, 65, 50, 80, 70, 95];
   return (
-    <div className="w-44 rounded-2xl bg-white p-3.5 text-slate-900 shadow-2xl shadow-black/30">
+    <div className="w-44 rounded-2xl bg-white p-3.5 text-slate-900 shadow-2xl ring-1 shadow-black/30 ring-black/5">
       <p className="text-xs font-semibold">Ta progression</p>
       <p className="mt-0.5 text-[11px] text-slate-500">Marketing digital</p>
       <div className="mt-3 flex h-14 items-end gap-1.5">
@@ -50,7 +51,7 @@ function ProgressCard() {
 
 function LessonCard() {
   return (
-    <div className="flex w-60 items-center gap-3 rounded-2xl bg-white p-3 text-slate-900 shadow-2xl shadow-black/30">
+    <div className="flex w-60 items-center gap-3 rounded-2xl bg-white p-3 text-slate-900 shadow-2xl ring-1 shadow-black/30 ring-black/5">
       <div className="bg-brand-accent/15 flex size-9 shrink-0 items-center justify-center rounded-full">
         <CheckCircle2 className="text-brand-accent size-5" />
       </div>
@@ -66,7 +67,7 @@ function LessonCard() {
 
 function MentorCard() {
   return (
-    <div className="w-48 rounded-2xl bg-white p-3.5 text-slate-900 shadow-2xl shadow-black/30">
+    <div className="w-48 rounded-2xl bg-white p-3.5 text-slate-900 shadow-2xl ring-1 shadow-black/30 ring-black/5">
       <p className="text-xs font-semibold">Session de mentorat</p>
       <p className="mt-0.5 text-[11px] text-slate-500">
         Aujourd&apos;hui · 18h00
@@ -90,11 +91,9 @@ function MentorCard() {
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-[oklch(0.145_0_0)] text-white">
-      {/* Background: the ambassador and À propos heroes' (explicit user
-          request) — near-black with the pinstripe grid, a blue glow top
-          right and a softer one bottom left. Pinned to the dark theme's
-          values so the white copy reads in both themes. */}
+    <section className="bg-background text-foreground relative overflow-hidden">
+      {/* Background: the pinstripe grid, a blue glow top right and a softer
+          one bottom left (deep blue in dark mode). */}
       <GridBackdrop />
       <div
         aria-hidden="true"
@@ -102,25 +101,25 @@ export function HeroSection() {
       />
       <div
         aria-hidden="true"
-        className="absolute -bottom-24 -left-40 size-112 rounded-full bg-[oklch(0.29_0.05_262.4)] blur-3xl"
+        className="bg-primary/10 absolute -bottom-24 -left-40 size-112 rounded-full blur-3xl dark:bg-[oklch(0.29_0.05_262.4)]"
       />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pt-10 pb-10 sm:gap-12 sm:px-6 sm:pt-16 sm:pb-12 lg:grid-cols-[1.15fr_1fr] lg:gap-8 lg:px-8 lg:pt-24 lg:pb-16">
         {/* Centered while copy and portrait are stacked (phones, tablets),
             left-aligned once they sit side by side (lg). */}
         <div className="text-center lg:text-left">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80">
+          <p className="border-border bg-muted/50 text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
             <span className="bg-brand-accent size-1.5 rounded-full" />
             Formations · Mentorat · Communauté
           </p>
-          <h1 className="mt-5 text-[2.1rem] leading-[1.1] font-semibold tracking-tight text-white sm:mt-6 sm:text-5xl sm:leading-[1.08] lg:text-[2.6rem] xl:text-[2.9rem]">
+          <h1 className="mt-5 text-[2.1rem] leading-[1.1] font-semibold tracking-tight sm:mt-6 sm:text-5xl sm:leading-[1.08] lg:text-[2.6rem] xl:text-[2.9rem]">
             <span className="block">Les bonnes compétences.</span>
             <span className="block">Les bonnes personnes.</span>
-            <span className="text-brand-accent block">
+            <span className="dark:text-brand-accent block text-amber-600">
               Les bonnes opportunités.
             </span>
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-pretty text-white/75 sm:mt-6 sm:text-lg lg:mx-0">
+          <p className="text-muted-foreground mx-auto mt-5 max-w-xl text-base leading-relaxed text-pretty sm:mt-6 sm:text-lg lg:mx-0">
             Kinetix t&apos;aide à développer les compétences qui comptent,
             rencontrer les bonnes personnes et transformer ton potentiel en
             projets et opportunités.
@@ -139,7 +138,7 @@ export function HeroSection() {
               href="#communaute"
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
-                "h-12 border-white/30 bg-white/5 px-6 text-base text-white hover:bg-white/10 hover:text-white",
+                "h-12 px-6 text-base",
               )}
             >
               Découvrir la communauté
@@ -158,7 +157,7 @@ export function HeroSection() {
               aria-hidden="true"
               className="bg-brand-accent/90 absolute inset-6 rounded-full"
             />
-            <div className="absolute inset-8 overflow-hidden rounded-full ring-4 ring-white/10">
+            <div className="ring-foreground/10 absolute inset-8 overflow-hidden rounded-full ring-4">
               {/* Square crop of community-photo.png centered on one member. */}
               <Image
                 src="/hero-portrait.jpg"
@@ -188,7 +187,7 @@ export function HeroSection() {
 
       {/* Pillars strip — the reference design's partner-logo row, filled
           with what Kinetix actually offers rather than invented logos. */}
-      <div className="relative border-t border-white/10">
+      <div className="border-border relative border-t">
         {/* Phones: a 2-column grid of centered chips, icon above label (the
             odd last one spans both columns); from sm up, a single row of
             plain icon + label items. */}
@@ -196,7 +195,7 @@ export function HeroSection() {
           {PILLARS.map(({ icon: Icon, label }) => (
             <li
               key={label}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-center text-xs leading-snug font-medium text-white/75 last:col-span-2 sm:flex-row sm:gap-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:text-left sm:text-sm sm:text-white/70"
+              className="border-border bg-muted/50 text-muted-foreground flex flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-center text-xs leading-snug font-medium last:col-span-2 sm:flex-row sm:gap-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:text-left sm:text-sm"
             >
               <Icon className="text-brand-accent size-4 shrink-0" />
               {label}
