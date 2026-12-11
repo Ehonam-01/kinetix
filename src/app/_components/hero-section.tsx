@@ -24,7 +24,7 @@ const PILLARS = [
   { icon: Users, label: "Mentorat réel" },
   { icon: Sparkles, label: "Intelligence artificielle" },
   { icon: Video, label: "Communauté active" },
-  { icon: Megaphone, label: "Programme ambassadeur" },
+  { icon: Megaphone, label: "Espace affilié" },
 ];
 
 function ProgressCard() {
