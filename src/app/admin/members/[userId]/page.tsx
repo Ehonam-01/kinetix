@@ -19,6 +19,11 @@ import {
 } from "@/components/ui/card";
 import { DeleteAccountButton } from "./delete-account-button";
 import { GrantSubscriptionButton } from "./grant-subscription-button";
+import { GrantCourseForm } from "./grant-course-form";
+import {
+  listGrantableCourses,
+  listOwnedCourses,
+} from "@/services/admin/grant-course";
 import { ValidateSubscriptionForm } from "./validate-subscription-form";
 import { SubscriptionReminder } from "./subscription-reminder";
 import {
@@ -61,10 +66,28 @@ export default async function AdminMemberDetailPage(
       getSubscriptionStatus(db, userId),
     ]);
 
-  const [creditPreview, tierPrices] = await Promise.all([
-    subscription.active ? null : getSubscriptionCreditPreview(userId),
-    getTierPrices(db),
-  ]);
+  const [creditPreview, tierPrices, ownedCourses, allCourses] =
+    await Promise.all([
+      subscription.active ? null : getSubscriptionCreditPreview(userId),
+      getTierPrices(db),
+      listOwnedCourses(db, userId),
+      listGrantableCourses(db),
+    ]);
+  const ownedIds = new Set(ownedCourses.map((c) => c.courseId));
+  const grantableCourses = allCourses
+    .filter((c) => !ownedIds.has(c.id))
+    .map((c) => ({
+      id: c.id,
+      title: c.title,
+      note:
+        c.status !== "PUBLISHED"
+          ? "brouillon"
+          : !c.isActive
+            ? "désactivée"
+            : c.comingSoon
+              ? "bientôt disponible"
+              : null,
+    }));
 
   // "Relancer": only for a member who can still pay by themselves.
   const reminderKind = await reminderKindFor(userId);
@@ -217,6 +240,40 @@ export default async function AdminMemberDetailPage(
             />
           </CardContent>
         )}
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Formations à vie</CardTitle>
+          <CardDescription>
+            Achetées à l&apos;unité ou accordées par un admin : elles restent
+            ouvertes même sans abonnement.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {ownedCourses.length === 0 ? (
+            <p className="text-muted-foreground text-sm">Aucune.</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {ownedCourses.map((c) => (
+                <li key={c.saleId} className="flex justify-between gap-3">
+                  <span>{c.title}</span>
+                  <span className="text-muted-foreground shrink-0">
+                    {c.method === "ADMIN_CREDIT"
+                      ? c.pricePaid > 0
+                        ? `Accordée · ${c.pricePaid.toLocaleString("fr-FR")} F reçus`
+                        : "Offerte"
+                      : `Achetée · ${c.pricePaid.toLocaleString("fr-FR")} F`}{" "}
+                    · {c.createdAt.toLocaleDateString("fr-FR")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {member.status !== "DELETED" && grantableCourses.length > 0 && (
+            <GrantCourseForm userId={member.id} courses={grantableCourses} />
+          )}
+        </CardContent>
       </Card>
 
       <div>

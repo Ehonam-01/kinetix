@@ -9,6 +9,7 @@ import { confirmAccountDeletion } from "@/services/account/confirm-account-delet
 import { requestAccountDeletion } from "@/services/account/request-account-deletion";
 import { grantSubscriptionCredit } from "@/services/subscriptions/grant-subscription-credit";
 import { sendSubscriptionReminder } from "@/services/admin/send-subscription-reminder";
+import { grantCourse } from "@/services/admin/grant-course";
 
 export async function setMemberStatusAction(
   userId: string,
@@ -86,6 +87,24 @@ export async function sendSubscriptionReminderAction(userId: string) {
   const { profile } = await requireAdmin();
   try {
     await sendSubscriptionReminder(profile.id, userId);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Une erreur est survenue.",
+    };
+  }
+  revalidatePath(`/admin/members/${userId}`);
+  return { error: null };
+}
+
+// One course for life, as if bought (services/admin/grant-course.ts).
+export async function grantCourseAction(
+  userId: string,
+  courseId: string,
+  receivedOutside: number,
+) {
+  const { profile } = await requireAdmin();
+  try {
+    await grantCourse(profile.id, userId, courseId, receivedOutside);
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Une erreur est survenue.",
