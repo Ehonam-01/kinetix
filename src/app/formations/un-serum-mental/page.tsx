@@ -8,7 +8,9 @@ import { getVideoEmbedUrl } from "@/lib/video-embed";
 import { SITE_NAME } from "@/config/site";
 import { getSiteEnv } from "@/config/env.site";
 import {
+  COURSE_PRESENTATION_VIDEO_URL,
   SERUM_DISPLAY_TITLE,
+  SERUM_SCREENSHOTS,
   SERUM_MENTAL_SLUG,
   SERUM_TESTIMONIALS,
   SERUM_TRAINER,
@@ -19,6 +21,21 @@ import {
   listCourseReviews,
 } from "@/services/lms/course-reviews";
 import { SerumSalesView } from "./serum-sales-view";
+import type { SerumVideo } from "./serum-video";
+
+// The presentation video: the page's own (config), else the admin's
+// preview video; a YouTube link or a video file, anything else ignored.
+function presentationVideo(adminUrl: string | null): SerumVideo | null {
+  const url = COURSE_PRESENTATION_VIDEO_URL.trim() || adminUrl?.trim();
+  if (!url) return null;
+  if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url)) {
+    return { kind: "file", src: url };
+  }
+  const embedUrl = getVideoEmbedUrl("YOUTUBE", url);
+  return embedUrl && /\/embed\/[\w-]+/.test(embedUrl)
+    ? { kind: "youtube", embedUrl }
+    : null;
+}
 
 // « Un sérum mental »'s own sales page (explicit user request), at the
 // course's usual address: this static segment wins over [slug], which
@@ -135,11 +152,8 @@ export default async function SerumMentalPage() {
       <SerumSalesView
         title={SERUM_DISPLAY_TITLE}
         thumbnailUrl={course.thumbnailUrl}
-        previewVideoUrl={
-          course.previewVideoUrl
-            ? getVideoEmbedUrl("YOUTUBE", course.previewVideoUrl)
-            : null
-        }
+        video={presentationVideo(course.previewVideoUrl)}
+        screenshots={SERUM_SCREENSHOTS}
         price={price}
         struckPrice={struckPrice}
         lessons={lessons}

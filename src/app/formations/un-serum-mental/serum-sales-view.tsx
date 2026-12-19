@@ -30,11 +30,12 @@ import { formatAmount } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/app/_components/reveal";
 import { GridBackdrop } from "@/app/_components/grid-backdrop";
-import { CoursePreviewVideo } from "../[slug]/course-preview-video";
 import type {
+  SerumScreenshot,
   SerumTestimonial,
   SerumTrainer,
 } from "@/config/serum-mental-page";
+import { SerumVideoPlayer, type SerumVideo } from "./serum-video";
 import { BuyLink } from "./buy-link";
 import { SERUM_HERO_CTA_ID, SerumStickyBar } from "./serum-sticky-bar";
 
@@ -173,7 +174,8 @@ type Review = {
 export function SerumSalesView({
   title,
   thumbnailUrl,
-  previewVideoUrl,
+  video,
+  screenshots,
   price,
   struckPrice,
   lessons,
@@ -185,7 +187,8 @@ export function SerumSalesView({
 }: {
   title: string;
   thumbnailUrl: string | null;
-  previewVideoUrl: string | null;
+  video: SerumVideo | null;
+  screenshots: SerumScreenshot[];
   price: number;
   struckPrice: number | null;
   lessons: NavLesson[];
@@ -575,11 +578,11 @@ export function SerumSalesView({
             </h2>
           </Reveal>
           <Reveal className="mt-10">
-            {previewVideoUrl ? (
-              <CoursePreviewVideo
-                embedUrl={previewVideoUrl}
+            {video ? (
+              <SerumVideoPlayer
+                video={video}
                 thumbnailUrl={thumbnailUrl}
-                courseTitle={title}
+                title={title}
               />
             ) : (
               <div className="bg-card grid overflow-hidden rounded-3xl border shadow-xl md:grid-cols-[1.2fr_1fr]">
@@ -626,6 +629,52 @@ export function SerumSalesView({
         </div>
       </section>
 
+      {/* ── 6b. CAPTURES (real ones only) ─────────────────────── */}
+      {screenshots.length > 0 && (
+        <section className="py-16 sm:py-20">
+          <div className={SECTION}>
+            <Reveal className="mx-auto max-w-3xl text-center">
+              <p className={EYEBROW}>Ton espace</p>
+              <h2 className={cn(H2, "mt-3")}>
+                Découvre ton espace d&apos;apprentissage.
+              </h2>
+            </Reveal>
+            <ul
+              className={cn(
+                "mt-10 grid gap-5 sm:grid-cols-2",
+                screenshots.length === 3 && "lg:grid-cols-3",
+              )}
+            >
+              {screenshots.map((shot, i) => (
+                <li key={shot.src}>
+                  <Reveal delayMs={i * 30}>
+                    <a
+                      href={shot.src}
+                      target="_blank"
+                      rel="noopener"
+                      className="group bg-card block overflow-hidden rounded-2xl border shadow-sm transition-shadow hover:shadow-xl"
+                    >
+                      <span className="bg-muted relative block aspect-[16/10] overflow-hidden">
+                        <Image
+                          src={shot.src}
+                          alt={shot.alt}
+                          fill
+                          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                          className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                        />
+                      </span>
+                      <span className="block px-4 py-3 text-sm font-medium">
+                        {shot.caption}
+                      </span>
+                    </a>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       {/* ── 7. POUR QUI ─────────────────────────────────────────── */}
       <section className="py-16 sm:py-20">
         <div className={SECTION}>
@@ -663,37 +712,53 @@ export function SerumSalesView({
       {/* ── 8. FORMATEUR (only with real information) ───────────── */}
       {trainer && (
         <section className="bg-muted/40 border-y py-16 sm:py-20">
-          <div className={cn(SECTION, "max-w-4xl")}>
-            <Reveal className="text-center">
+          <div className={cn(SECTION, "max-w-5xl")}>
+            <Reveal className="mx-auto max-w-3xl text-center">
               <p className={EYEBROW}>Le formateur</p>
-              <h2 className={cn(H2, "mt-3")}>Qui est derrière {title} ?</h2>
+              <h2 className={cn(H2, "mt-3")}>
+                Derrière chaque transformation, il y a une décision.
+              </h2>
             </Reveal>
-            <Reveal className="bg-card mt-10 flex flex-col items-center gap-6 rounded-3xl border p-6 sm:flex-row sm:items-start sm:p-8">
-              {trainer.photo ? (
-                <Image
-                  src={trainer.photo}
-                  alt={trainer.name}
-                  width={160}
-                  height={160}
-                  className="size-32 shrink-0 rounded-full object-cover sm:size-40"
-                />
-              ) : (
-                <span className="bg-muted flex size-32 shrink-0 items-center justify-center rounded-full">
-                  <UserRound className="text-muted-foreground size-12" />
-                </span>
-              )}
-              <div className="text-center sm:text-left">
-                <h3 className="text-xl font-semibold">{trainer.name}</h3>
-                {trainer.role && (
-                  <p className="text-brand-accent text-sm font-medium">
-                    {trainer.role}
+            <Reveal className="bg-card mt-10 grid overflow-hidden rounded-3xl border shadow-xl md:grid-cols-[0.8fr_1.2fr]">
+              <div className="bg-muted relative aspect-[4/5] md:aspect-auto md:min-h-full">
+                {trainer.photo ? (
+                  <Image
+                    src={trainer.photo}
+                    alt={`${trainer.name}, formateur de ${title}`}
+                    fill
+                    sizes="(min-width: 768px) 24rem, 100vw"
+                    className="object-cover"
+                  />
+                ) : (
+                  <span className="flex size-full items-center justify-center">
+                    <UserRound className="text-muted-foreground size-16" />
+                  </span>
+                )}
+              </div>
+              <div className="p-6 sm:p-8 lg:p-10">
+                <h3 className="text-2xl font-bold">{trainer.name}</h3>
+                {trainer.presentation && (
+                  <p className="mt-3 text-lg leading-relaxed font-medium text-pretty">
+                    {trainer.presentation}
                   </p>
                 )}
-                <div className="text-muted-foreground mt-3 space-y-3 leading-relaxed">
-                  {trainer.bio.map((p) => (
-                    <p key={p}>{p}</p>
-                  ))}
-                </div>
+                {trainer.bio.length > 0 && (
+                  <div className="text-muted-foreground mt-4 space-y-3 leading-relaxed">
+                    {trainer.bio.map((p) => (
+                      <p key={p}>{p}</p>
+                    ))}
+                  </div>
+                )}
+                {trainer.vision && (
+                  <blockquote className="border-brand-accent bg-brand-accent/5 mt-6 rounded-r-2xl border-l-4 p-4 sm:p-5">
+                    <p className="text-brand-accent text-xs font-semibold tracking-widest uppercase">
+                      Sa vision
+                    </p>
+                    <p className="mt-2 leading-relaxed italic">
+                      {trainer.vision}
+                    </p>
+                  </blockquote>
+                )}
               </div>
             </Reveal>
           </div>
@@ -707,7 +772,7 @@ export function SerumSalesView({
             <Reveal className="mx-auto max-w-3xl text-center">
               <p className={EYEBROW}>Témoignages</p>
               <h2 className={cn(H2, "mt-3")}>
-                Ils ont décidé de travailler sur eux-mêmes.
+                Ce qu&apos;en disent ceux qui ont suivi le programme.
               </h2>
               {rating && rating.count > 0 && (
                 <p className="text-muted-foreground mt-3 inline-flex items-center gap-1.5 text-sm">
