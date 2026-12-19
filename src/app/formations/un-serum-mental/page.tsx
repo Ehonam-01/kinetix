@@ -8,14 +8,11 @@ import { getVideoEmbedUrl } from "@/lib/video-embed";
 import { SITE_NAME } from "@/config/site";
 import { getSiteEnv } from "@/config/env.site";
 import {
-  COURSE_PRESENTATION_VIDEO_URL,
   SERUM_DISPLAY_TITLE,
-  SERUM_SCREENSHOTS,
   SERUM_MENTAL_SLUG,
-  SERUM_TESTIMONIALS,
-  SERUM_TRAINER,
   serumBuyHref,
 } from "@/config/serum-mental-page";
+import { getCoursePageExtras } from "@/services/lms/course-page-extras";
 import {
   getRatingSummaries,
   listCourseReviews,
@@ -23,10 +20,14 @@ import {
 import { SerumSalesView } from "./serum-sales-view";
 import type { SerumVideo } from "./serum-video";
 
-// The presentation video: the page's own (config), else the admin's
-// preview video; a YouTube link or a video file, anything else ignored.
-function presentationVideo(adminUrl: string | null): SerumVideo | null {
-  const url = COURSE_PRESENTATION_VIDEO_URL.trim() || adminUrl?.trim();
+// The presentation video: the page's own (admin → « Page de vente
+// dédiée »), else the course's preview video; a YouTube link or a video
+// file, anything else ignored.
+function presentationVideo(
+  pageUrl: string | null,
+  previewUrl: string | null,
+): SerumVideo | null {
+  const url = pageUrl?.trim() || previewUrl?.trim();
   if (!url) return null;
   if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url)) {
     return { kind: "file", src: url };
@@ -104,9 +105,12 @@ export default async function SerumMentalPage() {
   // it alone, the generic page (subscription offers) is the right one.
   if (course.salePrice === null || course.comingSoon) notFound();
 
-  const [ratings, reviews] = await Promise.all([
+  const [ratings, reviews, extras] = await Promise.all([
     getRatingSummaries(db, [course.id]),
     listCourseReviews(db, course.id, 9),
+    // Before migration 0099 is applied the tables don't exist: the page
+    // still shows, without these blocks.
+    getCoursePageExtras(db, course.id).catch(() => null),
   ]);
   const price = course.salePrice;
   const struckPrice =
@@ -152,14 +156,26 @@ export default async function SerumMentalPage() {
       <SerumSalesView
         title={SERUM_DISPLAY_TITLE}
         thumbnailUrl={course.thumbnailUrl}
-        video={presentationVideo(course.previewVideoUrl)}
-        screenshots={SERUM_SCREENSHOTS}
+        video={presentationVideo(
+          extras?.videoUrl ?? null,
+          course.previewVideoUrl,
+        )}
+        screenshots={(extras?.screenshots ?? []).map((shot) => ({
+          src: shot.imageUrl,
+          alt: `Capture de l'espace de formation : ${shot.caption}`,
+          caption: shot.caption,
+        }))}
         price={price}
         struckPrice={struckPrice}
         lessons={lessons}
         buyHref={serumBuyHref()}
-        trainer={SERUM_TRAINER}
-        testimonials={SERUM_TESTIMONIALS}
+        trainer={extras?.trainer ?? null}
+        testimonials={(extras?.testimonials ?? []).map((t) => ({
+          firstName: t.firstName,
+          text: t.quote,
+          photo: t.photoUrl,
+          profile: t.profile,
+        }))}
         reviews={reviews}
         rating={ratings.get(course.id) ?? null}
       />

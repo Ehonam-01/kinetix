@@ -39,6 +39,7 @@ export * from "./trainer-profiles";
 export * from "./course-reviews";
 export * from "./workshops";
 export * from "./site-testimonials";
+export * from "./course-page-extras";
 export * from "./leaderboard";
 export * from "./mentor-services";
 export * from "./mentor-service-orders";

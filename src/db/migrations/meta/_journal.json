@@ -694,6 +694,13 @@
       "when": 1796911012039,
       "tag": "0098_fix_promo_images_admin_check",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797685464813,
+      "tag": "0099_course_page_extras",
+      "breakpoints": true
     }
   ]
 }

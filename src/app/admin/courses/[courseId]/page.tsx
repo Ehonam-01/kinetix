@@ -25,6 +25,12 @@ import { EditPricingForm } from "./edit-pricing-form";
 import { EditSalesPageForm } from "./edit-sales-page-form";
 import { EditThumbnailForm } from "./edit-thumbnail-form";
 import { MoveButtons } from "./move-buttons";
+import { PageExtrasAdmin } from "./page-extras-admin";
+import { DEDICATED_PAGE_SLUGS } from "@/config/serum-mental-page";
+import {
+  getCoursePageExtras,
+  MAX_SCREENSHOTS,
+} from "@/services/lms/course-page-extras";
 import { requireAdmin } from "@/services/auth/current-user";
 
 export default async function AdminCourseDetailPage(
@@ -41,6 +47,14 @@ export default async function AdminCourseDetailPage(
   });
   if (!content) notFound();
   const stats = await getCourseStats(db, courseId);
+  // Only the courses with a page of their own; null while migration 0099
+  // isn't applied (the tables don't exist yet).
+  const dedicatedPage =
+    content.course.slug !== null &&
+    DEDICATED_PAGE_SLUGS.includes(content.course.slug);
+  const extras = dedicatedPage
+    ? await getCoursePageExtras(db, courseId).catch(() => null)
+    : null;
 
   return (
     <div className="space-y-6">
@@ -176,6 +190,51 @@ export default async function AdminCourseDetailPage(
           />
         </CardContent>
       </Card>
+
+      {dedicatedPage && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Page de vente dédiée</CardTitle>
+            <CardDescription>
+              Ce qui s&apos;ajoute à la page{" "}
+              <Link
+                href={`/formations/${content.course.slug}`}
+                target="_blank"
+                className="underline"
+              >
+                /formations/{content.course.slug}
+              </Link>{" "}
+              : vidéo, formateur, témoignages, captures. Une partie vide ne
+              s&apos;affiche pas.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {extras ? (
+              <PageExtrasAdmin
+                courseId={courseId}
+                values={{
+                  videoUrl: extras.videoUrl,
+                  trainer: {
+                    name: extras.raw?.trainerName ?? null,
+                    photoUrl: extras.raw?.trainerPhotoUrl ?? null,
+                    presentation: extras.raw?.trainerPresentation ?? null,
+                    bio: extras.raw?.trainerBio ?? null,
+                    vision: extras.raw?.trainerVision ?? null,
+                  },
+                  testimonials: extras.testimonials,
+                  screenshots: extras.screenshots,
+                  maxScreenshots: MAX_SCREENSHOTS,
+                }}
+              />
+            ) : (
+              <p className="text-destructive text-sm">
+                La migration 0099 n&apos;est pas encore appliquée : lance{" "}
+                <code>npm run db:migrate</code>.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="space-y-4">
         {content.modules.map((module, moduleIndex) => (
