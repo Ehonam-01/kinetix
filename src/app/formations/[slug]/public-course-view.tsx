@@ -122,6 +122,13 @@ export function PublicCourseView({
     course.price && (salePrice === null || salePrice < course.price)
       ? course.price
       : null;
+  // What buying it alone saves on the struck value (explicit user request,
+  // 21 December 2026: the one-time price put forward like « Un sérum
+  // mental »'s page).
+  const saving =
+    salePrice !== null && struckPrice !== null ? struckPrice - salePrice : 0;
+  const savingPercent =
+    saving > 0 ? Math.round((saving / struckPrice!) * 100) : 0;
   const videoSrc = course.previewVideoUrl
     ? getVideoEmbedUrl("YOUTUBE", course.previewVideoUrl)
     : null;
@@ -295,7 +302,17 @@ export function PublicCourseView({
                       {formatPrice(struckPrice)}
                     </span>
                   )}
+                  {savingPercent > 0 && (
+                    <span className="bg-brand-accent text-brand-accent-foreground self-center rounded-full px-2.5 py-0.5 text-xs font-bold">
+                      -{savingPercent} %
+                    </span>
+                  )}
                 </p>
+                {saving > 0 && (
+                  <p className="text-sm font-semibold text-green-600 dark:text-green-400">
+                    Économise {formatPrice(saving)}
+                  </p>
+                )}
                 <p className="text-muted-foreground text-sm">
                   {salePrice !== null
                     ? "pour cette formation, sans abonnement"
@@ -469,6 +486,7 @@ export function PublicCourseView({
                       struckPrice !== null ? formatPrice(struckPrice) : null
                     }
                     priceNote="un seul paiement"
+                    saving={saving > 0 ? formatPrice(saving) : null}
                     items={[
                       "Accès à vie à cette formation",
                       "Sans abonnement, sans renouvellement",
@@ -642,6 +660,7 @@ function OfferCard({
   price,
   struck = null,
   priceNote,
+  saving = null,
   extra = null,
   items,
   href,
@@ -655,6 +674,7 @@ function OfferCard({
   price: string;
   struck?: string | null;
   priceNote: string;
+  saving?: string | null;
   extra?: string | null;
   items: string[];
   href: string;
@@ -695,6 +715,11 @@ function OfferCard({
         )}
         <span className="text-muted-foreground text-sm">{priceNote}</span>
       </p>
+      {saving && (
+        <p className="mt-1 text-sm font-semibold text-green-600 dark:text-green-400">
+          Économise {saving}
+        </p>
+      )}
       {extra && <p className="text-muted-foreground mt-1 text-sm">{extra}</p>}
       <ul className="mt-5 mb-6 space-y-2.5 text-sm">
         {items.map((item) => (

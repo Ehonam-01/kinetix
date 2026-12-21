@@ -60,47 +60,64 @@ export function CourseCard({ course }: { course: MarketingCourseSummary }) {
         </div>
 
         <div className="border-border mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t pt-4">
-          <span className="flex flex-col">
-            {course.price ? (
-              <>
-                {/* The value struck through, then what the course sells
-                    for on its own when it does (explicit user decision). */}
-                <span className="flex items-baseline gap-2 tabular-nums">
-                  <span
-                    className={
-                      course.salePrice !== null &&
-                      course.salePrice < course.price
-                        ? "text-muted-foreground text-sm font-semibold line-through"
-                        : "text-muted-foreground text-lg font-semibold line-through"
-                    }
-                  >
+          {course.salePrice !== null ? (
+            // Sold on its own: the one-time price first (explicit user
+            // request, 21 December 2026: « mettre en avant le prix à
+            // l'achat unique » like « Un sérum mental »), the struck
+            // value and the discount beside it, the subscription after.
+            <span className="flex flex-col gap-0.5">
+              <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                <span className="text-foreground text-xl font-bold">
+                  {formatPrice(course.salePrice)}
+                </span>
+                {course.price !== null && course.price > course.salePrice && (
+                  <>
+                    <span className="text-muted-foreground text-sm font-semibold line-through">
+                      {formatPrice(course.price)}
+                    </span>
+                    <span className="bg-brand-accent text-brand-accent-foreground self-center rounded-full px-2 py-0.5 text-xs font-bold">
+                      -
+                      {Math.round(
+                        ((course.price - course.salePrice) / course.price) *
+                          100,
+                      )}{" "}
+                      %
+                    </span>
+                  </>
+                )}
+              </span>
+              <span className="text-brand-accent text-sm font-semibold">
+                Paiement unique · accès à vie
+              </span>
+              <span className="text-muted-foreground text-xs">
+                {course.tier === "DISCOVERY"
+                  ? "ou inclus dans Découverte et Premium"
+                  : "ou inclus dans Premium"}
+              </span>
+            </span>
+          ) : (
+            <span className="flex flex-col">
+              {course.price ? (
+                <>
+                  {/* The value struck through (explicit user decision). */}
+                  <span className="text-muted-foreground text-lg font-semibold tabular-nums line-through">
                     {formatPrice(course.price)}
                   </span>
-                  {course.salePrice !== null &&
-                    course.salePrice < course.price && (
-                      <span className="text-foreground text-lg font-bold">
-                        {formatPrice(course.salePrice)}
-                      </span>
-                    )}
-                </span>
-                <span className="text-sm font-semibold text-green-600">
-                  {course.salePrice !== null && course.salePrice < course.price
-                    ? course.tier === "DISCOVERY"
-                      ? "ou inclus dans Découverte et Premium"
-                      : "ou inclus dans Premium"
-                    : course.tier === "DISCOVERY"
+                  <span className="text-sm font-semibold text-green-600">
+                    {course.tier === "DISCOVERY"
                       ? "Inclus dans Découverte et Premium"
                       : "Inclus dans Premium"}
+                  </span>
+                </>
+              ) : (
+                <span className="text-muted-foreground text-sm font-medium">
+                  {course.tier === "DISCOVERY"
+                    ? "Inclus dans Découverte et Premium"
+                    : "Inclus dans Premium"}
                 </span>
-              </>
-            ) : (
-              <span className="text-muted-foreground text-sm font-medium">
-                {course.tier === "DISCOVERY"
-                  ? "Inclus dans Découverte et Premium"
-                  : "Inclus dans Premium"}
-              </span>
-            )}
-          </span>
+              )}
+            </span>
+          )}
           <span className="text-brand-accent shrink-0 text-sm font-medium">
             Voir la formation →
           </span>
