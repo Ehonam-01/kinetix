@@ -487,6 +487,7 @@ export function PublicCourseView({
                     }
                     priceNote="un seul paiement"
                     saving={saving > 0 ? formatPrice(saving) : null}
+                    discount={savingPercent > 0 ? `-${savingPercent} %` : null}
                     items={[
                       "Accès à vie à cette formation",
                       "Sans abonnement, sans renouvellement",
@@ -661,6 +662,7 @@ function OfferCard({
   struck = null,
   priceNote,
   saving = null,
+  discount = null,
   extra = null,
   items,
   href,
@@ -675,6 +677,8 @@ function OfferCard({
   struck?: string | null;
   priceNote: string;
   saving?: string | null;
+  // « -52 % », in the card's header.
+  discount?: string | null;
   extra?: string | null;
   items: string[];
   href: string;
@@ -704,7 +708,14 @@ function OfferCard({
         >
           <Icon aria-hidden="true" className="size-5" />
         </span>
-        <p className="text-lg leading-tight font-bold">{title}</p>
+        <p className="min-w-0 flex-1 text-lg leading-tight font-bold">
+          {title}
+        </p>
+        {discount && (
+          <span className="bg-brand-accent text-brand-accent-foreground shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums">
+            {discount}
+          </span>
+        )}
       </div>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
         <span className="text-3xl font-bold tabular-nums">{price}</span>
