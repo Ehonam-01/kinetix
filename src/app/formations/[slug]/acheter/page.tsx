@@ -50,6 +50,12 @@ export default async function BuyCoursePage(
   }
   const { course } = content;
   const price = course.salePrice!;
+  // The value struck through on the course's page, and what buying it
+  // alone saves on it.
+  const struck =
+    course.price !== null && course.price > price ? course.price : null;
+  const savingPercent =
+    struck !== null ? Math.round(((struck - price) / struck) * 100) : 0;
   const coursePath = `/formations/${course.slug ?? course.id}`;
   const here = `${coursePath}/acheter`;
   const payStep = `${here}?seule=1`;
@@ -134,25 +140,49 @@ export default async function BuyCoursePage(
           />
         </div>
 
-        <div className="bg-card mt-6 flex flex-col items-center gap-3 rounded-2xl border p-5 text-center sm:flex-row sm:text-left">
-          <InfinityIcon
-            aria-hidden="true"
-            className="text-muted-foreground size-6 shrink-0"
-          />
-          <div className="flex-1">
-            <p className="font-semibold">
-              Cette formation seule : {formatPrice(price)}
-            </p>
-            <p className="text-muted-foreground text-sm">
-              Accès à vie à cette formation, en un seul paiement, sans
-              abonnement.
-            </p>
+        {/* The course alone, put forward like its own page's offer
+            (explicit user request, 21 December 2026: « met aussi en
+            valeur cette partie »): price, struck value, discount, saving. */}
+        <div className="border-brand-accent/60 bg-brand-accent/5 mt-6 space-y-4 rounded-2xl border-2 p-5 shadow-lg">
+          <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
+            <span className="bg-brand-accent text-brand-accent-foreground flex size-12 shrink-0 items-center justify-center rounded-xl">
+              <InfinityIcon aria-hidden="true" className="size-6" />
+            </span>
+            <div className="flex-1">
+              <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
+                <span className="text-lg font-bold">Cette formation seule</span>
+                {savingPercent > 0 && (
+                  <span className="bg-brand-accent text-brand-accent-foreground rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums">
+                    -{savingPercent} %
+                  </span>
+                )}
+              </p>
+              <p className="mt-1 flex flex-wrap items-baseline justify-center gap-x-2 sm:justify-start">
+                <span className="text-2xl font-bold tabular-nums">
+                  {formatPrice(price)}
+                </span>
+                {struck !== null && (
+                  <span className="text-muted-foreground font-semibold tabular-nums line-through">
+                    {formatPrice(struck)}
+                  </span>
+                )}
+                {struck !== null && (
+                  <span className="text-sm font-semibold text-green-600 dark:text-green-400">
+                    Économise {formatPrice(struck - price)}
+                  </span>
+                )}
+              </p>
+              <p className="text-muted-foreground mt-1 text-sm">
+                Accès à vie à cette formation, en un seul paiement, sans
+                abonnement.
+              </p>
+            </div>
           </div>
           <Link
             href={payStep}
             className={cn(
-              buttonVariants({ size: "lg", variant: "outline" }),
-              "w-full sm:w-auto",
+              buttonVariants({ size: "lg" }),
+              "bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent/90 h-auto min-h-12 w-full px-5 py-2.5 text-base whitespace-normal",
             )}
           >
             Continuer avec cette formation seule
