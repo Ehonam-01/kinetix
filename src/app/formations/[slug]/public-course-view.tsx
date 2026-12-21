@@ -341,12 +341,12 @@ export function PublicCourseView({
 
                 <div className="mt-4 flex flex-col items-center gap-2 text-center text-sm">
                   {salePrice !== null && (
-                    <a
-                      href="#offres"
+                    <Link
+                      href="/#tarif"
                       className="text-primary underline underline-offset-4"
                     >
                       Ou incluse dans l&apos;abonnement {SITE_NAME}
-                    </a>
+                    </Link>
                   )}
                   <Link
                     href={memberHref}
@@ -461,77 +461,109 @@ export function PublicCourseView({
             )}
 
             <section id="offres" className={cn(CARD, "scroll-mt-24")}>
-              <h2 className={CARD_TITLE}>
-                {salePrice !== null
-                  ? "Choisis ta formule"
-                  : "Accède à cette formation"}
-              </h2>
-              <div
-                className={cn(
-                  "mt-5 grid gap-5",
-                  [salePrice !== null, discoveryCourse, true].filter(Boolean)
-                    .length === 3
-                    ? "md:grid-cols-2 xl:grid-cols-3"
-                    : (salePrice !== null || discoveryCourse) &&
-                        "md:grid-cols-2",
-                )}
-              >
-                {salePrice !== null && (
+              <h2 className={CARD_TITLE}>Accède à cette formation</h2>
+              {salePrice !== null ? (
+                // Sold on its own: that offer alone, the subscription only
+                // mentioned (explicit user request, 21 December 2026: « il
+                // ne faut plus cet affichage des 3 prix sur aucune des
+                // formations »), as on « Un sérum mental »'s page.
+                <>
+                  <div className="mt-5">
+                    <OfferCard
+                      highlighted
+                      icon={InfinityIcon}
+                      title="Cette formation seule"
+                      price={formatPrice(salePrice)}
+                      struck={
+                        struckPrice !== null ? formatPrice(struckPrice) : null
+                      }
+                      priceNote="un seul paiement"
+                      saving={saving > 0 ? formatPrice(saving) : null}
+                      discount={
+                        savingPercent > 0 ? `-${savingPercent} %` : null
+                      }
+                      items={[
+                        "Accès à vie à cette formation",
+                        "Sans abonnement, sans renouvellement",
+                        "À ton rythme, sur téléphone ou ordinateur",
+                      ]}
+                      href={buyHref}
+                      cta="Acheter la formation"
+                    />
+                  </div>
+                  <div className="bg-muted/40 mt-5 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5">
+                    <Crown
+                      aria-hidden="true"
+                      className="text-brand-accent size-6 shrink-0"
+                    />
+                    <p className="text-muted-foreground flex-1 text-sm leading-relaxed">
+                      <span className="text-foreground font-semibold">
+                        Tu veux aller plus loin ?
+                      </span>{" "}
+                      Cette formation est aussi incluse dans{" "}
+                      {!twoFormulas
+                        ? `l'abonnement ${SITE_NAME}`
+                        : discoveryCourse
+                          ? "les formules Découverte et Premium"
+                          : "la formule Premium"}
+                      , avec d&apos;autres formations du catalogue.
+                    </p>
+                    <Link
+                      href="/#tarif"
+                      className="text-primary shrink-0 text-sm font-semibold underline underline-offset-4"
+                    >
+                      Voir les abonnements
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <div
+                  className={cn(
+                    "mt-5 grid gap-5",
+                    discoveryCourse && "md:grid-cols-2",
+                  )}
+                >
+                  {discoveryCourse && (
+                    <OfferCard
+                      highlighted={false}
+                      icon={Sparkles}
+                      title="Formule Découverte"
+                      price={formatPrice(subscription.discovery!)}
+                      struck={
+                        subscription.discoveryRegular !== null
+                          ? formatPrice(subscription.discoveryRegular)
+                          : null
+                      }
+                      priceNote="par an"
+                      items={["Cette formation incluse", ...DISCOVERY_INCLUDES]}
+                      href="/register?formule=decouverte"
+                      cta="Choisir Découverte"
+                    />
+                  )}
                   <OfferCard
                     highlighted
-                    icon={InfinityIcon}
-                    title="Cette formation seule"
-                    price={formatPrice(salePrice)}
-                    struck={
-                      struckPrice !== null ? formatPrice(struckPrice) : null
+                    icon={Crown}
+                    title={
+                      twoFormulas
+                        ? "Formule Premium"
+                        : `Abonnement ${SITE_NAME}`
                     }
-                    priceNote="un seul paiement"
-                    saving={saving > 0 ? formatPrice(saving) : null}
-                    discount={savingPercent > 0 ? `-${savingPercent} %` : null}
-                    items={[
-                      "Accès à vie à cette formation",
-                      "Sans abonnement, sans renouvellement",
-                      "À ton rythme, sur téléphone ou ordinateur",
-                    ]}
-                    href={buyHref}
-                    cta="Acheter la formation"
-                  />
-                )}
-                {discoveryCourse && (
-                  <OfferCard
-                    highlighted={false}
-                    icon={Sparkles}
-                    title="Formule Découverte"
-                    price={formatPrice(subscription.discovery!)}
+                    price={formatPrice(subscription.premium)}
                     struck={
-                      subscription.discoveryRegular !== null
-                        ? formatPrice(subscription.discoveryRegular)
+                      subscription.premiumRegular !== null
+                        ? formatPrice(subscription.premiumRegular)
                         : null
                     }
                     priceNote="par an"
-                    items={["Cette formation incluse", ...DISCOVERY_INCLUDES]}
-                    href="/register?formule=decouverte"
-                    cta="Choisir Découverte"
+                    items={[
+                      "Cette formation incluse",
+                      ...SUBSCRIPTION_INCLUDES,
+                    ]}
+                    href="/register"
+                    cta={twoFormulas ? "Choisir Premium" : "Je crée mon compte"}
                   />
-                )}
-                <OfferCard
-                  highlighted={salePrice === null}
-                  icon={Crown}
-                  title={
-                    twoFormulas ? "Formule Premium" : `Abonnement ${SITE_NAME}`
-                  }
-                  price={formatPrice(subscription.premium)}
-                  struck={
-                    subscription.premiumRegular !== null
-                      ? formatPrice(subscription.premiumRegular)
-                      : null
-                  }
-                  priceNote="par an"
-                  items={["Cette formation incluse", ...SUBSCRIPTION_INCLUDES]}
-                  href="/register"
-                  cta={twoFormulas ? "Choisir Premium" : "Je crée mon compte"}
-                />
-              </div>
+                </div>
+              )}
               <ul className="text-muted-foreground mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
                 <li className="flex items-center gap-1.5">
                   <Smartphone aria-hidden="true" className="size-4" />
