@@ -584,6 +584,7 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
         country: "SN",
         customerObject: { phone: "+221770000000", country: "SN" },
         merchant: { secretCode: "1234" },
+        description: "Retrait Kinetix Africa",
       });
       // Bictorys only accepted it: paid once its webhook (or a status
       // check) confirms.

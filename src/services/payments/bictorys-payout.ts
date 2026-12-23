@@ -131,6 +131,12 @@ export async function createBictorysPayout(
         currency: "XOF",
         country: input.country,
         transactionType: "transfer",
+        // Not in Bictorys' createPayout reference, but required by the
+        // operator behind it: without it, « E400-49: [description must be a
+        // string] » (caught live, 23/12, T-Money Togo). paymentReason is the
+        // documented one, shown on the recipient's receipt.
+        description: "Retrait Kinetix Africa",
+        paymentReason: "Retrait Kinetix Africa",
         // A bare UUID, not a compound string — see bictorys.ts's
         // createPayment for the same fix and why (Bictorys rejects
         // anything else with "E400-46: Invalid merchantReference format",
