@@ -10,7 +10,7 @@ import {
   PayoutAttemptFailedError,
 } from "@/services/admin/approve-withdrawal";
 import { rejectWithdrawal } from "@/services/admin/reject-withdrawal";
-import { syncPaydunyaPayout } from "@/services/payments/sync-paydunya-payout";
+import { syncPayout } from "@/services/payments/sync-payout";
 
 export async function approveWithdrawalAction(requestId: string) {
   const { profile } = await requireAdmin();
@@ -31,8 +31,9 @@ export async function approveWithdrawalAction(requestId: string) {
   }
 }
 
-// "Vérifier le statut" on a payout still in progress — asks PayDunya for the
-// real outcome and applies it (sync-paydunya-payout.ts). The safe way out
+// "Vérifier le statut" on a payout still in progress — asks the provider
+// that sent it (Bictorys or PayDunya) for the real outcome and applies it
+// (sync-payout.ts). The safe way out
 // of an uncertain attempt: never re-sends anything.
 export async function checkWithdrawalPayoutAction(requestId: string) {
   await requireAdmin();
@@ -45,11 +46,14 @@ export async function checkWithdrawalPayoutAction(requestId: string) {
   if (!request.payoutProviderReference) {
     return {
       message:
-        "Aucune référence PayDunya pour ce virement : vérifiez directement votre tableau de bord PayDunya.",
+        "Aucune référence de virement : vérifiez directement votre tableau de bord Bictorys (ou PayDunya pour un ancien retrait).",
     };
   }
   try {
-    const status = await syncPaydunyaPayout(request.payoutProviderReference);
+    const status = await syncPayout(
+      request.id,
+      request.payoutProviderReference,
+    );
     revalidatePath("/admin/withdrawals");
     return {
       message:

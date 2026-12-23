@@ -4,6 +4,8 @@ import { getSiteEnv } from "@/config/env.site";
 import { db } from "@/db/client";
 import { profiles } from "@/db/schema/profiles";
 import { withdrawalRequests } from "@/db/schema/withdrawals";
+import { bictorysSupports } from "@/config/bictorys-country-operators";
+import { createBictorysPayout } from "@/services/payments/bictorys-payout";
 import { processPayoutWebhookEvent } from "@/services/payments/handle-payout-webhook";
 import { createPaydunyaPayout } from "@/services/payments/paydunya-payout";
 import {
@@ -18,20 +20,21 @@ import { notifyWithdrawal } from "@/services/notifications/withdrawal-emails";
 // the action doesn't repeat it inline.
 export class PayoutAttemptFailedError extends Error {}
 
-// Admin-only. Sends the withdrawal through PayDunya's disbursement API —
-// the same PayDunya account subscriptions are collected into, so there's
-// no second provider balance to keep topped up (withdrawals used to go
-// through Bictorys, whose merchant balance was empty since every payment
-// came in through PayDunya — caught live on the first real withdrawal).
+// Admin-only. Sends the withdrawal through Bictorys' payout API — the
+// account payments have been collected into since 2026-12-03, so that's
+// where the balance is (withdrawals went through PayDunya while payments
+// did). PayDunya stays the way out only for the operators Bictorys can't
+// pay (Expresso, Djamo, Celtiis Cash…), from whatever balance is left there.
 //
 // The request is claimed (PENDING_REVIEW -> PROCESSING, WHERE-guarded)
 // BEFORE any money moves, so a double click or two admins acting at once
 // can never each send a transfer (security audit H4). Each attempt also
-// carries its own disburse_id, which PayDunya refuses to process twice.
+// carries its own idempotency id (Bictorys merchantReference, PayDunya
+// disburse_id).
 //
-// Outcome: PayDunya reports success right away -> PAID immediately;
-// pending -> PROCESSING until the callback or "Vérifier le statut"
-// (sync-paydunya-payout.ts) settles it; explicitly refused or never
+// Outcome: Bictorys only accepts the payout -> PROCESSING until its webhook
+// or "Vérifier le statut" (sync-payout.ts) settles it; PayDunya may report
+// success right away -> PAID immediately; explicitly refused or never
 // submitted -> back to PENDING_REVIEW with the reason, safe to retry;
 // uncertain -> stays PROCESSING with the reference, to be checked rather
 // than re-sent.
@@ -84,30 +87,20 @@ export async function approveWithdrawal(
     throw new Error("Cette demande n'est plus en attente de validation.");
   }
 
-  const callbackUrl = `${new URL(getSiteEnv().SITE_URL).origin}/api/webhooks/providers/paydunya-payout`;
-  // PayDunya probes callbackUrl while creating the disbursement and refuses
-  // it (4002 "the callback is not accessible") if the answer is slow — a
-  // serverless cold start was enough, caught live. Waking the route first
-  // makes that probe land on a warm instance. Best-effort only.
-  await fetch(callbackUrl, {
-    method: "GET",
-    cache: "no-store",
-    signal: AbortSignal.timeout(5000),
-  }).catch(() => {});
-
+  const provider = bictorysSupports(country, operator)
+    ? "BICTORYS"
+    : "PAYDUNYA";
   // Real money movement — deliberately outside any DB transaction, so a
   // slow/failed call never holds a transaction open.
-  let payout;
+  let payout: {
+    payoutProviderReference: string;
+    status: "success" | "pending";
+  };
   try {
-    payout = await createPaydunyaPayout({
-      // The fee stays on the platform: the member receives the net amount.
-      amount: claimed.amount - claimed.feeAmount,
-      phone: claimed.payoutPhone,
-      operator,
-      country,
-      disburseId: `${requestId}-${Date.now()}`,
-      callbackUrl,
-    });
+    payout =
+      provider === "BICTORYS"
+        ? await sendBictorysPayout(claimed, operator, country)
+        : await sendPaydunyaPayout(claimed, operator, country, requestId);
   } catch (err) {
     const detail = err instanceof Error ? err.message : "Erreur inconnue.";
     if (err instanceof PayoutRejectedError) {
@@ -132,6 +125,7 @@ export async function approveWithdrawal(
     // The transfer may have gone through: stays PROCESSING (can't be
     // re-approved), with the reference when one was obtained so its real
     // status can be checked.
+    const dashboard = provider === "BICTORYS" ? "Bictorys" : "PayDunya";
     await db
       .update(withdrawalRequests)
       .set({
@@ -140,7 +134,7 @@ export async function approveWithdrawal(
         payoutFailureReason:
           err instanceof PayoutUncertainError
             ? detail
-            : `Résultat du virement incertain — vérifiez votre tableau de bord PayDunya avant toute nouvelle action. (${detail})`,
+            : `Résultat du virement incertain — vérifiez votre tableau de bord ${dashboard} avant toute nouvelle action. (${detail})`,
       })
       .where(eq(withdrawalRequests.id, requestId));
     throw new PayoutAttemptFailedError(detail);
@@ -163,7 +157,7 @@ export async function approveWithdrawal(
         amount: claimed.amount,
         feeAmount: claimed.feeAmount,
         payoutProviderReference: payout.payoutProviderReference,
-        provider: "PAYDUNYA",
+        provider,
       },
     });
 
@@ -184,4 +178,58 @@ export async function approveWithdrawal(
 
   if (paid) await notifyWithdrawal(requestId, "PAID");
   return updated;
+}
+
+type ClaimedRequest = typeof withdrawalRequests.$inferSelect;
+type Operator = NonNullable<ClaimedRequest["operator"]>;
+type Country = NonNullable<ClaimedRequest["country"]>;
+
+// Bictorys answers only "accepted": the outcome comes later, by webhook
+// (api/webhooks/providers/bictorys) or "Vérifier le statut".
+async function sendBictorysPayout(
+  claimed: ClaimedRequest,
+  operator: Operator,
+  country: Country,
+) {
+  const recipient = await db.query.profiles.findFirst({
+    where: eq(profiles.id, claimed.userId),
+    columns: { fullName: true },
+  });
+  const result = await createBictorysPayout({
+    // The fee stays on the platform: the member receives the net amount.
+    amount: claimed.amount - claimed.feeAmount,
+    phone: claimed.payoutPhone,
+    operator,
+    country,
+    recipientName: recipient?.fullName ?? "",
+  });
+  return { ...result, status: "pending" as const };
+}
+
+async function sendPaydunyaPayout(
+  claimed: ClaimedRequest,
+  operator: Operator,
+  country: Country,
+  requestId: string,
+) {
+  const callbackUrl = `${new URL(getSiteEnv().SITE_URL).origin}/api/webhooks/providers/paydunya-payout`;
+  // PayDunya probes callbackUrl while creating the disbursement and refuses
+  // it (4002 "the callback is not accessible") if the answer is slow — a
+  // serverless cold start was enough, caught live. Waking the route first
+  // makes that probe land on a warm instance. Best-effort only.
+  await fetch(callbackUrl, {
+    method: "GET",
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => {});
+
+  return createPaydunyaPayout({
+    // The fee stays on the platform: the member receives the net amount.
+    amount: claimed.amount - claimed.feeAmount,
+    phone: claimed.payoutPhone,
+    operator,
+    country,
+    disburseId: `${requestId}-${Date.now()}`,
+    callbackUrl,
+  });
 }

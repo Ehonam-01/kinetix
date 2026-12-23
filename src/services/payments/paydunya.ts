@@ -54,6 +54,18 @@ export function toLocalPhoneNumber(phone: string, country: string): string {
   return digits;
 }
 
+// The other way round, for Bictorys' payout endpoint, which refuses
+// anything but the international format ("E400-55"): +<code><local
+// number>, whether the member typed the country code or not.
+export function toInternationalPhoneNumber(
+  phone: string,
+  country: string,
+): string {
+  const callingCode = COUNTRY_CALLING_CODES[country];
+  if (!callingCode) return phone.trim();
+  return `+${callingCode}${toLocalPhoneNumber(phone, country)}`;
+}
+
 type ChargeFields = {
   name: string;
   email: string;

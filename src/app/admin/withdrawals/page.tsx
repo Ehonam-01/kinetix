@@ -22,9 +22,10 @@ export default async function AdminWithdrawalsPage() {
       <div className="space-y-4">
         <p className="text-muted-foreground text-sm">
           {requests.length} demande(s) en attente de validation. « Déclencher le
-          virement » envoie un virement PayDunya réel vers le numéro mobile
-          money indiqué, depuis le solde de votre compte PayDunya — la demande
-          passe automatiquement à « Payé » une fois le virement confirmé.
+          virement » envoie un virement Bictorys réel vers le numéro mobile
+          money indiqué, depuis le solde de votre compte Bictorys (PayDunya pour
+          les rares opérateurs que Bictorys ne couvre pas) — la demande passe
+          automatiquement à « Payé » une fois le virement confirmé.
         </p>
 
         {requests.length === 0 ? (
@@ -81,7 +82,8 @@ export default async function AdminWithdrawalsPage() {
           <p className="text-muted-foreground text-sm">
             {processing.length} virement(s) en cours — en attente de
             confirmation de l&apos;opérateur. « Vérifier le statut » interroge
-            PayDunya sans jamais renvoyer de virement.
+            le prestataire (Bictorys ou PayDunya) sans jamais renvoyer de
+            virement.
           </p>
           <div className="space-y-3">
             {processing.map((r) => (

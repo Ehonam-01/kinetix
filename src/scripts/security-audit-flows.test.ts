@@ -273,7 +273,12 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
   });
 
   describe("H4 — withdrawal approval", () => {
-    async function confirmedWithdrawal(label: string) {
+    // EXPRESSO by default: a PayDunya-only operator, so these tests keep
+    // covering the PayDunya way out; ORANGE_MONEY goes through Bictorys.
+    async function confirmedWithdrawal(
+      label: string,
+      operator: "EXPRESSO" | "ORANGE_MONEY" = "EXPRESSO",
+    ) {
       const { requestWithdrawal } =
         await import("@/services/wallet/request-withdrawal");
       const { confirmWithdrawal } =
@@ -283,7 +288,7 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
         member.id,
         5000,
         "+221770000000",
-        "ORANGE_MONEY",
+        operator,
         "SN",
       );
       await confirmWithdrawal(
@@ -539,6 +544,98 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
       expect((await withdrawalRow(requestId)).status).toBe("PAID");
     });
 
+    function bictorysCalls() {
+      return fetchCalls.filter((c) => c.url.includes("/pay/v1/payouts"));
+    }
+
+    it("Bictorys: a double click sends exactly one payout, net of fees, in the international format", async () => {
+      const { approveWithdrawal } =
+        await import("@/services/admin/approve-withdrawal");
+      const admin = await makeUser("admin", { role: "ADMIN" });
+      const requestId = await confirmedWithdrawal("bict1", "ORANGE_MONEY");
+      fetchHandler = (url) => {
+        if (!url.includes("/pay/v1/payouts")) {
+          throw new Error(`Appel inattendu : ${url}`);
+        }
+        return { status: 201, body: { id: "bp-1" }, delayMs: 50 };
+      };
+      const before = bictorysCalls().length;
+
+      const results = await Promise.allSettled([
+        approveWithdrawal(admin.id, requestId),
+        approveWithdrawal(admin.id, requestId),
+      ]);
+
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(bictorysCalls().length - before).toBe(1);
+      const call = bictorysCalls().at(-1)!;
+      expect(call.url).toContain("payment_type=orange_money");
+      const row = await withdrawalRow(requestId);
+      expect(call.body).toMatchObject({
+        amount: row.amount - row.feeAmount,
+        currency: "XOF",
+        country: "SN",
+        customerObject: { phone: "+221770000000" },
+        merchant: { secretCode: "1234" },
+      });
+      // Bictorys only accepted it: paid once its webhook (or a status
+      // check) confirms.
+      expect(row.status).toBe("PROCESSING");
+      expect(row.payoutProviderReference).toBe("bp-1");
+      const [log] = await localDb
+        .select()
+        .from(schema.auditLogs)
+        .where(eq(schema.auditLogs.targetId, requestId));
+      expect(log.metadata).toMatchObject({ provider: "BICTORYS" });
+    });
+
+    it("Bictorys: an insufficient balance puts the request back in the queue, with a clear reason", async () => {
+      const { approveWithdrawal } =
+        await import("@/services/admin/approve-withdrawal");
+      const admin = await makeUser("admin", { role: "ADMIN" });
+      const requestId = await confirmedWithdrawal("bict2", "ORANGE_MONEY");
+      fetchHandler = () => ({
+        status: 400,
+        body: {
+          title: "Bad Request",
+          details: "E400-38: Insufficient balance",
+        },
+      });
+
+      await expect(approveWithdrawal(admin.id, requestId)).rejects.toThrow();
+      const row = await withdrawalRow(requestId);
+      expect(row.status).toBe("PENDING_REVIEW");
+      expect(row.payoutFailureReason).toContain("Solde Bictorys insuffisant");
+      expect((await balanceRow(requestId))?.pendingBalance).toBe(5000);
+    });
+
+    it("Bictorys: « Vérifier le statut » settles the payout from Bictorys' own status, never re-sending it", async () => {
+      const { approveWithdrawal } =
+        await import("@/services/admin/approve-withdrawal");
+      const { syncPayout } = await import("@/services/payments/sync-payout");
+      const admin = await makeUser("admin", { role: "ADMIN" });
+      const requestId = await confirmedWithdrawal("bict3", "ORANGE_MONEY");
+      fetchHandler = () => ({ status: 201, body: { id: "bp-3" } });
+      await approveWithdrawal(admin.id, requestId);
+      const sent = bictorysCalls().length;
+
+      let status = "pending";
+      fetchHandler = (url) => {
+        if (!url.endsWith("/pay/v1/transactions/bp-3")) {
+          throw new Error(`Appel inattendu : ${url}`);
+        }
+        return { status: 200, body: { id: "bp-3", status, amount: 4900 } };
+      };
+      expect(await syncPayout(requestId, "bp-3")).toBe("pending");
+      expect((await withdrawalRow(requestId)).status).toBe("PROCESSING");
+
+      status = "succeeded";
+      expect(await syncPayout(requestId, "bp-3")).toBe("success");
+      expect((await withdrawalRow(requestId)).status).toBe("PAID");
+      expect((await balanceRow(requestId))?.pendingBalance).toBe(0);
+      expect(bictorysCalls().length).toBe(sent);
+    });
+
     it("emails the member when a withdrawal is received, paid (once) or rejected", async () => {
       const { requestWithdrawal } =
         await import("@/services/wallet/request-withdrawal");
@@ -561,7 +658,7 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
         paid.id,
         5000,
         "+221770000001",
-        "ORANGE_MONEY",
+        "EXPRESSO",
         "SN",
       );
       await confirmWithdrawal(paid.id, r1.id, lastCodeSentTo(paid.email));
@@ -609,7 +706,7 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
         noMail.id,
         2000,
         "+221770000003",
-        "ORANGE_MONEY",
+        "EXPRESSO",
         "SN",
       );
       await confirmWithdrawal(noMail.id, r3.id, lastCodeSentTo(noMail.email));
@@ -666,7 +763,7 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
           member.id,
           10000,
           "+221770000009",
-          "ORANGE_MONEY",
+          "EXPRESSO",
           "SN",
         );
         expect(request.feeAmount).toBe(250);

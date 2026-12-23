@@ -1,9 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { getBictorysEnv, getBictorysPayoutSecretCode } from "@/config/env.bictorys";
+import {
+  getBictorysEnv,
+  getBictorysPayoutSecretCode,
+} from "@/config/env.bictorys";
 import type { mobileMoneyOperatorEnum } from "@/db/schema/withdrawals";
 import { OPERATOR_TO_BICTORYS_PAYMENT_TYPE } from "./bictorys-operators";
+import { toInternationalPhoneNumber } from "./paydunya";
 import { PayoutRejectedError } from "./payout-errors";
 
 // https://docs.bictorys.com/reference/createpayout — single (non-batch)
@@ -19,6 +23,40 @@ const BASE_URL =
     : "https://api.test.bictorys.com";
 
 const payoutResponseSchema = z.object({ id: z.string() });
+
+// Bictorys' error codes an admin can act on (docs.bictorys.com, createPayout
+// responses), turned into a plain instruction shown above the raw answer.
+const BICTORYS_PAYOUT_ERROR_HINTS: [string[], string][] = [
+  [
+    ["E400-38"],
+    "Solde Bictorys insuffisant : rechargez votre solde marchand Bictorys puis relancez le virement.",
+  ],
+  [
+    ["E400-28", "E400-25", "E400-33"],
+    "Les transferts vers cet opérateur ne sont pas activés sur votre compte Bictorys : demandez leur activation à Bictorys.",
+  ],
+  [
+    [
+      "E400-34",
+      "E400-35",
+      "E400-36",
+      "E400-37",
+      "E400-51",
+      "E400-52",
+      "E400-53",
+      "E400-54",
+    ],
+    "Code secret de transfert Bictorys refusé, manquant ou verrouillé : vérifiez BICTORYS_MERCHANT_SECRET_CODE et votre tableau de bord Bictorys.",
+  ],
+  [
+    ["E400-55", "E400-9"],
+    "Numéro de téléphone refusé par Bictorys : vérifiez le numéro du membre.",
+  ],
+  [
+    ["E401-5", "E401-6"],
+    "Compte Bictorys restreint ou non activé : contactez Bictorys.",
+  ],
+];
 
 export type CreatePayoutInput = {
   amount: number;
@@ -50,12 +88,25 @@ export async function createBictorysPayout(
       `Bictorys ne supporte pas l'opérateur ${input.operator}.`,
     );
   }
+  // Read before anything is sent: a missing key or transfer PIN means no
+  // transfer can have started, so the request may safely go back to review
+  // (PayoutRejectedError) instead of being left "uncertain".
+  let apiKey: string;
+  let secretCode: string;
+  try {
+    apiKey = getBictorysEnv().BICTORYS_SECRET_KEY;
+    secretCode = getBictorysPayoutSecretCode();
+  } catch {
+    throw new PayoutRejectedError(
+      "Configuration Bictorys incomplète : la clé secrète (BICTORYS_SECRET_KEY) ou le code secret de transfert à 4 chiffres (BICTORYS_MERCHANT_SECRET_CODE) manque dans les variables d'environnement. Aucun virement n'a été envoyé.",
+    );
+  }
   const response = await fetch(
     `${BASE_URL}/pay/v1/payouts?payment_type=${paymentType}&country_code=${input.country}`,
     {
       method: "POST",
       headers: {
-        "X-API-Key": getBictorysEnv().BICTORYS_SECRET_KEY,
+        "X-API-Key": apiKey,
         "Content-Type": "application/json",
         Accept: "application/json",
       },
@@ -74,16 +125,19 @@ export async function createBictorysPayout(
         merchantReference: randomUUID(),
         customerObject: {
           name: input.recipientName,
-          phone: input.phone,
+          phone: toInternationalPhoneNumber(input.phone, input.country),
         },
-        merchant: { secretCode: getBictorysPayoutSecretCode() },
+        merchant: { secretCode },
       }),
     },
   );
 
   if (!response.ok) {
     const body = await response.text();
-    const message = `Bictorys /pay/v1/payouts a répondu ${response.status} : ${body}`;
+    const hint = BICTORYS_PAYOUT_ERROR_HINTS.find(([codes]) =>
+      codes.some((code) => body.includes(code)),
+    )?.[1];
+    const message = `${hint ? `${hint} ` : ""}(Bictorys /pay/v1/payouts a répondu ${response.status} : ${body})`;
     throw response.status >= 400 && response.status < 500
       ? new PayoutRejectedError(message)
       : new Error(message);
