@@ -577,7 +577,7 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
         amount: row.amount - row.feeAmount,
         currency: "XOF",
         country: "SN",
-        customerObject: { phone: "221770000000", country: "SN" },
+        customerObject: { phone: "+221770000000", country: "SN" },
         merchant: { secretCode: "1234" },
       });
       // Bictorys only accepted it: paid once its webhook (or a status

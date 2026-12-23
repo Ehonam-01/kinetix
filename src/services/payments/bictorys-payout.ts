@@ -108,8 +108,10 @@ export async function createBictorysPayout(
   // Exactly the documented createPayout shape (docs.bictorys.com/reference/
   // createpayout): payment_type is the only query parameter (country_code
   // belongs to the batch endpoint), customerObject.country is required, and
-  // the phone is the country code + number without "+", as in their
-  // example — the first live payout, sent otherwise, got "E500-0".
+  // the phone is in E.164 (+<code><number>): without the "+", Bictorys
+  // can't read the country from it and answers "Phone country does not
+  // match provided country" (caught live on 23/12, after a first attempt
+  // with country_code and no customerObject.country got "E500-0").
   const response = await fetch(
     `${BASE_URL}/pay/v1/payouts?payment_type=${paymentType}`,
     {
@@ -135,10 +137,7 @@ export async function createBictorysPayout(
         merchantReference: attemptId,
         customerObject: {
           name: input.recipientName,
-          phone: toInternationalPhoneNumber(input.phone, input.country).replace(
-            /^\+/,
-            "",
-          ),
+          phone: toInternationalPhoneNumber(input.phone, input.country),
           country: input.country,
         },
         merchant: { secretCode },
