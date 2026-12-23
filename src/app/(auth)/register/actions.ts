@@ -13,7 +13,7 @@ import { db } from "@/db/client";
 import { getPublicCourse } from "@/repositories/courses";
 import { findPublishedService } from "@/repositories/mentor-services";
 import { isUuid } from "@/lib/utils";
-import { registerSchema } from "@/schemas/auth";
+import { registerFields, registerSchema } from "@/schemas/auth";
 import { registerUser } from "@/services/auth/register";
 import {
   MARKETING_COOKIE_NAME,
@@ -82,7 +82,7 @@ export async function resendSignupEmailAction(
   formation?: string,
   mentorat?: string,
 ) {
-  const parsed = registerSchema.shape.email.safeParse(rawEmail);
+  const parsed = registerFields.shape.email.safeParse(rawEmail);
   if (!parsed.success) return { error: "Adresse e-mail invalide." };
   const email = parsed.data.toLowerCase();
   if (

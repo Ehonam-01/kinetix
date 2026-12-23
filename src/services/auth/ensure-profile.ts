@@ -8,7 +8,7 @@ import {
   findProfileById,
   insertProfileIfMissing,
 } from "@/repositories/profiles";
-import { registerSchema, usernameSchema } from "@/schemas/auth";
+import { registerFields, usernameSchema } from "@/schemas/auth";
 import { toWhatsappDigits } from "@/lib/whatsapp";
 import { isGoalValue } from "@/config/goals";
 import { assignSponsor } from "@/services/genealogy/assign-sponsor";
@@ -55,7 +55,7 @@ export async function ensureProfile(user: User) {
     return { ...existing, emailVerifiedAt: confirmed };
   }
 
-  const parsedFullName = registerSchema.shape.fullName.safeParse(
+  const parsedFullName = registerFields.shape.fullName.safeParse(
     user.user_metadata?.full_name,
   );
   const parsedUsername = usernameSchema.safeParse(user.user_metadata?.username);

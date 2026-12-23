@@ -4,9 +4,14 @@ import Link from "next/link";
 import { Loader2, PartyPopper } from "lucide-react";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { FORMULA_STORAGE_KEY } from "@/lib/subscription-tiers";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { registerSchema, type RegisterInput } from "@/schemas/auth";
+import {
+  EMAIL_TYPO_ERROR,
+  registerSchema,
+  type RegisterInput,
+} from "@/schemas/auth";
+import { suggestEmailFix } from "@/lib/email-typo";
 import { registerAction } from "./actions";
 import { RegistrationWelcome } from "./registration-welcome";
 import { Button } from "@/components/ui/button";
@@ -61,11 +66,22 @@ export function RegisterForm({
   const {
     register,
     handleSubmit,
+    setValue,
+    control,
+    clearErrors,
     formState: { errors },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: { sponsorUsername: defaultSponsorUsername ?? "" },
   });
+
+  // « gmai.com » → « gmail.com ? »: offered as soon as the address is typed,
+  // until corrected or kept (schemas/auth.ts refuses it otherwise).
+  const emailValue = useWatch({ control, name: "email" }) ?? "";
+  const emailTypoConfirmed = useWatch({ control, name: "emailTypoConfirmed" });
+  const emailSuggestion = emailTypoConfirmed
+    ? null
+    : suggestEmailFix(emailValue);
 
   function onSubmit(values: RegisterInput) {
     setServerError(null);
@@ -159,10 +175,53 @@ export function RegisterForm({
               type="email"
               autoComplete="email"
               placeholder="ama.mensah@gmail.com"
-              {...register("email")}
+              {...register("email", {
+                // A new address: the previous « it's correct » no longer
+                // applies.
+                onChange: () => setValue("emailTypoConfirmed", false),
+              })}
             />
-            {errors.email && (
-              <p className="text-destructive text-sm">{errors.email.message}</p>
+            {emailSuggestion ? (
+              <div className="border-brand-accent/40 bg-brand-accent/10 space-y-2 rounded-xl border p-3 text-sm">
+                <p>
+                  Voulais-tu dire{" "}
+                  <strong className="text-foreground break-all">
+                    {emailSuggestion}
+                  </strong>{" "}
+                  ?
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setValue("email", emailSuggestion, {
+                        shouldValidate: true,
+                      });
+                    }}
+                  >
+                    Oui, corriger
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setValue("emailTypoConfirmed", true);
+                      clearErrors("email");
+                    }}
+                  >
+                    Non, mon adresse est correcte
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              errors.email &&
+              errors.email.message !== EMAIL_TYPO_ERROR && (
+                <p className="text-destructive text-sm">
+                  {errors.email.message}
+                </p>
+              )
             )}
           </div>
           <div className="space-y-2">

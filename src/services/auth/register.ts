@@ -12,7 +12,11 @@ import {
   findActiveProfileByUsername,
   generateUsername,
 } from "@/repositories/profiles";
-import { registerSchema, type RegisterInput } from "@/schemas/auth";
+import {
+  registerFields,
+  registerSchema,
+  type RegisterInput,
+} from "@/schemas/auth";
 import { findNetworkRootUserId } from "@/repositories/binary-nodes";
 import type { GoalValue } from "@/config/goals";
 
@@ -184,7 +188,7 @@ export async function registerUser(
 // username is already effectively public elsewhere (referral links,
 // the community directory), a full name tied to it a little less so.
 export async function lookupSponsorByUsername(username: string) {
-  const parsed = registerSchema.shape.sponsorUsername.safeParse(username);
+  const parsed = registerFields.shape.sponsorUsername.safeParse(username);
   if (!parsed.success || !parsed.data) return null;
 
   const profile = await findActiveProfileByUsername(parsed.data);

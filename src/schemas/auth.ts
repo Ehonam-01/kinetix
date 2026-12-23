@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { suggestEmailFix } from "@/lib/email-typo";
 import { toWhatsappDigits, WHATSAPP_FORMAT_ERROR } from "@/lib/whatsapp";
 
 export const usernameSchema = z
@@ -13,7 +14,10 @@ export const usernameSchema = z
 // account's own is generated from the full name (repositories/profiles.ts
 // generateUsername), and the sponsor comes from the referral link the
 // visitor followed (or a ?sponsor= link), never typed.
-export const registerSchema = z.object({
+export const EMAIL_TYPO_ERROR =
+  "Vérifie ton adresse e-mail avant de continuer.";
+
+export const registerFields = z.object({
   fullName: z.string().trim().min(2, "Nom trop court").max(120),
   email: z.string().trim().email("Email invalide"),
   // Stored as international digits (lib/whatsapp.ts); shown to the
@@ -32,6 +36,21 @@ export const registerSchema = z.object({
   // attached to the platform's own account, the root of the network
   // (services/auth/register.ts).
   sponsorUsername: usernameSchema.optional().or(z.literal("")),
+  // « Non, mon adresse est correcte » on the typo suggestion
+  // (lib/email-typo.ts): the visitor keeps an unusual but real domain.
+  emailTypoConfirmed: z.boolean().optional(),
+});
+
+// A domain that looks misspelled (« gmai.com ») is refused until corrected
+// or explicitly kept — the confirmation e-mail would never arrive.
+export const registerSchema = registerFields.superRefine((values, ctx) => {
+  if (!values.emailTypoConfirmed && suggestEmailFix(values.email)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["email"],
+      message: EMAIL_TYPO_ERROR,
+    });
+  }
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
