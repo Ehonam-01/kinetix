@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
-  getBictorysEnv,
+  getBictorysPayoutApiKey,
   getBictorysPayoutSecretCode,
 } from "@/config/env.bictorys";
 import type { mobileMoneyOperatorEnum } from "@/db/schema/withdrawals";
@@ -53,6 +53,10 @@ const BICTORYS_PAYOUT_ERROR_HINTS: [string[], string][] = [
     "Numéro de téléphone refusé par Bictorys : vérifiez le numéro du membre.",
   ],
   [
+    ["Invalid api key"],
+    "Clé refusée pour les virements : créez dans le tableau de bord Bictorys une clé API avec le droit de transfert (payout), puis mettez-la dans la variable BICTORYS_PAYOUT_API_KEY sur Vercel et redéployez.",
+  ],
+  [
     ["E401-5", "E401-6"],
     "Compte Bictorys restreint ou non activé : contactez Bictorys.",
   ],
@@ -94,11 +98,11 @@ export async function createBictorysPayout(
   let apiKey: string;
   let secretCode: string;
   try {
-    apiKey = getBictorysEnv().BICTORYS_SECRET_KEY;
+    apiKey = getBictorysPayoutApiKey();
     secretCode = getBictorysPayoutSecretCode();
   } catch {
     throw new PayoutRejectedError(
-      "Configuration Bictorys incomplète : la clé secrète (BICTORYS_SECRET_KEY) ou le code secret de transfert à 4 chiffres (BICTORYS_MERCHANT_SECRET_CODE) manque dans les variables d'environnement. Aucun virement n'a été envoyé.",
+      "Configuration Bictorys incomplète : la clé API de virement (BICTORYS_PAYOUT_API_KEY, ou à défaut BICTORYS_SECRET_KEY) ou le code secret de transfert à 4 chiffres (BICTORYS_MERCHANT_SECRET_CODE) manque dans les variables d'environnement. Aucun virement n'a été envoyé.",
     );
   }
   // One id per attempt: sent as Bictorys' idempotency-key (a retried

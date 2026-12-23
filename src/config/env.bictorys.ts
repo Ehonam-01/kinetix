@@ -40,3 +40,14 @@ export function getBictorysPayoutSecretCode(): string {
   );
   return cachedPayoutSecretCode;
 }
+
+// The key payouts are sent with. Bictorys separates the two (support's
+// answer, 23/12: « pour encaisser, l'API charges ; le payout avec apikey »):
+// the secret key collects payments but is refused on /pay/v1/payouts
+// (401 « Invalid api key »), which needs an API key created with the
+// transfer right in the Bictorys dashboard. Falls back to the secret key
+// while that one isn't set.
+export function getBictorysPayoutApiKey(): string {
+  const dedicated = process.env.BICTORYS_PAYOUT_API_KEY?.trim();
+  return dedicated || getBictorysEnv().BICTORYS_SECRET_KEY;
+}

@@ -52,12 +52,17 @@ type FakeResponse = { status: number; body: unknown; delayMs?: number };
 let fetchHandler: (url: string, init?: RequestInit) => FakeResponse = () => {
   throw new Error("Aucun appel réseau attendu dans ce test.");
 };
-const fetchCalls: { url: string; body: unknown }[] = [];
+const fetchCalls: {
+  url: string;
+  body: unknown;
+  headers?: Record<string, string>;
+}[] = [];
 vi.stubGlobal("fetch", async (input: string | URL, init?: RequestInit) => {
   const url = String(input);
   fetchCalls.push({
     url,
     body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
+    headers: init?.headers as Record<string, string> | undefined,
   });
   const { status, body, delayMs } = fetchHandler(url, init);
   if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
@@ -589,6 +594,23 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
         .from(schema.auditLogs)
         .where(eq(schema.auditLogs.targetId, requestId));
       expect(log.metadata).toMatchObject({ provider: "BICTORYS" });
+    });
+
+    it("Bictorys: payouts go out with the dedicated payout API key when it's set", async () => {
+      const { approveWithdrawal } =
+        await import("@/services/admin/approve-withdrawal");
+      const admin = await makeUser("admin", { role: "ADMIN" });
+      const requestId = await confirmedWithdrawal("bictkey", "ORANGE_MONEY");
+      fetchHandler = () => ({ status: 201, body: { id: "bp-key" } });
+      vi.stubEnv("BICTORYS_PAYOUT_API_KEY", "payout_unit_test_key");
+      try {
+        await approveWithdrawal(admin.id, requestId);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      expect(bictorysCalls().at(-1)?.headers?.["X-API-Key"]).toBe(
+        "payout_unit_test_key",
+      );
     });
 
     it("Bictorys: an insufficient balance puts the request back in the queue, with a clear reason", async () => {
