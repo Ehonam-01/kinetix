@@ -101,12 +101,22 @@ export async function createBictorysPayout(
       "Configuration Bictorys incomplète : la clé secrète (BICTORYS_SECRET_KEY) ou le code secret de transfert à 4 chiffres (BICTORYS_MERCHANT_SECRET_CODE) manque dans les variables d'environnement. Aucun virement n'a été envoyé.",
     );
   }
+  // One id per attempt: sent as Bictorys' idempotency-key (a retried
+  // request is executed only once) and as merchantReference, and quoted in
+  // the failure reason so Bictorys' support can trace the attempt.
+  const attemptId = randomUUID();
+  // Exactly the documented createPayout shape (docs.bictorys.com/reference/
+  // createpayout): payment_type is the only query parameter (country_code
+  // belongs to the batch endpoint), customerObject.country is required, and
+  // the phone is the country code + number without "+", as in their
+  // example — the first live payout, sent otherwise, got "E500-0".
   const response = await fetch(
-    `${BASE_URL}/pay/v1/payouts?payment_type=${paymentType}&country_code=${input.country}`,
+    `${BASE_URL}/pay/v1/payouts?payment_type=${paymentType}`,
     {
       method: "POST",
       headers: {
         "X-API-Key": apiKey,
+        "idempotency-key": attemptId,
         "Content-Type": "application/json",
         Accept: "application/json",
       },
@@ -122,10 +132,14 @@ export async function createBictorysPayout(
         // on our side either way: approveWithdrawal matches the webhook
         // back to this payout via payoutProviderReference (Bictorys' own
         // returned id), never via merchantReference.
-        merchantReference: randomUUID(),
+        merchantReference: attemptId,
         customerObject: {
           name: input.recipientName,
-          phone: toInternationalPhoneNumber(input.phone, input.country),
+          phone: toInternationalPhoneNumber(input.phone, input.country).replace(
+            /^\+/,
+            "",
+          ),
+          country: input.country,
         },
         merchant: { secretCode },
       }),
@@ -137,7 +151,8 @@ export async function createBictorysPayout(
     const hint = BICTORYS_PAYOUT_ERROR_HINTS.find(([codes]) =>
       codes.some((code) => body.includes(code)),
     )?.[1];
-    const message = `${hint ? `${hint} ` : ""}(Bictorys /pay/v1/payouts a répondu ${response.status} : ${body})`;
+    const trace = response.headers.get("x-amzn-trace-id");
+    const message = `${hint ? `${hint} ` : ""}(Bictorys /pay/v1/payouts a répondu ${response.status} : ${body} — référence de la tentative : ${attemptId}${trace ? `, trace : ${trace}` : ""})`;
     throw response.status >= 400 && response.status < 500
       ? new PayoutRejectedError(message)
       : new Error(message);

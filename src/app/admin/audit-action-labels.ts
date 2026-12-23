@@ -40,6 +40,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   WITHDRAWAL_PAYOUT_INITIATED: "Virement de retrait déclenché",
   WITHDRAWAL_PAYOUT_CONFIRMED: "Virement de retrait confirmé",
   WITHDRAWAL_PAYOUT_FAILED: "Virement de retrait échoué",
+  WITHDRAWAL_PAYOUT_RELEASED:
+    "Retrait remis en attente (aucun virement envoyé)",
   PAYMENT_PROVIDER_CHANGED: "Fournisseur de paiement modifié",
   SUPPORT_WHATSAPP_UPDATED: "WhatsApp du support modifié",
   ALTERNATIVE_PAYMENT_URL_UPDATED: "Lien de paiement alternatif modifié",

@@ -548,7 +548,7 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
       return fetchCalls.filter((c) => c.url.includes("/pay/v1/payouts"));
     }
 
-    it("Bictorys: a double click sends exactly one payout, net of fees, in the international format", async () => {
+    it("Bictorys: a double click sends exactly one payout, net of fees, in the documented format", async () => {
       const { approveWithdrawal } =
         await import("@/services/admin/approve-withdrawal");
       const admin = await makeUser("admin", { role: "ADMIN" });
@@ -570,12 +570,14 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
       expect(bictorysCalls().length - before).toBe(1);
       const call = bictorysCalls().at(-1)!;
       expect(call.url).toContain("payment_type=orange_money");
+      // Only the documented query parameter (country_code is batch-only).
+      expect(call.url).not.toContain("country_code");
       const row = await withdrawalRow(requestId);
       expect(call.body).toMatchObject({
         amount: row.amount - row.feeAmount,
         currency: "XOF",
         country: "SN",
-        customerObject: { phone: "+221770000000" },
+        customerObject: { phone: "221770000000", country: "SN" },
         merchant: { secretCode: "1234" },
       });
       // Bictorys only accepted it: paid once its webhook (or a status
@@ -634,6 +636,39 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
       expect((await withdrawalRow(requestId)).status).toBe("PAID");
       expect((await balanceRow(requestId))?.pendingBalance).toBe(0);
       expect(bictorysCalls().length).toBe(sent);
+    });
+
+    it("Bictorys: a 500 leaves the request uncertain; the admin can release it only while it has no reference", async () => {
+      const { approveWithdrawal } =
+        await import("@/services/admin/approve-withdrawal");
+      const { releaseUncertainWithdrawal } =
+        await import("@/services/admin/release-uncertain-withdrawal");
+      const admin = await makeUser("admin", { role: "ADMIN" });
+      const requestId = await confirmedWithdrawal("bict4", "ORANGE_MONEY");
+      fetchHandler = () => ({
+        status: 500,
+        body: { status: 500, details: "E500-0: internal error" },
+      });
+
+      await expect(approveWithdrawal(admin.id, requestId)).rejects.toThrow();
+      let row = await withdrawalRow(requestId);
+      expect(row.status).toBe("PROCESSING");
+      expect(row.payoutFailureReason).toContain("incertain");
+      expect(row.payoutFailureReason).toContain("référence de la tentative");
+
+      await releaseUncertainWithdrawal(admin.id, requestId);
+      row = await withdrawalRow(requestId);
+      expect(row.status).toBe("PENDING_REVIEW");
+      expect((await balanceRow(requestId))?.pendingBalance).toBe(5000);
+
+      // A payout Bictorys did accept (it has a reference) is never released
+      // by hand.
+      fetchHandler = () => ({ status: 201, body: { id: "bp-4" } });
+      await approveWithdrawal(admin.id, requestId);
+      await expect(
+        releaseUncertainWithdrawal(admin.id, requestId),
+      ).rejects.toThrow("référence");
+      expect((await withdrawalRow(requestId)).status).toBe("PROCESSING");
     });
 
     it("emails the member when a withdrawal is received, paid (once) or rejected", async () => {

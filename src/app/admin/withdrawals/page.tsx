@@ -4,6 +4,7 @@ import {
   listProcessingWithdrawalRequestsForAdmin,
 } from "@/repositories/withdrawals";
 import { CheckPayoutButton } from "./check-payout-button";
+import { ReleasePayoutButton } from "./release-payout-button";
 import { ReviewActions } from "./review-actions";
 import { requireAdmin } from "@/services/auth/current-user";
 
@@ -114,7 +115,11 @@ export default async function AdminWithdrawalsPage() {
                     {r.payoutFailureReason}
                   </p>
                 )}
-                <CheckPayoutButton requestId={r.id} />
+                {r.payoutProviderReference ? (
+                  <CheckPayoutButton requestId={r.id} />
+                ) : (
+                  <ReleasePayoutButton requestId={r.id} />
+                )}
               </div>
             ))}
           </div>

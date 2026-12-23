@@ -10,6 +10,7 @@ import {
   PayoutAttemptFailedError,
 } from "@/services/admin/approve-withdrawal";
 import { rejectWithdrawal } from "@/services/admin/reject-withdrawal";
+import { releaseUncertainWithdrawal } from "@/services/admin/release-uncertain-withdrawal";
 import { syncPayout } from "@/services/payments/sync-payout";
 
 export async function approveWithdrawalAction(requestId: string) {
@@ -68,6 +69,21 @@ export async function checkWithdrawalPayoutAction(requestId: string) {
   } catch (err) {
     return {
       message: err instanceof Error ? err.message : "Vérification impossible.",
+    };
+  }
+}
+
+// "Aucun virement envoyé : remettre en attente" — only for an uncertain
+// payout without a provider reference (release-uncertain-withdrawal.ts).
+export async function releaseUncertainWithdrawalAction(requestId: string) {
+  const { profile } = await requireAdmin();
+  try {
+    await releaseUncertainWithdrawal(profile.id, requestId);
+    revalidatePath("/admin/withdrawals");
+    return { error: null };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Une erreur est survenue.",
     };
   }
 }

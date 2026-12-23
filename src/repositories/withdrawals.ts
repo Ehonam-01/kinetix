@@ -65,6 +65,7 @@ export type AdminWithdrawalRequest = {
   createdAt: Date;
   confirmedAt: Date | null;
   payoutFailureReason: string | null;
+  payoutProviderReference: string | null;
 };
 
 const ADMIN_WITHDRAWAL_REQUEST_COLUMNS = {
@@ -80,6 +81,7 @@ const ADMIN_WITHDRAWAL_REQUEST_COLUMNS = {
   createdAt: withdrawalRequests.createdAt,
   confirmedAt: withdrawalRequests.confirmedAt,
   payoutFailureReason: withdrawalRequests.payoutFailureReason,
+  payoutProviderReference: withdrawalRequests.payoutProviderReference,
 };
 
 // Admin review queue — oldest confirmed request first, so nothing gets
