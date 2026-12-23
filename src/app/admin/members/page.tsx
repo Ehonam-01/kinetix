@@ -36,10 +36,18 @@ export default async function AdminMembersPage(
   // re-run on every navigation, so it can't be the only gate (Next.js
   // authentication guide, "Layouts and auth checks").
   await requireAdmin();
-  const { q } = await props.searchParams;
+  const { q, supprimes } = await props.searchParams;
   const query = typeof q === "string" ? q.trim().toLowerCase() : "";
+  // Deleted accounts stay in the database (records, ledger) but are hidden
+  // from the list unless asked for — their address is freed, a new account
+  // can be created with it (lock-auth-account.ts).
+  const showDeleted = supprimes === "1";
 
-  const allMembers = await listMembers(db);
+  const everyMember = await listMembers(db);
+  const deletedCount = everyMember.filter((m) => m.status === "DELETED").length;
+  const allMembers = showDeleted
+    ? everyMember
+    : everyMember.filter((m) => m.status !== "DELETED");
   const members = query
     ? allMembers.filter(
         (m) =>
@@ -55,6 +63,25 @@ export default async function AdminMembersPage(
           {members.length} résultat(s) pour « {q} »
           <Link href="/admin/members" className="text-primary ml-2 underline">
             réinitialiser
+          </Link>
+        </p>
+      )}
+
+      {deletedCount > 0 && (
+        <p className="text-muted-foreground text-sm">
+          <Link
+            href={
+              showDeleted
+                ? query
+                  ? `/admin/members?q=${encodeURIComponent(query)}`
+                  : "/admin/members"
+                : `/admin/members?supprimes=1${query ? `&q=${encodeURIComponent(query)}` : ""}`
+            }
+            className="text-primary underline"
+          >
+            {showDeleted
+              ? "Masquer les comptes supprimés"
+              : `Afficher les ${deletedCount} compte(s) supprimé(s)`}
           </Link>
         </p>
       )}
