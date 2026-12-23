@@ -27,6 +27,9 @@ async function findPlatformSponsor() {
   return db.query.profiles.findFirst({ where: eq(profiles.id, rootId) });
 }
 
+const EMAIL_EXISTS_MESSAGE =
+  "Un compte existe déjà avec cette adresse. Connecte-toi, ou utilise « Mot de passe oublié » si tu ne te souviens plus de ton mot de passe.";
+
 export async function registerUser(
   input: RegisterInput,
   extra: {
@@ -142,6 +145,14 @@ export async function registerUser(
       }
       return { error: null, next: learnerNext ?? "/dashboard/subscription" };
     }
+    // An address that already has an account: Supabase answers as if it
+    // were new (no session, a user without any identity) and sends no
+    // e-mail at all — the form used to say « check your inbox » for an
+    // e-mail that never comes (caught live, 23/12). Same answer as when
+    // Supabase reports it outright (email_exists below).
+    if (data.user && data.user.identities?.length === 0) {
+      return { error: EMAIL_EXISTS_MESSAGE };
+    }
     return { error: null, next: null };
   }
   // Supabase's own wording stays in the log (security audit M8, SEC-09).
@@ -163,10 +174,7 @@ export async function registerUser(
     // the account were new).
     case "user_already_exists":
     case "email_exists":
-      return {
-        error:
-          "Un compte existe déjà avec cette adresse. Connectez-vous ou utilisez « Mot de passe oublié ».",
-      };
+      return { error: EMAIL_EXISTS_MESSAGE };
     case "email_address_invalid":
       return { error: "Cette adresse email n'est pas valide." };
     case "signup_disabled":

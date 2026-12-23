@@ -77,7 +77,7 @@ describe("registerUser redirect", () => {
 
   it("keeps the confirmation screen when there is no session", async () => {
     signUp.mockResolvedValue({
-      data: { user: { id: "u3" }, session: null },
+      data: { user: { id: "u3", identities: [{}] }, session: null },
       error: null,
     });
     const { registerUser } = await import("@/services/auth/register");
@@ -85,5 +85,17 @@ describe("registerUser redirect", () => {
     expect(result).toEqual({ error: null, next: null });
     expect(ensureProfile).not.toHaveBeenCalled();
     expect(sendVerificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("says the account already exists instead of promising an e-mail Supabase never sends", async () => {
+    // What Supabase answers for an address that already has an account.
+    signUp.mockResolvedValue({
+      data: { user: { id: "u4", identities: [] }, session: null },
+      error: null,
+    });
+    const { registerUser } = await import("@/services/auth/register");
+    const result = await registerUser(input);
+    expect(result.error).toContain("Un compte existe déjà");
+    expect(ensureProfile).not.toHaveBeenCalled();
   });
 });
