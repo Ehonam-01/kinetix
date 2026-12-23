@@ -694,6 +694,31 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
       expect((await withdrawalRow(requestId)).status).toBe("PROCESSING");
     });
 
+    it("Bictorys: the daily check settles a payout whose webhook never came", async () => {
+      const { approveWithdrawal } =
+        await import("@/services/admin/approve-withdrawal");
+      const { reconcileProcessingPayouts } =
+        await import("@/services/payments/sync-payout");
+      const admin = await makeUser("admin", { role: "ADMIN" });
+      const requestId = await confirmedWithdrawal("bictcron", "ORANGE_MONEY");
+      fetchHandler = () => ({ status: 201, body: { id: "bp-cron" } });
+      await approveWithdrawal(admin.id, requestId);
+
+      fetchHandler = (url) => {
+        if (url.endsWith("/pay/v1/transactions/bp-cron")) {
+          return {
+            status: 200,
+            body: { id: "bp-cron", status: "succeeded", amount: -4875 },
+          };
+        }
+        // Other payouts left PROCESSING by earlier tests: still in progress.
+        return { status: 200, body: { id: "x", status: "pending", amount: 0 } };
+      };
+      const outcome = await reconcileProcessingPayouts();
+      expect(outcome.paid).toBeGreaterThanOrEqual(1);
+      expect((await withdrawalRow(requestId)).status).toBe("PAID");
+    });
+
     it("emails the member when a withdrawal is received, paid (once) or rejected", async () => {
       const { requestWithdrawal } =
         await import("@/services/wallet/request-withdrawal");

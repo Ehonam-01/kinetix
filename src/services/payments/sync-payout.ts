@@ -1,7 +1,8 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { auditLogs } from "@/db/schema/audit-logs";
+import { withdrawalRequests } from "@/db/schema/withdrawals";
 import { findWithdrawalRequestByPayoutReference } from "@/repositories/withdrawals";
 import { notifyWithdrawal } from "@/services/notifications/withdrawal-emails";
 import { bictorysProvider } from "./bictorys";
@@ -78,4 +79,41 @@ async function syncBictorysPayout(
     await notifyWithdrawal(result.requestId, "PAID");
   }
   return verified.status === "CONFIRMED" ? "success" : "failed";
+}
+
+// Daily safety net (api/cron/subscription-reminders): every payout still
+// PROCESSING with a provider reference is checked with the provider that
+// sent it, exactly as « Vérifier le statut » would — Bictorys' webhook
+// doesn't reliably reach us for transfers (the first live payout, 23/12,
+// succeeded at Bictorys and stayed PROCESSING here). One failed check never
+// stops the others.
+export async function reconcileProcessingPayouts() {
+  const pending = await db
+    .select({
+      id: withdrawalRequests.id,
+      reference: withdrawalRequests.payoutProviderReference,
+    })
+    .from(withdrawalRequests)
+    .where(
+      and(
+        eq(withdrawalRequests.status, "PROCESSING"),
+        isNotNull(withdrawalRequests.payoutProviderReference),
+      ),
+    );
+
+  const outcome = { checked: 0, paid: 0, failed: 0, pending: 0, errors: 0 };
+  for (const { id, reference } of pending) {
+    if (!reference) continue;
+    outcome.checked += 1;
+    try {
+      const status = await syncPayout(id, reference);
+      if (status === "success") outcome.paid += 1;
+      else if (status === "failed" || status === "created") outcome.failed += 1;
+      else outcome.pending += 1;
+    } catch (err) {
+      outcome.errors += 1;
+      console.error("Vérification du retrait impossible :", id, err);
+    }
+  }
+  return outcome;
 }

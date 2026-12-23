@@ -8,6 +8,7 @@ import { sendExpiryReminders } from "@/services/subscriptions/send-expiry-remind
 import { processInstallmentDeadlines } from "@/services/subscriptions/installments";
 import { reconcilePendingSaspayPayments } from "@/services/payments/saspay-reconcile";
 import { reconcilePendingBictorysPayments } from "@/services/payments/bictorys-reconcile";
+import { reconcileProcessingPayouts } from "@/services/payments/sync-payout";
 import { releaseDueMentorOrders } from "@/services/mentorship/service-purchase";
 
 // Triggered by Vercel Cron (vercel.json) — Vercel automatically sends
@@ -44,6 +45,12 @@ export async function GET(request: Request) {
   const bictorys = process.env.BICTORYS_SECRET_KEY
     ? await reconcilePendingBictorysPayments()
     : null;
+  // Withdrawals paid out but still « en cours » here (provider webhook
+  // missed): settled from the provider's own status.
+  const payouts = await reconcileProcessingPayouts().catch((err) => {
+    console.error("Rattrapage des retraits impossible :", err);
+    return null;
+  });
   // End of the launch price, when its date is programmed: reminders 7
   // days, 3 days and the last day before.
   const launchOffer = await sendLaunchOfferReminders();
@@ -59,5 +66,6 @@ export async function GET(request: Request) {
     installments,
     saspay,
     bictorys,
+    payouts,
   });
 }
