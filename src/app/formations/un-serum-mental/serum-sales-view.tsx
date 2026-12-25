@@ -239,7 +239,7 @@ export function SerumSalesView({
             "relative grid items-center gap-8 pt-8 pb-12 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pt-12 lg:pb-16",
           )}
         >
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="border-border bg-muted/60 text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
                 <Sparkles className="text-brand-accent size-3.5" />
@@ -297,17 +297,17 @@ export function SerumSalesView({
                 price={price}
                 className={cn(
                   ACCENT_BUTTON,
-                  "h-13 px-6 text-base whitespace-nowrap uppercase",
+                  "min-h-13 px-5 py-3 text-center text-base uppercase sm:px-6 sm:whitespace-nowrap",
                 )}
               >
                 Je commence ma transformation
-                <ArrowRight className="size-5" />
+                <ArrowRight className="size-5 shrink-0" />
               </BuyLink>
               <a
                 href="#programme"
                 className={cn(
                   OUTLINE_BUTTON,
-                  "h-13 px-6 text-base whitespace-nowrap",
+                  "min-h-13 px-5 py-3 text-center text-base sm:px-6 sm:whitespace-nowrap",
                 )}
               >
                 Découvrir le programme
@@ -404,7 +404,7 @@ export function SerumSalesView({
               className={cn(ACCENT_BUTTON, "mt-6 h-12 px-6 uppercase")}
             >
               Je veux changer ça
-              <ArrowRight className="size-5" />
+              <ArrowRight className="size-5 shrink-0" />
             </BuyLink>
           </Reveal>
         </div>
@@ -900,7 +900,7 @@ export function SerumSalesView({
                 )}
               >
                 Accéder à la formation
-                <ArrowRight className="size-5" />
+                <ArrowRight className="size-5 shrink-0" />
               </BuyLink>
               <p className="text-muted-foreground mt-3 text-center text-sm">
                 Paiement par Mobile Money · Accès dès la confirmation du
@@ -1039,10 +1039,13 @@ export function SerumSalesView({
           <BuyLink
             href={buyHref}
             price={price}
-            className={cn(ACCENT_BUTTON, "mt-5 h-14 px-8 text-base uppercase")}
+            className={cn(
+              ACCENT_BUTTON,
+              "mt-5 min-h-14 max-w-full px-6 py-3 text-center text-base uppercase sm:px-8",
+            )}
           >
             Je commence ma transformation
-            <ArrowRight className="size-5" />
+            <ArrowRight className="size-5 shrink-0" />
           </BuyLink>
           <p className="text-primary-foreground/75 mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
             <span className="inline-flex items-center gap-1.5">
