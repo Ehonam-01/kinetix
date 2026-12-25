@@ -140,12 +140,14 @@ const plural = (n: number, one: string, many: string) =>
 function PriceBlock({
   price,
   struckPrice,
+  className,
 }: {
   price: number;
   struckPrice: number | null;
+  className?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+    <div className={cn("flex flex-wrap items-end gap-x-3 gap-y-1", className)}>
       <span className="text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
         {cfa(price)}
       </span>
@@ -239,8 +241,10 @@ export function SerumSalesView({
             "relative grid items-center gap-8 pt-8 pb-12 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pt-12 lg:pb-16",
           )}
         >
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+          {/* Centred on phones and tablets (explicit user request),
+              left-aligned beside the visual on desktop. */}
+          <div className="min-w-0 text-center lg:text-left">
+            <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
               <span className="border-border bg-muted/60 text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
                 <Sparkles className="text-brand-accent size-3.5" />
                 {title} · Développement personnel
@@ -269,7 +273,7 @@ export function SerumSalesView({
               ton mental&nbsp;?
             </p>
 
-            <ul className="mt-5 flex flex-wrap gap-2">
+            <ul className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start">
               {facts.map(({ icon: Icon, label }) => (
                 <li
                   key={label}
@@ -282,7 +286,11 @@ export function SerumSalesView({
             </ul>
 
             <div className="mt-5">
-              <PriceBlock price={price} struckPrice={struckPrice} />
+              <PriceBlock
+                price={price}
+                struckPrice={struckPrice}
+                className="justify-center lg:justify-start"
+              />
               {saving > 0 && (
                 <p className="mt-1 text-sm font-semibold text-green-600 dark:text-green-400">
                   Économise {cfa(saving)}

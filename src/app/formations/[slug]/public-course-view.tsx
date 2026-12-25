@@ -211,8 +211,10 @@ export function PublicCourseView({
             scroll. On phones the same blocks stack: header, way in, then
             the rest. */}
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-8">
-          <header className="rounded-3xl bg-neutral-900 p-6 text-white sm:p-8 lg:col-start-1 dark:border dark:border-white/10">
-            <div className="flex flex-wrap items-center gap-2">
+          {/* Centred on phones and tablets (explicit user request), left-aligned
+              beside the purchase card on desktop. */}
+          <header className="rounded-3xl bg-neutral-900 p-6 text-center text-white sm:p-8 lg:col-start-1 lg:text-left dark:border dark:border-white/10">
+            <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
               {course.category && (
                 <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium">
                   {course.category}
@@ -244,7 +246,7 @@ export function PublicCourseView({
                 {lead}
               </p>
             )}
-            <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/70">
+            <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-white/70 lg:justify-start">
               {headerFacts.map((fact, i) => (
                 <span key={fact} className="flex items-center gap-2">
                   {i > 0 && <span aria-hidden="true">·</span>}
@@ -253,7 +255,7 @@ export function PublicCourseView({
               ))}
               <a
                 href="#partager"
-                className="ml-auto inline-flex items-center gap-1.5 text-white hover:underline"
+                className="inline-flex items-center gap-1.5 text-white hover:underline lg:ml-auto"
               >
                 <Share2 aria-hidden="true" className="size-4" />
                 Partager
