@@ -1,38 +1,27 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { trackMarketingEvent } from "@/lib/marketing-events";
 
 // Every buy button of the page: one destination (config/serum-mental-page.ts
-// serumBuyHref), and Meta's InitiateCheckout on the click — never Purchase,
-// which only a confirmed payment may send. Does nothing when the pixel isn't
-// loaded (not configured, or refused by the visitor).
+// serumBuyHref). Meta's InitiateCheckout is sent by the payment page itself
+// when it shows (formations/[slug]/acheter), not on this click — once, not
+// twice for the same visitor.
 export function BuyLink({
   href,
-  price,
   className,
   children,
   id,
 }: {
   href: string;
+  // The price the link leads to buy (kept for its callers; the payment page
+  // sends it to Meta).
   price: number;
   className?: string;
   children: ReactNode;
   id?: string;
 }) {
   return (
-    <a
-      id={id}
-      href={href}
-      className={className}
-      onClick={() =>
-        trackMarketingEvent("InitiateCheckout", {
-          value: price,
-          currency: "XOF",
-          content_name: "Un sérum mental",
-        })
-      }
-    >
+    <a id={id} href={href} className={className}>
       {children}
     </a>
   );

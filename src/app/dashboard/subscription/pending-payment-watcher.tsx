@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { checkSubscriptionConfirmedAction } from "./actions";
-import { trackMarketingEvent } from "@/lib/marketing-events";
+import { trackPurchase } from "@/components/marketing/pixel-events";
 
 // Same poll as SubscribeButton/PaydunyaSubscribeForm, but started from a
 // server-found paymentId instead of one just returned by subscribeAction —
@@ -44,7 +44,9 @@ export function PendingPaymentWatcher({
           if (status === "CONFIRMED") {
             clearInterval(interval);
             setConfirmed(true);
-            trackMarketingEvent("Purchase", { currency: "XOF" });
+            // Purchase once the server confirms it: the order id as
+            // eventID, the amount actually paid (pixel-events.tsx).
+            trackPurchase(paymentId);
             router.refresh();
           } else if (status === "FAILED") {
             clearInterval(interval);

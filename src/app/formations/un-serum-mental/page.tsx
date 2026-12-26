@@ -18,6 +18,7 @@ import {
   listCourseReviews,
 } from "@/services/lms/course-reviews";
 import { SerumSalesView } from "./serum-sales-view";
+import { TrackViewContent } from "@/components/marketing/pixel-events";
 import type { SerumVideo } from "./serum-video";
 
 // The presentation video: the page's own (admin → « Page de vente
@@ -153,6 +154,11 @@ export default async function SerumMentalPage() {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
+      {price !== null && (
+        <TrackViewContent
+          product={{ id: course.id, name: course.title, value: price }}
+        />
+      )}
       <SerumSalesView
         title={SERUM_DISPLAY_TITLE}
         thumbnailUrl={course.thumbnailUrl}

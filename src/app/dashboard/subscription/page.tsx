@@ -18,15 +18,21 @@ import { PendingPaymentWatcher } from "./pending-payment-watcher";
 import { LaunchOfferNotice } from "./launch-offer-notice";
 import { SubscriptionPanel } from "./subscription-panel";
 import { PlanChooser } from "./plan-chooser";
+import { TrackPurchase } from "@/components/marketing/pixel-events";
+import { recentSubscriptionPaymentId } from "@/services/marketing/purchase-event";
 
 export default async function SubscriptionPage() {
   // Open to a learner too (courses bought on their own): subscribing is how
   // they become a member.
   const { authUser, profile } = await requireUser();
   const isLearner = profile.accountType === "LEARNER";
-  const [status, options] = await Promise.all([
+  const [status, options, recentPaymentId] = await Promise.all([
     getSubscriptionStatus(db, profile.id),
     getPaymentOptions(profile.id),
+    // Meta pixel: the Purchase of a subscription confirmed in the last hours,
+    // for a member landing here after paying (back from a card or hosted
+    // checkout page, or after the USSD code elsewhere).
+    recentSubscriptionPaymentId(db, profile.id),
   ]);
   const {
     price,
@@ -46,6 +52,7 @@ export default async function SubscriptionPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
+      {recentPaymentId && <TrackPurchase paymentId={recentPaymentId} />}
       <div>
         <h1 className="text-2xl font-semibold">Mon abonnement</h1>
         <p className="text-muted-foreground mt-1 text-sm">

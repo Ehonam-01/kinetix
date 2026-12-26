@@ -27,7 +27,7 @@ import {
   confirmWizallPaymentAction,
   subscribeAction,
 } from "./actions";
-import { trackMarketingEvent } from "@/lib/marketing-events";
+import { trackPurchase } from "@/components/marketing/pixel-events";
 
 const POLL_INTERVAL_MS = 4000;
 const MAX_POLLS = 75;
@@ -134,7 +134,9 @@ export function PaydunyaSubscribeForm({
           if (status === "CONFIRMED") {
             clearInterval(interval);
             setConfirmed(true);
-            trackMarketingEvent("Purchase", { value: toPay, currency: "XOF" });
+            // Purchase once the server confirms it: the order id as
+            // eventID, the amount actually paid (pixel-events.tsx).
+            trackPurchase(paymentId);
             router.refresh();
           } else if (status === "FAILED") {
             clearInterval(interval);

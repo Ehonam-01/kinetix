@@ -15,6 +15,7 @@ export function consentBannerOpen() {
 export function trackMarketingEvent(
   name:
     | "CompleteRegistration"
+    | "ViewContent"
     | "InitiateCheckout"
     | "Purchase"
     | "Lead"

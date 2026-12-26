@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TrackViewContent } from "@/components/marketing/pixel-events";
 import {
   ArrowLeft,
   BookOpen,
@@ -188,6 +189,15 @@ export function PublicCourseView({
 
   return (
     <>
+      {/* Meta pixel: the course viewed, at the price it's sold at (alone,
+          or its struck value when only the subscription includes it). */}
+      <TrackViewContent
+        product={{
+          id: course.id,
+          name: course.title,
+          value: salePrice ?? course.price ?? 0,
+        }}
+      />
       <script
         type="application/ld+json"
         // JSON.stringify of our own DB fields; "<" escaped so a title can

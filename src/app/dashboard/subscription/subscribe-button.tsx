@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { checkSubscriptionConfirmedAction, subscribeAction } from "./actions";
-import { trackMarketingEvent } from "@/lib/marketing-events";
+import { trackPurchase } from "@/components/marketing/pixel-events";
 import { DiscountCodeField, useDiscountCode } from "./discount-code-field";
 
 // ~5 minutes at 4s per poll — long enough for a real SMS/USSD confirmation,
@@ -83,7 +83,9 @@ export function SubscribeButton({
           if (status === "CONFIRMED") {
             clearInterval(interval);
             setConfirmed(true);
-            trackMarketingEvent("Purchase", { value: toPay, currency: "XOF" });
+            // Purchase once the server confirms it: the order id as
+            // eventID, the amount actually paid (pixel-events.tsx).
+            trackPurchase(paymentId);
             router.refresh();
           } else if (status === "FAILED") {
             clearInterval(interval);

@@ -19,6 +19,11 @@ import {
 import { getCurrentUser } from "@/services/auth/current-user";
 import { coursePurchaseRefusal } from "@/services/lms/course-purchase";
 import { CoursePurchaseForm } from "./purchase-form";
+import {
+  TrackInitiateCheckout,
+  TrackPurchase,
+} from "@/components/marketing/pixel-events";
+import { recentCoursePurchasePaymentId } from "@/services/marketing/purchase-event";
 import { getTierPrices } from "@/services/subscriptions/tiers";
 import { formatPrice } from "@/lib/format-price";
 
@@ -71,6 +76,21 @@ export default async function BuyCoursePage(
       ? await coursePurchaseRefusal(db, current.profile, course)
       : null;
 
+  // Meta pixel (components/marketing/pixel-events.tsx): InitiateCheckout
+  // for someone who can buy it and doesn't have it yet; for someone who has
+  // it, the Purchase of an order confirmed in the last hours (back from a
+  // card or hosted checkout page, or after the USSD code elsewhere).
+  const pixelProduct = { id: course.id, name: course.title, value: price };
+  const recentPaymentId =
+    current && hasAccess
+      ? await recentCoursePurchasePaymentId(db, current.profile.id, course.id)
+      : null;
+  const pixelEvent = hasAccess ? (
+    recentPaymentId && <TrackPurchase paymentId={recentPaymentId} />
+  ) : !refusal ? (
+    <TrackInitiateCheckout product={pixelProduct} />
+  ) : null;
+
   let body: React.ReactNode;
   if (!alone && !refusal && !hasAccess) {
     // The subscription first: where each formula leads (a visitor signs
@@ -82,6 +102,7 @@ export default async function BuyCoursePage(
     const extra = prices.premium - price;
     return (
       <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
+        {pixelEvent}
         <Link
           href={coursePath}
           className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-2 text-sm font-medium"
@@ -252,6 +273,7 @@ export default async function BuyCoursePage(
 
   return (
     <div className="mx-auto max-w-md px-4 py-8 sm:py-12">
+      {pixelEvent}
       <Link
         href={coursePath}
         className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-2 text-sm font-medium"
