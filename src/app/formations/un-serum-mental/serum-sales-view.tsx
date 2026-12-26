@@ -665,12 +665,13 @@ export function SerumSalesView({
                       className="group bg-card block overflow-hidden rounded-2xl border shadow-sm transition-shadow hover:shadow-xl"
                     >
                       <span className="bg-muted relative block aspect-[16/10] overflow-hidden">
-                        <Image
+                        {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage, no remotePatterns configured: next/image refused it and showed only the alt text (caught live, 26/12) */}
+                        <img
                           src={shot.src}
                           alt={shot.alt}
-                          fill
-                          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                          className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                          loading="lazy"
+                          decoding="async"
+                          className="absolute inset-0 size-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
                         />
                       </span>
                       <span className="block px-4 py-3 text-sm font-medium">
@@ -732,13 +733,16 @@ export function SerumSalesView({
             <Reveal className="bg-card mt-10 grid overflow-hidden rounded-3xl border shadow-xl md:grid-cols-[0.8fr_1.2fr]">
               <div className="bg-muted relative aspect-[4/5] md:aspect-auto md:min-h-full">
                 {trainer.photo ? (
-                  <Image
-                    src={trainer.photo}
-                    alt={`${trainer.name}, formateur de ${title}`}
-                    fill
-                    sizes="(min-width: 768px) 24rem, 100vw"
-                    className="object-cover"
-                  />
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage, no remotePatterns configured: next/image refused it and showed only the alt text (caught live, 26/12) */}
+                    <img
+                      src={trainer.photo}
+                      alt={`${trainer.name}, formateur de ${title}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 size-full object-cover"
+                    />
+                  </>
                 ) : (
                   <span className="flex size-full items-center justify-center">
                     <UserRound className="text-muted-foreground size-16" />
@@ -801,14 +805,24 @@ export function SerumSalesView({
                   <Quote className="text-brand-accent size-6" />
                   <p className="flex-1 leading-relaxed">{t.text}</p>
                   <div className="flex items-center gap-3">
-                    {t.photo && (
-                      <Image
-                        src={t.photo}
-                        alt={t.firstName}
-                        width={40}
-                        height={40}
-                        className="size-10 rounded-full object-cover"
-                      />
+                    {t.photo ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage, no remotePatterns configured: next/image refused it and showed only the alt text (caught live, 26/12) */}
+                        <img
+                          src={t.photo}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="size-10 shrink-0 rounded-full object-cover"
+                        />
+                      </>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="bg-brand-accent/15 text-brand-accent flex size-10 shrink-0 items-center justify-center rounded-full font-semibold"
+                      >
+                        {t.firstName.trim().charAt(0).toUpperCase()}
+                      </span>
                     )}
                     <div className="text-sm leading-tight">
                       <p className="font-semibold">{t.firstName}</p>
