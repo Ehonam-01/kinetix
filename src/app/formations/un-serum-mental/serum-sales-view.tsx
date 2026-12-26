@@ -24,6 +24,7 @@ import {
   UserRound,
   Wallet,
   XCircle,
+  Clock,
 } from "lucide-react";
 import type { NavLesson } from "@/lib/course-navigation";
 import { formatAmount } from "@/lib/format-price";
@@ -216,6 +217,7 @@ export function SerumSalesView({
 
   const facts = [
     { icon: CalendarDays, label: "Programme de 21 jours" },
+    { icon: Clock, label: "10 min par jour" },
     { icon: Layers, label: modulesLabel },
     { icon: PlayCircle, label: lessonsLabel },
     { icon: InfinityIcon, label: "Accès à vie" },
@@ -262,9 +264,9 @@ export function SerumSalesView({
               </span>
             </h1>
             <p className="mt-4 text-lg leading-relaxed font-medium text-pretty lg:text-[1.15rem]">
-              21 jours pour renforcer ta discipline, transformer tes habitudes,
-              développer ta confiance en toi et commencer à construire la vie
-              que tu souhaites réellement.
+              21 jours, 10 minutes par jour, pour renforcer ta discipline,
+              transformer tes habitudes, développer ta confiance en toi et
+              commencer à construire la vie que tu souhaites réellement.
             </p>
             <p className="text-muted-foreground mt-4 leading-relaxed text-pretty">
               Tu as des ambitions, des projets et des rêves. Mais parfois, tu
@@ -545,9 +547,9 @@ export function SerumSalesView({
               appliquer.
             </h2>
             <p className="text-muted-foreground mt-4 leading-relaxed text-pretty">
-              Le programme est conçu comme un parcours de 21 jours : chaque
-              leçon t&apos;amène à réfléchir sur toi et à mettre en pratique,
-              étape après étape.
+              Le programme est conçu comme un parcours de 21 jours, à raison de
+              10 minutes par jour : chaque leçon t&apos;amène à réfléchir sur
+              toi et à mettre en pratique, étape après étape.
             </p>
           </Reveal>
           <ol className="mt-12 grid gap-5 md:grid-cols-3">
@@ -877,6 +879,7 @@ export function SerumSalesView({
               <ul className="grid gap-3 sm:grid-cols-2">
                 {[
                   "Programme de 21 jours",
+                  "10 minutes par jour",
                   modulesLabel,
                   lessonsLabel,
                   "Accès à vie",
@@ -958,7 +961,7 @@ export function SerumSalesView({
             {[
               {
                 q: "Combien de temps dure la formation ?",
-                a: "Le programme est organisé sur 21 jours. Tu peux suivre les leçons à ton rythme.",
+                a: "Le programme est organisé sur 21 jours, à raison de 10 minutes par jour. Tu peux suivre les leçons à ton rythme.",
               },
               {
                 q: "Combien de modules contient la formation ?",
@@ -970,7 +973,7 @@ export function SerumSalesView({
               },
               {
                 q: "Dois-je suivre les cours tous les jours ?",
-                a: "Le programme est conçu autour d'un parcours de 21 jours. Tu peux organiser ton apprentissage selon tes disponibilités.",
+                a: "Le parcours est pensé pour 10 minutes par jour pendant 21 jours. Tu peux toutefois organiser ton apprentissage selon tes disponibilités.",
               },
               {
                 q: "Est-ce que je dois payer chaque mois ?",

@@ -48,7 +48,7 @@ const PATH = `/formations/${SERUM_MENTAL_SLUG}`;
 const TITLE = `${SERUM_DISPLAY_TITLE} : 21 jours pour reprendre le contrôle de ta vie | ${SITE_NAME}`;
 
 function description(modules: number, lessons: number, price: number | null) {
-  return `Découvre ${SERUM_DISPLAY_TITLE}, un programme de 21 jours comprenant ${modules} modules et ${lessons} leçons vidéo pour travailler sur ta discipline, ta confiance et tes habitudes.${price ? ` Accès à vie à ${formatAmount(price)} F CFA.` : ""}`;
+  return `Découvre ${SERUM_DISPLAY_TITLE}, un programme de 21 jours, à raison de 10 minutes par jour, comprenant ${modules} modules et ${lessons} leçons vidéo pour travailler sur ta discipline, ta confiance et tes habitudes.${price ? ` Accès à vie à ${formatAmount(price)} F CFA.` : ""}`;
 }
 
 async function load() {
