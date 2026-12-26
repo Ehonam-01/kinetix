@@ -77,7 +77,7 @@ export default async function CourseThanksPage(props: {
           )}
         >
           <PlayCircle aria-hidden="true" className="size-5" />
-          Commencer le jour 1
+          Commencer ma formation
         </Link>
         {!profile.emailVerifiedAt && authUser.email && (
           <p className="text-muted-foreground flex items-start gap-2 rounded-xl border p-3 text-left text-sm">
