@@ -12,6 +12,7 @@ import { isUuid } from "@/lib/utils";
 import { formatPrice } from "@/lib/format-price";
 import { getTierPrices } from "@/services/subscriptions/tiers";
 import { lookupSponsorByUsername } from "@/services/auth/register";
+import { getTurnstileSiteKey } from "@/services/auth/turnstile";
 import { RegisterForm } from "./register-form";
 
 export default async function RegisterPage({
@@ -67,6 +68,7 @@ export default async function RegisterPage({
       sponsorName={sponsorName}
       formation={learnerCourse?.slug ?? undefined}
       mentorat={mentorService?.id}
+      turnstileSiteKey={getTurnstileSiteKey()}
       header={
         <CardHeader>
           <CardTitle>

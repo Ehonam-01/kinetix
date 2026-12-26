@@ -15,6 +15,7 @@ import { findPublishedService } from "@/repositories/mentor-services";
 import { isUuid } from "@/lib/utils";
 import { registerFields, registerSchema } from "@/schemas/auth";
 import { registerUser } from "@/services/auth/register";
+import { TURNSTILE_ERROR, verifyTurnstile } from "@/services/auth/turnstile";
 import {
   MARKETING_COOKIE_NAME,
   parseMarketingCookie,
@@ -22,17 +23,21 @@ import {
 
 // formation: the slug of the course this visitor came to buy on its own
 // (a learner account), checked here. mentorat: likewise, the id of the
-// mentoring service they came to buy.
+// mentoring service they came to buy. turnstileToken: Cloudflare's
+// anti-robot token (services/auth/turnstile.ts).
 export async function registerAction(
   input: unknown,
   formation?: string,
   mentorat?: string,
+  turnstileToken?: string | null,
 ) {
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Données invalides" };
   }
   if (await isIpRateLimited("signupByIp")) return { error: RATE_LIMIT_MESSAGE };
+  if (!(await verifyTurnstile(turnstileToken)))
+    return { error: TURNSTILE_ERROR };
 
   // A goal picked on the homepage before signing up (app/orientation):
   // stored on the new profile, so the dashboard can follow up on it.

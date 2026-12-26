@@ -20,6 +20,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { trackMarketingEvent } from "@/lib/marketing-events";
+import { TurnstileWidget } from "@/components/security/turnstile-widget";
 
 // The whole registration card: its header (title, "déjà inscrit ?") comes
 // from the server page and gives way to a welcome screen once the account
@@ -30,6 +31,7 @@ export function RegisterForm({
   header,
   formation,
   mentorat,
+  turnstileSiteKey = null,
 }: {
   // The sponsor from the page (?sponsor= link or referral link cookie),
   // sent along without being shown as a field; sponsorName is who that is.
@@ -42,10 +44,15 @@ export function RegisterForm({
   // Signing up to buy this mentoring service (its id): a learner account
   // as well.
   mentorat?: string;
+  // Cloudflare Turnstile (services/auth/turnstile.ts), null while it isn't
+  // configured.
+  turnstileSiteKey?: string | null;
 }) {
   const learner = Boolean(formation || mentorat);
   const [pending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
   // Set once the account is created: who to congratulate and where the
   // confirmation email went.
   const [submitted, setSubmitted] = useState<{
@@ -85,10 +92,23 @@ export function RegisterForm({
 
   function onSubmit(values: RegisterInput) {
     setServerError(null);
+    if (turnstileSiteKey && !turnstileToken) {
+      setServerError(
+        "Patiente une seconde : vérification anti-robot en cours.",
+      );
+      return;
+    }
     startTransition(async () => {
-      const result = await registerAction(values, formation, mentorat);
+      const result = await registerAction(
+        values,
+        formation,
+        mentorat,
+        turnstileToken,
+      );
       if (result.error) {
         setServerError(result.error);
+        // A token is good for one check only.
+        setTurnstileReset((n) => n + 1);
       } else if ("next" in result && result.next) {
         const next = result.next;
         setRedirecting(true);
@@ -254,6 +274,13 @@ export function RegisterForm({
               </p>
             )}
           </div>
+          {turnstileSiteKey && (
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              onToken={setTurnstileToken}
+              resetKey={turnstileReset}
+            />
+          )}
           {serverError && (
             <p className="text-destructive text-sm">{serverError}</p>
           )}

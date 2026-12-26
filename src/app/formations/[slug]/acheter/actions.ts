@@ -2,7 +2,24 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { isRateLimited, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import {
+  isIpRateLimited,
+  isRateLimited,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit";
+import { GOAL_COOKIE_NAME, isGoalValue } from "@/config/goals";
+import { registerSchema } from "@/schemas/auth";
+import {
+  checkoutSignIn,
+  checkoutSignup,
+  fixCheckoutEmail,
+  type CheckoutSignupResult,
+} from "@/services/auth/checkout-signup";
+import { TURNSTILE_ERROR, verifyTurnstile } from "@/services/auth/turnstile";
+import {
+  MARKETING_COOKIE_NAME,
+  parseMarketingCookie,
+} from "@/services/marketing/campaign-tracking";
 import { getTrustedOrigin } from "@/lib/trusted-origin";
 import { db } from "@/db/client";
 import { getPublicCourse } from "@/repositories/courses";
@@ -71,4 +88,61 @@ export async function buyCourseAction(
     };
   }
   redirect(intent.checkoutUrl);
+}
+
+// The checkout form for a visitor without an account (checkout-form.tsx,
+// services/auth/checkout-signup.ts): the account is opened and signed in,
+// or an existing one signed in with its password. Same guards as the
+// sign-up form: per-IP cap (wide for mobile networks) and Turnstile.
+export async function checkoutSignupAction(
+  input: unknown,
+  courseSlug: string,
+  turnstileToken?: string | null,
+): Promise<CheckoutSignupResult> {
+  const parsed = registerSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      error: parsed.error.issues[0]?.message ?? "Données invalides",
+    };
+  }
+  const content = await getPublicCourse(db, courseSlug);
+  if (!content?.course.slug || content.course.salePrice === null) {
+    return {
+      status: "error",
+      error: "Cette formation n'est pas vendue seule.",
+    };
+  }
+  if (await isIpRateLimited("signupByIp")) {
+    return { status: "error", error: RATE_LIMIT_MESSAGE };
+  }
+  if (!(await verifyTurnstile(turnstileToken))) {
+    return { status: "error", error: TURNSTILE_ERROR };
+  }
+  const cookieStore = await cookies();
+  const rawGoal = cookieStore.get(GOAL_COOKIE_NAME)?.value;
+  const marketingVisitId =
+    parseMarketingCookie(cookieStore.get(MARKETING_COOKIE_NAME)?.value)
+      ?.firstVisitId ?? null;
+  return checkoutSignup(parsed.data, {
+    learnerCourseSlug: content.course.slug,
+    goal: isGoalValue(rawGoal) ? rawGoal : null,
+    marketingVisitId,
+  });
+}
+
+export async function checkoutSignInAction(
+  email: string,
+  password: string,
+): Promise<CheckoutSignupResult> {
+  if (await isIpRateLimited("loginByIp")) {
+    return { status: "exists", error: RATE_LIMIT_MESSAGE };
+  }
+  return checkoutSignIn(String(email ?? ""), String(password ?? ""));
+}
+
+// « Modifier » next to the address shown before paying.
+export async function fixCheckoutEmailAction(email: string) {
+  const { authUser, profile } = await requireUser();
+  return fixCheckoutEmail(authUser, profile, String(email ?? ""));
 }

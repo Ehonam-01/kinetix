@@ -1,6 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  AFTER_RESET_COOKIE_NAME,
+  isCheckoutReturnPath,
+} from "@/services/auth/password-recovery";
 import { resetPasswordSchema } from "@/schemas/auth";
 import {
   updatePassword,
@@ -22,5 +27,11 @@ export async function resetPasswordAction(
   );
   if (result.error) return result;
 
+  // Asked from a course's checkout: straight back to paying for it (the
+  // member stays signed in after the reset).
+  const cookieStore = await cookies();
+  const next = cookieStore.get(AFTER_RESET_COOKIE_NAME)?.value;
+  cookieStore.delete(AFTER_RESET_COOKIE_NAME);
+  if (isCheckoutReturnPath(next)) redirect(next);
   redirect("/login?reset=success");
 }

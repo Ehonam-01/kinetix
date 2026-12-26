@@ -27,23 +27,39 @@ async function findPlatformSponsor() {
   return db.query.profiles.findFirst({ where: eq(profiles.id, rootId) });
 }
 
-const EMAIL_EXISTS_MESSAGE =
+export const EMAIL_EXISTS_MESSAGE =
   "Un compte existe déjà avec cette adresse. Connecte-toi, ou utilise « Mot de passe oublié » si tu ne te souviens plus de ton mot de passe.";
 
-export async function registerUser(
+type SignupExtra = {
+  goal?: GoalValue | null;
+  marketingVisitId?: string | null;
+  // Signing up to buy this course on its own (its slug): a learner
+  // account, not a member (explicit user decision), brought back to the
+  // course's purchase page once the email is confirmed.
+  learnerCourseSlug?: string | null;
+  // Signing up to buy this mentoring service (its id): a learner account
+  // too, brought back to the service's page.
+  learnerMentorServiceId?: string | null;
+};
+
+// What every new account carries, whichever way it is created (the
+// sign-up form below, or the course checkout, services/auth/
+// checkout-signup.ts): the sponsor, a username, the user_metadata that
+// ensure-profile.ts reads back. Or the error to show.
+export async function prepareSignup(
   input: RegisterInput,
-  extra: {
-    goal?: GoalValue | null;
-    marketingVisitId?: string | null;
-    // Signing up to buy this course on its own (its slug): a learner
-    // account, not a member (explicit user decision), brought back to the
-    // course's purchase page once the email is confirmed.
-    learnerCourseSlug?: string | null;
-    // Signing up to buy this mentoring service (its id): a learner account
-    // too, brought back to the service's page.
-    learnerMentorServiceId?: string | null;
-  } = {},
-) {
+  extra: SignupExtra = {},
+): Promise<
+  | { error: string }
+  | {
+      error: null;
+      email: string;
+      password: string;
+      fullName: string;
+      learnerNext: string | null;
+      metadata: Record<string, unknown>;
+    }
+> {
   const { fullName, email, whatsapp, password, sponsorUsername } =
     registerSchema.parse(input);
   const learnerCourseSlug = extra.learnerCourseSlug ?? null;
@@ -84,6 +100,45 @@ export async function registerUser(
     return { error: PWNED_PASSWORD_MESSAGE };
   }
 
+  return {
+    error: null,
+    email,
+    password,
+    fullName,
+    learnerNext,
+    metadata: {
+      full_name: fullName,
+      username,
+      sponsor_id: sponsorId,
+      wants_ambassador: wantsAmbassador,
+      whatsapp,
+      ...(extra.goal ? { goal: extra.goal } : {}),
+      // Kept with the account: the new member came without any referral
+      // link (the answer to a member claiming them later).
+      ...(declaredNoSponsor ? { declared_no_sponsor: true } : {}),
+      // The campaign visit the sign-up came from (copied to
+      // signup_sources when the profile is created).
+      ...(extra.marketingVisitId ? { mkt_visit: extra.marketingVisitId } : {}),
+      ...(learnerCourseSlug
+        ? { account_type: "LEARNER", learner_course: learnerCourseSlug }
+        : learnerMentorServiceId
+          ? {
+              account_type: "LEARNER",
+              learner_mentor_service: learnerMentorServiceId,
+            }
+          : {}),
+    },
+  };
+}
+
+export async function registerUser(
+  input: RegisterInput,
+  extra: SignupExtra = {},
+) {
+  const prepared = await prepareSignup(input, extra);
+  if (prepared.error !== null) return { error: prepared.error };
+  const { email, password, fullName, learnerNext, metadata } = prepared;
+
   const supabase = await createClient();
   const origin = await getTrustedOrigin();
 
@@ -91,30 +146,7 @@ export async function registerUser(
     email,
     password,
     options: {
-      data: {
-        full_name: fullName,
-        username,
-        sponsor_id: sponsorId,
-        wants_ambassador: wantsAmbassador,
-        whatsapp,
-        ...(extra.goal ? { goal: extra.goal } : {}),
-        // Kept with the account: the new member came without any referral
-        // link (the answer to a member claiming them later).
-        ...(declaredNoSponsor ? { declared_no_sponsor: true } : {}),
-        // The campaign visit the sign-up came from (copied to
-        // signup_sources when the profile is created).
-        ...(extra.marketingVisitId
-          ? { mkt_visit: extra.marketingVisitId }
-          : {}),
-        ...(learnerCourseSlug
-          ? { account_type: "LEARNER", learner_course: learnerCourseSlug }
-          : learnerMentorServiceId
-            ? {
-                account_type: "LEARNER",
-                learner_mentor_service: learnerMentorServiceId,
-              }
-            : {}),
-      },
+      data: metadata,
       emailRedirectTo: learnerNext
         ? `${origin}/auth/callback?next=${encodeURIComponent(learnerNext)}`
         : `${origin}/auth/callback`,

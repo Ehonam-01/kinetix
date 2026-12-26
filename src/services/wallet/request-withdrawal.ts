@@ -15,6 +15,7 @@ import { findProfileById } from "@/repositories/profiles";
 import { getPaydunyaWithdrawMode } from "@/config/paydunya-payout-operators";
 import { resendEmailProvider } from "@/services/notifications/resend-email";
 import { generateOtpCode, hashOtpCode, OTP_TTL_MINUTES } from "./otp";
+import { EMAIL_NOT_VERIFIED_MESSAGE } from "@/services/auth/email-verification";
 
 // Digits only past an optional leading "+", 8 to 15 of them — loose enough
 // for any mobile money number format used across the countries this
@@ -68,6 +69,12 @@ export async function requestWithdrawal(
   const user = await findProfileById(userId);
   if (!user || user.status !== "ACTIVE") {
     throw new Error("Votre compte doit être actif pour demander un retrait.");
+  }
+  // A sensitive action, locked until the address is confirmed (explicit
+  // user request, 26 December 2026): an account opened at a course's
+  // checkout starts unverified (services/auth/checkout-signup.ts).
+  if (!user.emailVerifiedAt) {
+    throw new Error(EMAIL_NOT_VERIFIED_MESSAGE);
   }
 
   const minimum = await getCurrentParameterValue(

@@ -16,6 +16,10 @@ import { attachSignupSource } from "@/services/marketing/campaign-tracking";
 
 const sponsorIdSchema = z.string().uuid();
 
+// Set by the server (app_metadata, which no user can write) on an account
+// opened at a course's checkout without confirming its address first.
+export const CHECKOUT_ACCOUNT_FLAG = "checkout_account";
+
 // user_metadata is user-controlled: the anon key is public, so anyone can
 // call Supabase's /auth/v1/signup (or auth.updateUser) directly with
 // arbitrary metadata, bypassing registerAction's schema entirely. Every
@@ -35,7 +39,13 @@ const sponsorIdSchema = z.string().uuid();
 // after the account was created (an address confirmed automatically, with
 // confirmation off, gets the creation instant). Same rule as migration
 // 0096. Counts as a verified address (profiles.email_verified_at).
+//
+// An account opened at a course's checkout (services/auth/
+// checkout-signup.ts) is accepted by Supabase without any link: never a
+// verified address on that account, whatever the timestamps say, until our
+// own « confirme ton adresse » link is opened (email-verification.ts).
 function confirmedByLink(user: User) {
+  if (user.app_metadata?.[CHECKOUT_ACCOUNT_FLAG] === true) return null;
   if (!user.email_confirmed_at || !user.created_at) return null;
   const confirmed = new Date(user.email_confirmed_at);
   return confirmed.getTime() - new Date(user.created_at).getTime() > 5_000

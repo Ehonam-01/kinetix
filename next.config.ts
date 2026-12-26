@@ -49,13 +49,13 @@ const reportOnlyCsp = [
   "default-src 'self'",
   // Meta's pixel library, loaded only after consent
   // (components/marketing/marketing-consent.tsx).
-  "script-src 'self' 'unsafe-inline' https://connect.facebook.net",
+  "script-src 'self' 'unsafe-inline' https://connect.facebook.net https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin} https://www.facebook.com https://i.ytimg.com`,
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigin} https://www.facebook.com https://connect.facebook.net`,
+  `connect-src 'self' ${supabaseOrigin} https://www.facebook.com https://connect.facebook.net https://challenges.cloudflare.com`,
   `media-src 'self' ${supabaseOrigin}`,
-  "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com https://docs.google.com https://iframe.mediadelivery.net https://player.mediadelivery.net",
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com https://docs.google.com https://iframe.mediadelivery.net https://player.mediadelivery.net https://challenges.cloudflare.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "form-action 'self'",

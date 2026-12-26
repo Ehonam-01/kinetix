@@ -80,7 +80,14 @@ const PAYDUNYA_HASH = createHash("sha512")
 
 async function makeUser(
   label: string,
-  options: { balance?: number; role?: "ADMIN"; fullName?: string } = {},
+  options: {
+    balance?: number;
+    role?: "ADMIN";
+    fullName?: string;
+    // Every real member has confirmed their address; false for an account
+    // opened at a course's checkout that hasn't yet.
+    verified?: boolean;
+  } = {},
 ) {
   const id = randomUUID();
   const username = `${label}_${id.slice(0, 6)}`;
@@ -95,6 +102,7 @@ async function makeUser(
     fullName: options.fullName ?? `Membre ${label}`,
     status: "ACTIVE",
     role: options.role ?? "USER",
+    emailVerifiedAt: options.verified === false ? null : new Date(),
   });
   if (options.balance) {
     await localDb.insert(schema.userBalances).values({
@@ -275,6 +283,18 @@ describe("security audit fixes (pglite, no shared DB touched)", () => {
         walletUsername: wallet.username,
       }),
     ).rejects.toThrow("Trop de demandes");
+  });
+
+  it("locks withdrawals until the member's address is confirmed", async () => {
+    const { requestWithdrawal } =
+      await import("@/services/wallet/request-withdrawal");
+    const member = await makeUser("unverified", {
+      balance: 10000,
+      verified: false,
+    });
+    await expect(
+      requestWithdrawal(member.id, 5000, "+221770000000", "EXPRESSO", "SN"),
+    ).rejects.toThrow("Confirme d'abord ton adresse e-mail");
   });
 
   describe("H4 — withdrawal approval", () => {

@@ -5,7 +5,10 @@ import { db } from "@/db/client";
 import { profiles } from "@/db/schema/profiles";
 import { createClient } from "@/lib/supabase/server";
 import { isCurrentPassword } from "./change-password";
-import { sendVerificationEmail } from "./email-verification";
+import {
+  EMAIL_NOT_VERIFIED_MESSAGE,
+  sendVerificationEmail,
+} from "./email-verification";
 
 export const changeEmailSchema = z.object({
   email: z.string().trim().toLowerCase().email("Adresse e-mail invalide"),
@@ -28,6 +31,16 @@ export async function changeEmail(
     return { error: parsed.error.issues[0]?.message ?? "Données invalides" };
   }
   const { email, currentPassword } = parsed.data;
+  // Locked until the current address is confirmed (explicit user request,
+  // 26 December 2026): otherwise an account opened with someone else's
+  // address at a course's checkout could swap it before its owner notices.
+  const profile = await db.query.profiles.findFirst({
+    where: eq(profiles.id, userId),
+    columns: { emailVerifiedAt: true },
+  });
+  if (!profile?.emailVerifiedAt) {
+    return { error: EMAIL_NOT_VERIFIED_MESSAGE };
+  }
 
   const supabase = await createClient();
   const {

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ next }: { next?: string }) {
   const [pending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
   // The address the link was sent to, once sent.
@@ -26,7 +26,7 @@ export function ForgotPasswordForm() {
   function onSubmit(values: ForgotPasswordInput) {
     setServerError(null);
     startTransition(async () => {
-      const result = await forgotPasswordAction(values);
+      const result = await forgotPasswordAction(values, next);
       if (result.error) {
         setServerError(result.error);
       } else {

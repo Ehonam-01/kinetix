@@ -34,6 +34,17 @@ vi.mock("@/services/notifications/resend-email", () => ({
   },
 }));
 
+const getUser = vi.fn(async () => ({
+  data: { user: { id: "nobody", email: "old@example.test" } },
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ auth: { getUser } }),
+}));
+
+vi.mock("@/services/auth/change-password", () => ({
+  isCurrentPassword: async () => true,
+}));
+
 async function member() {
   const id = randomUUID();
   await seedProfile(localClient, localDb, {
@@ -106,5 +117,17 @@ describe("email verification (pglite)", () => {
       false,
     );
     expect(await verifiedAt(id)).toBeNull();
+  });
+
+  it("refuses an address change until the current address is confirmed", async () => {
+    const { changeEmail } = await import("@/services/auth/change-email");
+    const id = await member();
+    const result = await changeEmail(id, "Kana Test", {
+      email: "nouvelle@example.test",
+      currentPassword: "peu-importe",
+    });
+    expect(result.error).toContain("Confirme d'abord ton adresse e-mail");
+    // Never reached Supabase.
+    expect(getUser).not.toHaveBeenCalled();
   });
 });

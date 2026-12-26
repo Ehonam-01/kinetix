@@ -20,6 +20,11 @@ import { resendEmailProvider } from "@/services/notifications/resend-email";
 // an expiry. An address changed since makes the old link void.
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+// Withdrawals and address changes wait for the confirmed address
+// (request-withdrawal.ts, change-email.ts).
+export const EMAIL_NOT_VERIFIED_MESSAGE =
+  "Confirme d'abord ton adresse e-mail : ouvre le lien qu'on t'a envoyé, ou redemande-le depuis ton espace.";
+
 function signingKey() {
   return createHash("sha256")
     .update("kinetix:email-verification:v1:")

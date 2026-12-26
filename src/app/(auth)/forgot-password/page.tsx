@@ -6,16 +6,29 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { isCheckoutReturnPath } from "@/services/auth/password-recovery";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
-export default function ForgotPasswordPage() {
+// ?next=: a course's purchase page (« Mot de passe oublié » from its
+// checkout), where the member goes back to once the new password is set.
+export default async function ForgotPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParams;
+  const checkoutReturn = isCheckoutReturnPath(next) ? next : undefined;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Mot de passe oublié</CardTitle>
         <CardDescription>
           <Link
-            href="/login"
+            href={
+              checkoutReturn
+                ? `/login?next=${encodeURIComponent(checkoutReturn)}`
+                : "/login"
+            }
             className="text-primary underline underline-offset-4"
           >
             Retour à la connexion
@@ -23,7 +36,7 @@ export default function ForgotPasswordPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ForgotPasswordForm />
+        <ForgotPasswordForm next={checkoutReturn} />
       </CardContent>
     </Card>
   );

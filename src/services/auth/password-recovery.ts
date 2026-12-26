@@ -71,3 +71,16 @@ export const recoveryRequestCookieOptions = {
   ...recoveryCookieOptions,
   maxAge: 60 * 60,
 };
+
+// « Mot de passe oublié » from a course's checkout (explicit user request,
+// 26 December 2026): where the reset form sends the member once the new
+// password is set — back to paying for that same course. Only a purchase
+// page of this site; kept as long as the reset link itself.
+export const AFTER_RESET_COOKIE_NAME = "kx_after_reset";
+
+export function isCheckoutReturnPath(path: unknown): path is string {
+  return (
+    typeof path === "string" &&
+    /^\/formations\/[\w-]+\/acheter(\?seule=1)?$/.test(path)
+  );
+}

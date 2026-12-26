@@ -20,7 +20,10 @@ const LIMITS = {
   loginByIp: { tokens: 20, window: "15 m" },
   // Per email — brute force on one account from many IPs.
   loginByEmail: { tokens: 5, window: "15 m" },
-  signupByIp: { tokens: 5, window: "1 h" },
+  // Wide on purpose (explicit user request, 26 December 2026): on mobile
+  // networks many customers share one address. Robots are stopped by
+  // Cloudflare Turnstile on the forms (services/auth/turnstile.ts).
+  signupByIp: { tokens: 30, window: "1 h" },
   passwordResetByIp: { tokens: 5, window: "1 h" },
   passwordResetByEmail: { tokens: 3, window: "1 h" },
   // Settings-page password change re-authenticates with the current

@@ -19,10 +19,16 @@ import {
 import { getCurrentUser } from "@/services/auth/current-user";
 import { coursePurchaseRefusal } from "@/services/lms/course-purchase";
 import { CoursePurchaseForm } from "./purchase-form";
+import { CheckoutForm } from "./checkout-form";
+import { CheckoutEmail } from "./checkout-email";
+import { cookies } from "next/headers";
 import {
-  TrackInitiateCheckout,
-  TrackPurchase,
-} from "@/components/marketing/pixel-events";
+  REFERRAL_COOKIE_NAME,
+  resolveReferralUsername,
+} from "@/services/attribution/resolve-referral";
+import { canFixCheckoutEmail } from "@/services/auth/checkout-signup";
+import { getTurnstileSiteKey } from "@/services/auth/turnstile";
+import { TrackInitiateCheckout } from "@/components/marketing/pixel-events";
 import { recentCoursePurchasePaymentId } from "@/services/marketing/purchase-event";
 import { getTierPrices } from "@/services/subscriptions/tiers";
 import { formatPrice } from "@/lib/format-price";
@@ -76,20 +82,25 @@ export default async function BuyCoursePage(
       ? await coursePurchaseRefusal(db, current.profile, course)
       : null;
 
-  // Meta pixel (components/marketing/pixel-events.tsx): InitiateCheckout
-  // for someone who can buy it and doesn't have it yet; for someone who has
-  // it, the Purchase of an order confirmed in the last hours (back from a
-  // card or hosted checkout page, or after the USSD code elsewhere).
-  const pixelProduct = { id: course.id, name: course.title, value: price };
+  // Just paid (the payment form refreshes this page once the server has
+  // checked it with the provider, or back from a card or hosted checkout
+  // page): the « Merci » page, which also sends Meta's Purchase.
   const recentPaymentId =
     current && hasAccess
       ? await recentCoursePurchasePaymentId(db, current.profile.id, course.id)
       : null;
-  const pixelEvent = hasAccess ? (
-    recentPaymentId && <TrackPurchase paymentId={recentPaymentId} />
-  ) : !refusal ? (
-    <TrackInitiateCheckout product={pixelProduct} />
-  ) : null;
+  if (recentPaymentId) {
+    redirect(`/formations/${course.slug ?? course.id}/merci`);
+  }
+
+  // Meta pixel (components/marketing/pixel-events.tsx): InitiateCheckout
+  // when the payment step opens (?seule=1) for someone who can buy it and
+  // doesn't have it yet, once per course and visit.
+  const pixelProduct = { id: course.id, name: course.title, value: price };
+  const pixelEvent =
+    alone && !hasAccess && !refusal ? (
+      <TrackInitiateCheckout product={pixelProduct} />
+    ) : null;
 
   let body: React.ReactNode;
   if (!alone && !refusal && !hasAccess) {
@@ -213,27 +224,26 @@ export default async function BuyCoursePage(
     );
   }
   if (!current) {
-    body = (
-      <div className="space-y-3">
-        <p className="text-sm">
-          Crée ton compte pour payer, puis retrouver ta formation quand tu veux.
-        </p>
-        <Link
-          href={`/register?formation=${encodeURIComponent(course.slug ?? course.id)}`}
-          className={cn(buttonVariants({ size: "lg" }), "w-full")}
-        >
-          Créer mon compte
-        </Link>
-        <Link
-          href={`/login?next=${encodeURIComponent(payStep)}`}
-          className={cn(
-            buttonVariants({ size: "lg", variant: "outline" }),
-            "w-full",
-          )}
-        >
-          J&apos;ai déjà un compte
-        </Link>
-      </div>
+    // No account yet: opened right here, then the payment (explicit user
+    // request, 26 December 2026, services/auth/checkout-signup.ts). The
+    // sponsor comes from the referral link followed, as on /register.
+    const sponsorUsername =
+      (await resolveReferralUsername(
+        (await cookies()).get(REFERRAL_COOKIE_NAME)?.value,
+      )) ?? undefined;
+    body = course.slug ? (
+      <CheckoutForm
+        courseSlug={course.slug}
+        sponsorUsername={sponsorUsername}
+        turnstileSiteKey={getTurnstileSiteKey()}
+      />
+    ) : (
+      <Link
+        href={`/login?next=${encodeURIComponent(payStep)}`}
+        className={cn(buttonVariants({ size: "lg" }), "w-full")}
+      >
+        Me connecter pour payer
+      </Link>
     );
   } else if (hasAccess) {
     body = (
@@ -262,12 +272,23 @@ export default async function BuyCoursePage(
         )}
       </div>
     ) : (
-      <CoursePurchaseForm
-        courseId={course.id}
-        price={price}
-        otherCountries={await isSaspayEnabled(db)}
-        provider={await getActiveProviderKey(db)}
-      />
+      <div className="space-y-4">
+        {current.authUser.email && (
+          <CheckoutEmail
+            email={current.authUser.email}
+            canFix={await canFixCheckoutEmail(
+              current.authUser,
+              current.profile,
+            )}
+          />
+        )}
+        <CoursePurchaseForm
+          courseId={course.id}
+          price={price}
+          otherCountries={await isSaspayEnabled(db)}
+          provider={await getActiveProviderKey(db)}
+        />
+      </div>
     );
   }
 
