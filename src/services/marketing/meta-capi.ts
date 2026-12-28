@@ -9,6 +9,7 @@ import { payments } from "@/db/schema/payments";
 import { getSiteEnv } from "@/config/env.site";
 import { getMetaPixelId } from "@/services/marketing/campaign-tracking";
 import { purchaseEventFor } from "@/services/marketing/purchase-event";
+import { registrationEventId } from "@/services/marketing/registration-event";
 
 // Meta's Conversions API (explicit user request, 28 December 2026): the
 // Purchase of a confirmed order is also sent by the server, so a sale still
@@ -26,6 +27,10 @@ import { purchaseEventFor } from "@/services/marketing/purchase-event";
 // pixel → Paramètres → API Conversions → Générer un jeton d'accès).
 // META_CAPI_TEST_EVENT_CODE, while set, sends the events as tests (Events
 // Manager → Tester les événements), not counted in the reports.
+//
+// The CompleteRegistration of a new account goes the same way (explicit
+// user request, 28 December 2026), with the browser's id « inscription-… »
+// (registration-event.ts): sendServerRegistration below.
 const GRAPH_VERSION = process.env.META_GRAPH_VERSION?.trim() || "v23.0";
 
 // Orders confirmed before the server started sending are never sent
@@ -58,20 +63,24 @@ const clip = (value: string | null | undefined, max: number) =>
 // Read from the request starting the payment (buyCourseAction,
 // subscribeAction) and kept on the payment, for when it is confirmed later
 // by the provider's webhook, outside the buyer's browser.
+async function readBrowserContext(): Promise<BrowserContext> {
+  const cookieStore = await cookies();
+  const headerList = await headers();
+  return {
+    fbp: clip(cookieStore.get("_fbp")?.value, 200),
+    fbc: clip(cookieStore.get("_fbc")?.value, 500),
+    ip: clip(headerList.get("x-forwarded-for")?.split(",")[0]?.trim(), 64),
+    userAgent: clip(headerList.get("user-agent"), 500),
+    url: clip(headerList.get("referer"), 500),
+  };
+}
+
 export async function recordMetaBrowserContext(
   paymentId: string,
   executor: Executor = db,
 ) {
   try {
-    const cookieStore = await cookies();
-    const headerList = await headers();
-    const context: BrowserContext = {
-      fbp: clip(cookieStore.get("_fbp")?.value, 200),
-      fbc: clip(cookieStore.get("_fbc")?.value, 500),
-      ip: clip(headerList.get("x-forwarded-for")?.split(",")[0]?.trim(), 64),
-      userAgent: clip(headerList.get("user-agent"), 500),
-      url: clip(headerList.get("referer"), 500),
-    };
+    const context = await readBrowserContext();
     await executor
       .update(payments)
       .set({
@@ -138,51 +147,19 @@ export async function sendServerPurchase(
 
   const metadata = (payment.metadata ?? {}) as Record<string, unknown>;
   const browser = (metadata.metaBrowser ?? {}) as BrowserContext;
-  const fromBrowser = Boolean(browser.userAgent && browser.ip);
-  const body = {
-    data: [
-      {
-        event_name: "Purchase",
-        event_time: Math.floor(payment.confirmedAt.getTime() / 1000),
-        event_id: event.eventID,
-        // « website » needs the browser's IP and user agent; without them
-        // (a payment started before they were recorded) Meta takes it as
-        // an event of the system.
-        action_source: fromBrowser ? "website" : "system_generated",
-        ...(fromBrowser
-          ? { event_source_url: browser.url ?? getSiteEnv().SITE_URL }
-          : {}),
-        user_data: {
-          external_id: [sha256(payment.beneficiaryUserId)],
-          ...(browser.ip ? { client_ip_address: browser.ip } : {}),
-          ...(browser.userAgent
-            ? { client_user_agent: browser.userAgent }
-            : {}),
-          ...(browser.fbp ? { fbp: browser.fbp } : {}),
-          ...(browser.fbc ? { fbc: browser.fbc } : {}),
-        },
-        custom_data: event.params,
-      },
-    ],
-    ...(process.env.META_CAPI_TEST_EVENT_CODE?.trim()
-      ? { test_event_code: process.env.META_CAPI_TEST_EVENT_CODE.trim() }
-      : {}),
-  };
 
   try {
-    const response = await fetcher(
-      `https://graph.facebook.com/${GRAPH_VERSION}/${pixelId}/events?access_token=${encodeURIComponent(token)}`,
+    await postEvent(
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10_000),
+        name: "Purchase",
+        time: payment.confirmedAt,
+        eventId: event.eventID,
+        userId: payment.beneficiaryUserId,
+        browser,
+        customData: event.params,
       },
+      { pixelId, token, fetcher },
     );
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      throw new Error(`Meta ${response.status} ${detail.slice(0, 300)}`);
-    }
     return "sent";
   } catch (err) {
     // Released: the daily check tries again (within Meta's 7 days).
@@ -192,6 +169,122 @@ export async function sendServerPurchase(
       .set({ metadata: sql`${payments.metadata} - ${SENT_KEY}::text` })
       .where(eq(payments.id, payment.id));
     return "failed";
+  }
+}
+
+// One event to Meta; throws when Meta doesn't take it.
+async function postEvent(
+  event: {
+    name: "Purchase" | "CompleteRegistration";
+    time: Date;
+    eventId: string;
+    userId: string;
+    browser: BrowserContext;
+    customData?: Record<string, unknown>;
+  },
+  {
+    pixelId,
+    token,
+    fetcher,
+  }: { pixelId: string; token: string; fetcher: typeof fetch },
+) {
+  const { browser } = event;
+  const fromBrowser = Boolean(browser.userAgent && browser.ip);
+  const body = {
+    data: [
+      {
+        event_name: event.name,
+        event_time: Math.floor(event.time.getTime() / 1000),
+        event_id: event.eventId,
+        // « website » needs the browser's IP and user agent; without them
+        // (a payment started before they were recorded) Meta takes it as
+        // an event of the system.
+        action_source: fromBrowser ? "website" : "system_generated",
+        ...(fromBrowser
+          ? { event_source_url: browser.url ?? getSiteEnv().SITE_URL }
+          : {}),
+        user_data: {
+          external_id: [sha256(event.userId)],
+          ...(browser.ip ? { client_ip_address: browser.ip } : {}),
+          ...(browser.userAgent
+            ? { client_user_agent: browser.userAgent }
+            : {}),
+          ...(browser.fbp ? { fbp: browser.fbp } : {}),
+          ...(browser.fbc ? { fbc: browser.fbc } : {}),
+        },
+        ...(event.customData ? { custom_data: event.customData } : {}),
+      },
+    ],
+    ...(process.env.META_CAPI_TEST_EVENT_CODE?.trim()
+      ? { test_event_code: process.env.META_CAPI_TEST_EVENT_CODE.trim() }
+      : {}),
+  };
+  const response = await fetcher(
+    `https://graph.facebook.com/${GRAPH_VERSION}/${pixelId}/events?access_token=${encodeURIComponent(token)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Meta ${response.status} ${detail.slice(0, 300)}`);
+  }
+}
+
+// A new account's CompleteRegistration, with the browser's eventID (Meta
+// keeps one of the two). Nothing kept in the database: sent once, when the
+// account is created; a resend for the same account (the sign-up form sent
+// again for an address still unconfirmed) carries the same id, so Meta
+// still counts one.
+export async function sendServerRegistration(
+  userId: string,
+  browser: BrowserContext,
+  {
+    executor = db,
+    fetcher = fetch,
+    time = new Date(),
+  }: { executor?: Executor; fetcher?: typeof fetch; time?: Date } = {},
+): Promise<"sent" | "disabled" | "failed"> {
+  const token = accessToken();
+  if (!token) return "disabled";
+  const pixelId = await getMetaPixelId(executor);
+  if (!pixelId) return "disabled";
+  try {
+    await postEvent(
+      {
+        name: "CompleteRegistration",
+        time,
+        eventId: registrationEventId(userId),
+        userId,
+        browser,
+      },
+      { pixelId, token, fetcher },
+    );
+    return "sent";
+  } catch (err) {
+    console.error("Inscription non envoyée à l'API Conversions :", err);
+    return "failed";
+  }
+}
+
+// Right after an account is created (register.ts, checkout-signup.ts): the
+// browser's details read now, from the sign-up request, and the event sent
+// once the response has left. Never in the way of a sign-up.
+export async function scheduleServerRegistration(userId: string) {
+  if (!isMetaCapiConfigured()) return;
+  try {
+    const browser = await readBrowserContext();
+    const time = new Date();
+    after(() =>
+      sendServerRegistration(userId, browser, { time }).catch((err) =>
+        console.error("API Conversions :", err),
+      ),
+    );
+  } catch {
+    // Not in a request (tests, scripts).
   }
 }
 

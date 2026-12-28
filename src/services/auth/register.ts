@@ -20,6 +20,7 @@ import {
 import { findNetworkRootUserId } from "@/repositories/binary-nodes";
 import type { GoalValue } from "@/config/goals";
 import { registrationEventId } from "@/services/marketing/registration-event";
+import { scheduleServerRegistration } from "@/services/marketing/meta-capi";
 
 // The platform's own account: the root of the network.
 async function findPlatformSponsor() {
@@ -176,6 +177,7 @@ export async function registerUser(
         // Outside a request (tests, scripts): sent right away.
         void sendLink();
       }
+      await scheduleServerRegistration(userId);
       return {
         error: null,
         next: learnerNext ?? "/dashboard/subscription",
@@ -190,6 +192,9 @@ export async function registerUser(
     if (data.user && data.user.identities?.length === 0) {
       return { error: EMAIL_EXISTS_MESSAGE };
     }
+    // The account exists, waiting for its confirmation link: reported to
+    // Meta now, as the browser does (the welcome screen).
+    if (data.user) await scheduleServerRegistration(data.user.id);
     return {
       error: null,
       next: null,

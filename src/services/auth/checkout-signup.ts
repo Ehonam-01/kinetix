@@ -17,6 +17,7 @@ import { loginUser } from "@/services/auth/login";
 import { prepareSignup } from "@/services/auth/register";
 import type { GoalValue } from "@/config/goals";
 import { registrationEventId } from "@/services/marketing/registration-event";
+import { scheduleServerRegistration } from "@/services/marketing/meta-capi";
 
 // Buying a course without an account (explicit user request, 26 December
 // 2026): one form — name, e-mail, WhatsApp, password — and the account is
@@ -121,6 +122,7 @@ export async function checkoutSignup(
   }
   await ensureProfile(session.user ?? data.user);
   sendLinkAfterResponse(session.user.id, email, fullName);
+  await scheduleServerRegistration(session.user.id);
   return {
     status: "signed-in",
     created: true,

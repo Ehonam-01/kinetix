@@ -182,4 +182,50 @@ describe("Meta Conversions API (pglite)", () => {
     }
     expect(calls).toEqual([]);
   });
+
+  it("sends a new account's CompleteRegistration with the browser's inscription-… id, and nothing personal", async () => {
+    const { sendServerRegistration } =
+      await import("@/services/marketing/meta-capi");
+    const { registrationEventId } =
+      await import("@/services/marketing/registration-event");
+    const browser = {
+      fbp: "fb.1.1766000000000.987654321",
+      ip: "196.170.0.2",
+      userAgent: "Mozilla/5.0 (Linux; Android 14)",
+      url: "https://www.kinetix-africa.com/register",
+    };
+    // Off without its token.
+    expect(await sendServerRegistration(buyerId, browser, { fetcher })).toBe(
+      "disabled",
+    );
+    expect(calls).toEqual([]);
+
+    process.env.META_CAPI_ACCESS_TOKEN = "jeton-de-test";
+    expect(await sendServerRegistration(buyerId, browser, { fetcher })).toBe(
+      "sent",
+    );
+    expect(calls).toHaveLength(1);
+    const [event] = calls[0].body.data as Record<string, unknown>[];
+    expect(event).toMatchObject({
+      event_name: "CompleteRegistration",
+      event_id: registrationEventId(buyerId),
+      action_source: "website",
+      event_source_url: "https://www.kinetix-africa.com/register",
+    });
+    expect(event).not.toHaveProperty("custom_data");
+    expect(event.user_data).toEqual({
+      external_id: [expect.stringMatching(/^[0-9a-f]{64}$/)],
+      client_ip_address: "196.170.0.2",
+      client_user_agent: "Mozilla/5.0 (Linux; Android 14)",
+      fbp: "fb.1.1766000000000.987654321",
+    });
+    expect(JSON.stringify(calls[0].body)).not.toContain(buyerId);
+    expect(JSON.stringify(calls[0].body)).not.toContain("Ama");
+
+    // Refused by Meta: reported, never thrown at the sign-up.
+    metaAnswers = 400;
+    expect(await sendServerRegistration(buyerId, browser, { fetcher })).toBe(
+      "failed",
+    );
+  });
 });
