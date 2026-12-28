@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { trackMarketingEvent } from "@/lib/marketing-events";
+import { sendWhenPixelLoaded } from "@/lib/marketing-events";
 import { TurnstileWidget } from "@/components/security/turnstile-widget";
 
 // The whole registration card: its header (title, "déjà inscrit ?") comes
@@ -112,10 +112,18 @@ export function RegisterForm({
       } else if ("next" in result && result.next) {
         const next = result.next;
         setRedirecting(true);
-        trackMarketingEvent("CompleteRegistration");
-        // A moment for the pixel's request to leave, then a full load so
-        // the next page reads the fresh session cookies.
-        window.setTimeout(() => window.location.assign(next), 400);
+        // Reported to Meta once its library is loaded (at most a few
+        // seconds), then a full load so the next page reads the fresh
+        // session cookies.
+        await sendWhenPixelLoaded(
+          "CompleteRegistration",
+          undefined,
+          undefined,
+          {
+            timeoutMs: 4000,
+          },
+        );
+        window.location.assign(new URL(next, window.location.href));
       } else {
         setSubmitted({
           firstName: values.fullName.trim().split(/\s+/)[0] ?? "",

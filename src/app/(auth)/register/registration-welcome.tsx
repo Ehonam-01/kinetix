@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, CreditCard, Mail, MailOpen, RotateCw } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { trackMarketingEvent } from "@/lib/marketing-events";
+import { sendWhenPixelLoaded } from "@/lib/marketing-events";
 import { cn } from "@/lib/utils";
 import { resendSignupEmailAction } from "./actions";
 
@@ -97,7 +97,7 @@ export function RegistrationWelcome({
 
   // The sign-up is done: reported to the Meta pixel (if accepted).
   useEffect(() => {
-    trackMarketingEvent("CompleteRegistration");
+    void sendWhenPixelLoaded("CompleteRegistration");
   }, []);
 
   function resend() {

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import {
   CONSENT_BANNER_EVENT,
   MARKETING_CONSENT_KEY,
+  PIXEL_BLOCKED_FLAG,
 } from "@/lib/marketing-events";
 
 type Fbq = ((...args: unknown[]) => void) & {
@@ -52,6 +53,11 @@ function loadMetaPixel(pixelId: string) {
   const script = document.createElement("script");
   script.async = true;
   script.src = "https://connect.facebook.net/en_US/fbevents.js";
+  // Blocked (an ad blocker, a browser's tracking protection): the events
+  // waiting for it stop waiting (lib/marketing-events.ts).
+  script.onerror = () => {
+    (window as unknown as Record<string, unknown>)[PIXEL_BLOCKED_FLAG] = true;
+  };
   document.head.appendChild(script);
   fbq("init", pixelId);
 }

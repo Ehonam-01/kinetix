@@ -72,7 +72,7 @@ describe("Meta Purchase event", () => {
   it("describes a confirmed course order: order id, course, amount actually paid", async () => {
     const id = await payment({});
     expect(await purchaseEventFor(localDb, id, buyer)).toEqual({
-      eventID: id,
+      eventID: `commande-${id}`,
       params: {
         content_name: "Un serum mental",
         content_ids: [courseId],

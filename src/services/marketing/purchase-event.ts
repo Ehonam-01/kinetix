@@ -65,7 +65,8 @@ export async function purchaseEventFor(
   if (!product) return null;
 
   return {
-    eventID: payment.id,
+    // « commande-<order id> » (explicit user request, 28 December 2026).
+    eventID: `commande-${payment.id}`,
     params: {
       content_name: product.name,
       content_ids: [product.id],

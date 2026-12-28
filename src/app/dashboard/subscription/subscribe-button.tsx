@@ -85,8 +85,11 @@ export function SubscribeButton({
             setConfirmed(true);
             // Purchase once the server confirms it: the order id as
             // eventID, the amount actually paid (pixel-events.tsx).
-            trackPurchase(paymentId);
-            router.refresh();
+            // Purchase sent first, then the next page (at most a few
+            // seconds when the pixel is slow or blocked).
+            void trackPurchase(paymentId, { timeoutMs: 4000 }).finally(() =>
+              router.refresh(),
+            );
           } else if (status === "FAILED") {
             clearInterval(interval);
             setPollOutcome("failed");

@@ -273,7 +273,7 @@ describe("course checkout journeys (pglite)", () => {
     ).toBe(paymentId);
     const event = await purchaseEventFor(localDb, paymentId, user.id);
     expect(event).toEqual({
-      eventID: paymentId,
+      eventID: `commande-${paymentId}`,
       params: {
         content_name: "Un sérum mental",
         content_ids: [courseId],

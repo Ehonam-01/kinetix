@@ -11,7 +11,7 @@ import {
   type RegisterInput,
 } from "@/schemas/auth";
 import { suggestEmailFix } from "@/lib/email-typo";
-import { trackMarketingEvent } from "@/lib/marketing-events";
+import { sendWhenPixelLoaded } from "@/lib/marketing-events";
 import { TurnstileWidget } from "@/components/security/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,12 +63,18 @@ export function CheckoutForm({
     : suggestEmailFix(emailValue);
 
   // Signed in: a full load, so the page reads the fresh session cookies and
-  // shows the payment.
-  function goToPayment(created: boolean) {
+  // shows the payment. A new account is reported to Meta first
+  // (CompleteRegistration), once its library is loaded: leaving the page
+  // before would lose it. At most a few seconds when the pixel is slow,
+  // refused or blocked.
+  async function goToPayment(created: boolean) {
     setRedirecting(true);
-    if (created) trackMarketingEvent("CompleteRegistration");
-    const target = new URL(payStep, window.location.href);
-    window.setTimeout(() => window.location.assign(target), 400);
+    if (created) {
+      await sendWhenPixelLoaded("CompleteRegistration", undefined, undefined, {
+        timeoutMs: 4000,
+      });
+    }
+    window.location.assign(new URL(payStep, window.location.href));
   }
 
   function onSubmit(values: RegisterInput) {

@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 import { getPurchaseEventAction } from "@/app/marketing-actions";
-import { trackMarketingEvent, whenPixelReady } from "@/lib/marketing-events";
+import {
+  sendWhenPixelLoaded,
+  trackMarketingEvent,
+  whenPixelReady,
+} from "@/lib/marketing-events";
 
 // Meta pixel events about one product (a course): content_name, content_ids,
 // content_type "product", value and currency, as Meta expects them. Nothing
@@ -59,34 +63,63 @@ export function TrackInitiateCheckout({ product }: { product: PixelProduct }) {
 
 // Purchase for one order, only once the server confirms the payment
 // succeeded (getPurchaseEventAction returns nothing otherwise): the order
-// id as eventID, the amount actually paid. Remembered by the browser so a
-// buyer coming back to the page doesn't send it again — and Meta counts one
-// Purchase per order id anyway.
-export function trackPurchase(paymentId: string) {
-  const key = `kx-purchase:${paymentId}`;
+// id as eventID (« commande-<id> »), the amount actually paid. Sent only
+// once Meta's library is really loaded (sendWhenPixelLoaded), and only then
+// remembered as sent: a buyer whose first try couldn't leave (pixel still
+// loading, page left) gets it sent on the « Merci » page instead. Meta
+// counts one Purchase per order id anyway.
+//
+// Resolves once sent, or given up: the payment form waits for it before
+// opening the « Merci » page.
+const purchasesInFlight = new Map<string, Promise<void>>();
+
+function purchaseSent(key: string) {
   try {
-    if (localStorage.getItem(key)) return;
-  } catch {}
-  getPurchaseEventAction(paymentId)
-    .then((event) => {
+    return localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function trackPurchase(
+  paymentId: string,
+  { timeoutMs = 20_000 }: { timeoutMs?: number } = {},
+): Promise<void> {
+  const key = `kx-purchase:${paymentId}`;
+  if (purchaseSent(key)) return Promise.resolve();
+  const running = purchasesInFlight.get(key);
+  if (running) return running;
+  const attempt = getPurchaseEventAction(paymentId)
+    .then(async (event) => {
       if (!event) return;
-      whenPixelReady(() => {
-        try {
-          if (localStorage.getItem(key)) return;
-          localStorage.setItem(key, "1");
-        } catch {}
-        trackMarketingEvent("Purchase", event.params, {
-          eventID: event.eventID,
-        });
-      });
+      await sendWhenPixelLoaded(
+        "Purchase",
+        event.params,
+        { eventID: event.eventID },
+        {
+          timeoutMs,
+          onSend: () => {
+            if (purchaseSent(key)) return false;
+            try {
+              localStorage.setItem(key, "1");
+            } catch {}
+            return true;
+          },
+        },
+      );
     })
-    .catch(() => {});
+    .catch(() => {})
+    .finally(() => purchasesInFlight.delete(key));
+  purchasesInFlight.set(key, attempt);
+  return attempt;
 }
 
 // For the pages a buyer lands on after paying (back from a card or hosted
 // checkout page, or after validating the USSD code elsewhere): a recently
 // confirmed order of theirs, found by the server.
 export function TrackPurchase({ paymentId }: { paymentId: string }) {
-  useEffect(() => trackPurchase(paymentId), [paymentId]);
+  useEffect(() => {
+    void trackPurchase(paymentId);
+  }, [paymentId]);
   return null;
 }

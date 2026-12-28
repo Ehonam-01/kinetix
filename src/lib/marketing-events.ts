@@ -30,6 +30,62 @@ export function trackMarketingEvent(
   else fbq?.("track", name, params);
 }
 
+// Set by components/marketing/marketing-consent.tsx when Meta's library
+// can't be fetched (an ad blocker, a browser's tracking protection): no
+// point waiting for it then.
+export const PIXEL_BLOCKED_FLAG = "__kxPixelBlocked";
+
+// Meta's library itself is there (not only the queue stub the page sets up
+// first): what it is given now leaves at once. The stub alone only queues,
+// and a queue is lost if the page is left before the library arrives.
+function pixelLibraryLoaded() {
+  const fbq = (window as unknown as { fbq?: { callMethod?: unknown } }).fbq;
+  return typeof fbq?.callMethod === "function";
+}
+
+function pixelBlocked() {
+  return (
+    (window as unknown as Record<string, unknown>)[PIXEL_BLOCKED_FLAG] === true
+  );
+}
+
+// For the events that come just before leaving the page (CompleteRegistration
+// before going on to pay, Purchase before the « Merci » page): waits for
+// Meta's library, sends, then gives the request a moment to leave before
+// resolving true. Resolves false without sending when the pixel is refused,
+// blocked or still not there after timeoutMs, so nobody is kept waiting.
+// onSend runs right before sending (to remember an order as sent only once
+// it really is).
+export function sendWhenPixelLoaded(
+  name: Parameters<typeof trackMarketingEvent>[0],
+  params?: Record<string, unknown>,
+  options?: { eventID: string },
+  {
+    timeoutMs = 20_000,
+    flushMs = 600,
+    onSend,
+  }: { timeoutMs?: number; flushMs?: number; onSend?: () => boolean } = {},
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    const started = Date.now();
+    const tick = () => {
+      if (pixelLibraryLoaded()) {
+        // onSend says no: already sent (by another tab or caller).
+        if (onSend && !onSend()) return resolve(false);
+        trackMarketingEvent(name, params, options);
+        setTimeout(() => resolve(true), flushMs);
+        return;
+      }
+      if (pixelBlocked() || Date.now() - started >= timeoutMs) {
+        return resolve(false);
+      }
+      setTimeout(tick, 200);
+    };
+    tick();
+  });
+}
+
 // The pixel loads a moment after the page (the root layout fetches its
 // settings first): runs onReady once it's there, checking every second for
 // a while, and gives up quietly if it never comes (refused, or none set).
