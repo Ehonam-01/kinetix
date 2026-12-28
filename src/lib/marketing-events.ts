@@ -86,6 +86,37 @@ export function sendWhenPixelLoaded(
   });
 }
 
+// A new account's CompleteRegistration, with its eventID
+// (services/marketing/registration-event.ts) so Meta counts it once
+// whatever sends it again, and sent at most once from this browser.
+// Without an id (an older server answer), sent as before.
+export function trackRegistration(
+  eventId: string | null | undefined,
+  { timeoutMs = 20_000 }: { timeoutMs?: number } = {},
+): Promise<boolean> {
+  if (!eventId) {
+    return sendWhenPixelLoaded("CompleteRegistration", undefined, undefined, {
+      timeoutMs,
+    });
+  }
+  const key = `kx-registration:${eventId}`;
+  return sendWhenPixelLoaded(
+    "CompleteRegistration",
+    undefined,
+    { eventID: eventId },
+    {
+      timeoutMs,
+      onSend: () => {
+        try {
+          if (localStorage.getItem(key)) return false;
+          localStorage.setItem(key, "1");
+        } catch {}
+        return true;
+      },
+    },
+  );
+}
+
 // The pixel loads a moment after the page (the root layout fetches its
 // settings first): runs onReady once it's there, checking every second for
 // a while, and gives up quietly if it never comes (refused, or none set).

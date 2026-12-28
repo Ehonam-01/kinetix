@@ -76,7 +76,11 @@ describe("checkout sign-up", () => {
     const { checkoutSignup } = await import("@/services/auth/checkout-signup");
     const result = await checkoutSignup(input, extra);
 
-    expect(result).toEqual({ status: "signed-in", created: true });
+    expect(result).toEqual({
+      status: "signed-in",
+      created: true,
+      registrationEventId: expect.stringMatching(/^inscription-[0-9a-f]{32}$/),
+    });
     expect(createUser).toHaveBeenCalledWith({
       email: "kana@example.test",
       password: input.password,

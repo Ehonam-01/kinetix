@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, CreditCard, Mail, MailOpen, RotateCw } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { sendWhenPixelLoaded } from "@/lib/marketing-events";
+import { trackRegistration } from "@/lib/marketing-events";
 import { cn } from "@/lib/utils";
 import { resendSignupEmailAction } from "./actions";
 
@@ -83,9 +83,12 @@ export function RegistrationWelcome({
   learner,
   formation,
   mentorat,
+  registrationEventId = null,
 }: {
   firstName: string;
   email: string;
+  // The Meta eventID of this account's CompleteRegistration.
+  registrationEventId?: string | null;
   learner: boolean;
   formation?: string;
   mentorat?: string;
@@ -97,8 +100,8 @@ export function RegistrationWelcome({
 
   // The sign-up is done: reported to the Meta pixel (if accepted).
   useEffect(() => {
-    void sendWhenPixelLoaded("CompleteRegistration");
-  }, []);
+    void trackRegistration(registrationEventId);
+  }, [registrationEventId]);
 
   function resend() {
     setResent(null);

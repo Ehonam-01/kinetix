@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { sendWhenPixelLoaded } from "@/lib/marketing-events";
+import { trackRegistration } from "@/lib/marketing-events";
 import { TurnstileWidget } from "@/components/security/turnstile-widget";
 
 // The whole registration card: its header (title, "déjà inscrit ?") comes
@@ -58,6 +58,7 @@ export function RegisterForm({
   const [submitted, setSubmitted] = useState<{
     firstName: string;
     email: string;
+    registrationEventId: string | null;
   } | null>(null);
   // Signed in at once (no email confirmation): on the way to payment.
   const [redirecting, setRedirecting] = useState(false);
@@ -115,19 +116,19 @@ export function RegisterForm({
         // Reported to Meta once its library is loaded (at most a few
         // seconds), then a full load so the next page reads the fresh
         // session cookies.
-        await sendWhenPixelLoaded(
-          "CompleteRegistration",
-          undefined,
-          undefined,
-          {
-            timeoutMs: 4000,
-          },
+        await trackRegistration(
+          "registrationEventId" in result ? result.registrationEventId : null,
+          { timeoutMs: 4000 },
         );
         window.location.assign(new URL(next, window.location.href));
       } else {
         setSubmitted({
           firstName: values.fullName.trim().split(/\s+/)[0] ?? "",
           email: values.email.trim(),
+          registrationEventId:
+            "registrationEventId" in result
+              ? (result.registrationEventId ?? null)
+              : null,
         });
       }
     });

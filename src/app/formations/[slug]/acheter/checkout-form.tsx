@@ -11,7 +11,7 @@ import {
   type RegisterInput,
 } from "@/schemas/auth";
 import { suggestEmailFix } from "@/lib/email-typo";
-import { sendWhenPixelLoaded } from "@/lib/marketing-events";
+import { trackRegistration } from "@/lib/marketing-events";
 import { TurnstileWidget } from "@/components/security/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,12 +67,10 @@ export function CheckoutForm({
   // (CompleteRegistration), once its library is loaded: leaving the page
   // before would lose it. At most a few seconds when the pixel is slow,
   // refused or blocked.
-  async function goToPayment(created: boolean) {
+  async function goToPayment(created: boolean, registrationEventId?: string) {
     setRedirecting(true);
     if (created) {
-      await sendWhenPixelLoaded("CompleteRegistration", undefined, undefined, {
-        timeoutMs: 4000,
-      });
+      await trackRegistration(registrationEventId, { timeoutMs: 4000 });
     }
     window.location.assign(new URL(payStep, window.location.href));
   }
@@ -93,7 +91,7 @@ export function CheckoutForm({
       );
       setTurnstileReset((n) => n + 1);
       if (result.status === "signed-in") {
-        goToPayment(result.created);
+        goToPayment(result.created, result.registrationEventId);
       } else if (result.status === "exists") {
         setExistingEmail(values.email.trim());
         setPassword("");

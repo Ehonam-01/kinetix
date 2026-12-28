@@ -19,6 +19,7 @@ import {
 } from "@/schemas/auth";
 import { findNetworkRootUserId } from "@/repositories/binary-nodes";
 import type { GoalValue } from "@/config/goals";
+import { registrationEventId } from "@/services/marketing/registration-event";
 
 // The platform's own account: the root of the network.
 async function findPlatformSponsor() {
@@ -175,7 +176,11 @@ export async function registerUser(
         // Outside a request (tests, scripts): sent right away.
         void sendLink();
       }
-      return { error: null, next: learnerNext ?? "/dashboard/subscription" };
+      return {
+        error: null,
+        next: learnerNext ?? "/dashboard/subscription",
+        registrationEventId: registrationEventId(userId),
+      };
     }
     // An address that already has an account: Supabase answers as if it
     // were new (no session, a user without any identity) and sends no
@@ -185,7 +190,11 @@ export async function registerUser(
     if (data.user && data.user.identities?.length === 0) {
       return { error: EMAIL_EXISTS_MESSAGE };
     }
-    return { error: null, next: null };
+    return {
+      error: null,
+      next: null,
+      registrationEventId: data.user ? registrationEventId(data.user.id) : null,
+    };
   }
   // Supabase's own wording stays in the log (security audit M8, SEC-09).
   console.error("Inscription refusée par Supabase :", error.code);

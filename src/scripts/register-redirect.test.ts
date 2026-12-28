@@ -53,7 +53,11 @@ describe("registerUser redirect", () => {
     signUp.mockResolvedValue({ data: { user, session: {} }, error: null });
     const { registerUser } = await import("@/services/auth/register");
     const result = await registerUser(input);
-    expect(result).toEqual({ error: null, next: "/dashboard/subscription" });
+    expect(result).toEqual({
+      error: null,
+      next: "/dashboard/subscription",
+      registrationEventId: expect.stringMatching(/^inscription-[0-9a-f]{32}$/),
+    });
     expect(ensureProfile).toHaveBeenCalledWith(user);
     expect(sendVerificationEmail).toHaveBeenCalledWith({
       userId: "u1",
@@ -72,6 +76,7 @@ describe("registerUser redirect", () => {
     expect(result).toEqual({
       error: null,
       next: "/formations/video-ia/acheter?seule=1",
+      registrationEventId: expect.stringMatching(/^inscription-[0-9a-f]{32}$/),
     });
   });
 
@@ -82,7 +87,11 @@ describe("registerUser redirect", () => {
     });
     const { registerUser } = await import("@/services/auth/register");
     const result = await registerUser(input);
-    expect(result).toEqual({ error: null, next: null });
+    expect(result).toEqual({
+      error: null,
+      next: null,
+      registrationEventId: expect.stringMatching(/^inscription-[0-9a-f]{32}$/),
+    });
     expect(ensureProfile).not.toHaveBeenCalled();
     expect(sendVerificationEmail).not.toHaveBeenCalled();
   });

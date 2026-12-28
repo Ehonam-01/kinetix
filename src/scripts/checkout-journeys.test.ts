@@ -244,7 +244,11 @@ describe("course checkout journeys (pglite)", () => {
     const result = await checkoutSignup(customer("nouveau@example.test"), {
       learnerCourseSlug: COURSE_SLUG,
     });
-    expect(result).toEqual({ status: "signed-in", created: true });
+    expect(result).toEqual({
+      status: "signed-in",
+      created: true,
+      registrationEventId: expect.stringMatching(/^inscription-[0-9a-f]{32}$/),
+    });
     const user = accounts.get("nouveau@example.test")!;
     expect(signedIn).toBe(user.id);
     // A learner, address NOT verified, our confirmation e-mail sent.

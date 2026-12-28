@@ -16,6 +16,7 @@ import {
 import { loginUser } from "@/services/auth/login";
 import { prepareSignup } from "@/services/auth/register";
 import type { GoalValue } from "@/config/goals";
+import { registrationEventId } from "@/services/marketing/registration-event";
 
 // Buying a course without an account (explicit user request, 26 December
 // 2026): one form — name, e-mail, WhatsApp, password — and the account is
@@ -33,7 +34,9 @@ import type { GoalValue } from "@/config/goals";
 // password: the one typed is tried (rate-limited like the login form),
 // otherwise the form asks for it, or offers « mot de passe oublié ».
 export type CheckoutSignupResult =
-  | { status: "signed-in"; created: boolean }
+  // registrationEventId: the Meta eventID of the account just created
+  // (services/marketing/registration-event.ts).
+  | { status: "signed-in"; created: boolean; registrationEventId?: string }
   | { status: "exists"; error: string }
   | { status: "error"; error: string };
 
@@ -118,7 +121,11 @@ export async function checkoutSignup(
   }
   await ensureProfile(session.user ?? data.user);
   sendLinkAfterResponse(session.user.id, email, fullName);
-  return { status: "signed-in", created: true };
+  return {
+    status: "signed-in",
+    created: true,
+    registrationEventId: registrationEventId(session.user.id),
+  };
 }
 
 // The password typed for an address that already has an account: signed

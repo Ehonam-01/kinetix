@@ -103,3 +103,41 @@ describe("sendWhenPixelLoaded", () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("trackRegistration", () => {
+  beforeEach(() => {
+    calls = [];
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    delete (globalThis as { window?: unknown }).window;
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it("sends CompleteRegistration with its eventID, once per browser", async () => {
+    const { trackRegistration } = await import("./marketing-events");
+    stubOnly();
+    libraryLoads();
+    const store = new Map<string, string>();
+    (globalThis as unknown as { localStorage: Partial<Storage> }).localStorage =
+      {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+      };
+    const first = trackRegistration("inscription-abc");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await first).toBe(true);
+    const again = trackRegistration("inscription-abc");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await again).toBe(false);
+    expect(calls).toEqual([
+      [
+        "track",
+        "CompleteRegistration",
+        undefined,
+        { eventID: "inscription-abc" },
+      ],
+    ]);
+  });
+});
