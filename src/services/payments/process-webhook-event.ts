@@ -13,6 +13,7 @@ import {
 import { activateRegistration } from "./activate-registration";
 import type { WebhookEvent } from "./provider";
 import { alertAmountMismatch } from "@/services/notifications/admin-alerts";
+import { scheduleServerPurchase } from "@/services/marketing/meta-capi";
 
 // Shared by the real webhook route (app/api/webhooks/moneroo/route.ts) and
 // verification scripts/tests — dedupes via payment_events.dedupe_key
@@ -81,6 +82,8 @@ export async function processWebhookEvent(tx: Executor, event: WebhookEvent) {
   if (event.status === "CONFIRMED") {
     if (payment.purpose === "SUBSCRIPTION") {
       await confirmSubscriptionPurchase(tx, payment.id);
+      // Meta's Conversions API, once this is committed (meta-capi.ts).
+      scheduleServerPurchase(payment.id);
     } else if (payment.purpose === "INSTALLMENT") {
       // A deposit towards an installment plan: activates the subscription
       // only once the plan is fully paid.
@@ -92,6 +95,7 @@ export async function processWebhookEvent(tx: Executor, event: WebhookEvent) {
     } else if (payment.purpose === "COURSE_PURCHASE") {
       // A course bought on its own (services/lms/course-purchase.ts).
       await confirmCoursePurchase(tx, payment.id);
+      scheduleServerPurchase(payment.id);
     } else if (payment.purpose === "MENTOR_SERVICE") {
       // A mentoring service bought on the site
       // (services/mentorship/service-purchase.ts).

@@ -26,6 +26,7 @@ import { getPublicCourse } from "@/repositories/courses";
 import { REFERRAL_COOKIE_NAME } from "@/services/attribution/resolve-referral";
 import { requireUser } from "@/services/auth/current-user";
 import { initiateCoursePurchase } from "@/services/lms/course-purchase";
+import { recordMetaBrowserContext } from "@/services/marketing/meta-capi";
 
 // Buying one course on its own (services/lms/course-purchase.ts). Same
 // return shape as dashboard/subscription/actions.ts's subscribeAction, so
@@ -79,6 +80,9 @@ export async function buyCourseAction(
       ...none,
     };
   }
+  // What Meta's Conversions API needs to recognise this buyer once the
+  // payment is confirmed (services/marketing/meta-capi.ts).
+  await recordMetaBrowserContext(intent.payment.id);
   if (!intent.checkoutUrl) {
     return {
       error: null,

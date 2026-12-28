@@ -39,6 +39,7 @@ import {
 } from "@/services/payments/paydunya";
 import { getPaymentProviderByName } from "@/services/payments/provider-selector";
 import { processWebhookEvent } from "@/services/payments/process-webhook-event";
+import { recordMetaBrowserContext } from "@/services/marketing/meta-capi";
 import { alertAmountMismatch } from "@/services/notifications/admin-alerts";
 import { findWorkshopDiscount } from "@/services/workshops/discount";
 import {
@@ -124,6 +125,8 @@ export async function subscribeAction(
     confirmationMessage = intent.confirmationMessage;
     paymentId = intent.payment.id;
     pendingWizallConfirmation = intent.pendingWizallConfirmation;
+    // For Meta's Conversions API (services/marketing/meta-capi.ts).
+    await recordMetaBrowserContext(paymentId);
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Une erreur est survenue.",

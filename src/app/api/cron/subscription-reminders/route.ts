@@ -10,6 +10,7 @@ import { reconcilePendingSaspayPayments } from "@/services/payments/saspay-recon
 import { reconcilePendingBictorysPayments } from "@/services/payments/bictorys-reconcile";
 import { reconcileProcessingPayouts } from "@/services/payments/sync-payout";
 import { releaseDueMentorOrders } from "@/services/mentorship/service-purchase";
+import { sendPendingServerPurchases } from "@/services/marketing/meta-capi";
 
 // Triggered by Vercel Cron (vercel.json) — Vercel automatically sends
 // `Authorization: Bearer ${CRON_SECRET}` on every scheduled invocation once
@@ -57,8 +58,14 @@ export async function GET(request: Request) {
   // Mentoring services sold on the site: the mentor's share (and the
   // referrer's) once the hold after the purchase is over.
   const mentorOrders = await releaseDueMentorOrders();
+  // Purchases Meta's Conversions API didn't take right away.
+  const metaPurchases = await sendPendingServerPurchases().catch((err) => {
+    console.error("Rattrapage de l'API Conversions impossible :", err);
+    return null;
+  });
   return NextResponse.json({
     mentorOrders,
+    metaPurchases,
     ...result,
     launchOffer,
     levelEmails,

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Trophy } from "lucide-react";
 import { getSiteEnv } from "@/config/env.site";
 import { requireAdmin } from "@/services/auth/current-user";
+import { getMetaCapiStatus } from "@/services/marketing/meta-capi";
 import {
   getCampaignReport,
   getMetaPixelId,
@@ -51,9 +52,10 @@ export default async function AdminMarketingPage(
   const days =
     PERIODS.find((p) => String(p) === jours) ??
     (30 as (typeof PERIODS)[number]);
-  const [rows, pixelId] = await Promise.all([
+  const [rows, pixelId, capi] = await Promise.all([
     getCampaignReport(days),
     getMetaPixelId(),
+    getMetaCapiStatus(),
   ]);
 
   const totals = rows.reduce(
@@ -229,12 +231,27 @@ export default async function AdminMarketingPage(
             L&apos;identifiant du pixel, dans le Gestionnaire d&apos;événements
             de Meta. Le pixel n&apos;est chargé que chez les visiteurs qui
             l&apos;acceptent (bandeau de consentement). Événements envoyés :
-            PageView (chaque page), CompleteRegistration (inscription terminée),
-            Purchase (abonnement payé, en F CFA).
+            PageView (chaque page), ViewContent (page d&apos;une formation),
+            InitiateCheckout (page de paiement), CompleteRegistration (compte
+            créé), Purchase (commande payée, montant réellement payé en F CFA).
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <PixelForm current={pixelId} />
+          <p className="text-muted-foreground rounded-xl border p-3 text-sm">
+            <strong className="text-foreground">API Conversions</strong> (le
+            serveur envoie aussi chaque Purchase, même quand le navigateur
+            bloque le pixel) :{" "}
+            {capi.configured ? (
+              <>
+                active{capi.testMode ? ", en mode test" : ""}.{" "}
+                {capi.sentLast7Days} commande(s) envoyée(s) à Meta ces 7
+                derniers jours.
+              </>
+            ) : (
+              "inactive. Ajoute META_CAPI_ACCESS_TOKEN dans Vercel puis redéploie."
+            )}
+          </p>
         </CardContent>
       </Card>
     </div>
