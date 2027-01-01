@@ -8,6 +8,8 @@ import {
   addCoursePageTestimonial,
   deleteCoursePageScreenshot,
   deleteCoursePageTestimonial,
+  moveCoursePageTestimonial,
+  updateCoursePageTestimonial,
   setCoursePageTrainerPhoto,
   updateCoursePageTrainer,
   updateCoursePageVideo,
@@ -93,6 +95,33 @@ export async function deleteCoursePageTestimonialAction(
   id: string,
 ) {
   return run(courseId, (adminId) => deleteCoursePageTestimonial(adminId, id));
+}
+
+export async function updateCoursePageTestimonialAction(
+  courseId: string,
+  id: string,
+  input: { firstName: string; profile: string; quote: string },
+) {
+  return run(courseId, (adminId) =>
+    updateCoursePageTestimonial(adminId, id, {
+      firstName: String(input.firstName ?? ""),
+      profile: String(input.profile ?? ""),
+      quote: String(input.quote ?? ""),
+    }),
+  );
+}
+
+export async function moveCoursePageTestimonialAction(
+  courseId: string,
+  id: string,
+  direction: "up" | "down",
+) {
+  return run(courseId, async (adminId) => {
+    if (direction !== "up" && direction !== "down") {
+      throw new Error("Direction inconnue.");
+    }
+    await moveCoursePageTestimonial(adminId, id, direction);
+  });
 }
 
 export async function addCoursePageScreenshotAction(

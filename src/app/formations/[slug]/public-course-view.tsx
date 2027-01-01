@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TrackViewContent } from "@/components/marketing/pixel-events";
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -10,11 +11,13 @@ import {
   Infinity as InfinityIcon,
   Layers,
   ListChecks,
+  Quote,
   Share2,
   ShieldCheck,
   Smartphone,
   Sparkles,
   UserRound,
+  XCircle,
 } from "lucide-react";
 import type { getPublicCourse } from "@/repositories/courses";
 import { SITE_NAME } from "@/config/site";
@@ -31,6 +34,7 @@ import { HERO_CTA_ID, StickyBuyBar } from "./sticky-buy-bar";
 import { ComingSoonBadge } from "@/components/course/coming-soon-badge";
 import { CoursePreviewVideo } from "./course-preview-video";
 import { PublicCourseOutline } from "./public-course-outline";
+import { hasExtendedSalesPage } from "@/lib/course-sales-page";
 
 export type PublicCourseContent = NonNullable<
   Awaited<ReturnType<typeof getPublicCourse>>
@@ -68,6 +72,7 @@ export function PublicCourseView({
   shareUrl,
   rating,
   reviews,
+  testimonials = [],
   subscription,
 }: {
   content: PublicCourseContent;
@@ -80,6 +85,14 @@ export function PublicCourseView({
     comment: string | null;
     author: string;
     updatedAt: Date;
+  }[];
+  // Real testimonials entered by the admin (course_page_testimonials).
+  testimonials?: {
+    id: string;
+    firstName: string;
+    profile: string | null;
+    quote: string;
+    photoUrl: string | null;
   }[];
   // The two formulas as sold today (services/subscriptions/tiers.ts):
   // Premium's price (launch offer included), and Découverte's, or null
@@ -149,9 +162,17 @@ export function PublicCourseView({
     course.durationMinutes ? formatDuration(course.durationMinutes) : null,
   ].filter((fact): fact is string => fact !== null);
 
+  // The extended sales page (explicit user request, 1 January 2027): only
+  // once the admin filled one of its fields; otherwise the page is exactly
+  // what it was before they existed.
+  const extended = hasExtendedSalesPage(course, testimonials.length);
+  const salesTitle = course.salesTitle?.trim() || null;
+  const buyLabel = course.buyButtonLabel?.trim() || null;
+
   const mainHref = salePrice !== null ? buyHref : registerHref;
   const mainLabel =
-    salePrice !== null ? "Acheter la formation" : `Rejoindre ${SITE_NAME}`;
+    buyLabel ??
+    (salePrice !== null ? "Acheter la formation" : `Rejoindre ${SITE_NAME}`);
   const mainPrice = formatPrice(salePrice ?? entryPrice);
   const mainNote = salePrice !== null ? "Accès à vie" : "Par an";
 
@@ -232,8 +253,20 @@ export function PublicCourseView({
               )}
               {course.comingSoon && <ComingSoonBadge />}
             </div>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              {course.title}
+            {/* The course's name stays visible above a sales title
+                (explicit user request). */}
+            {salesTitle && (
+              <p className="text-brand-accent mt-4 text-sm font-semibold tracking-wide uppercase">
+                {course.title}
+              </p>
+            )}
+            <h1
+              className={cn(
+                "text-3xl font-semibold tracking-tight text-balance sm:text-4xl",
+                salesTitle ? "mt-2" : "mt-4",
+              )}
+            >
+              {salesTitle ?? course.title}
             </h1>
             {rating && rating.count > 0 && (
               <a
@@ -250,6 +283,20 @@ export function PublicCourseView({
                   ({rating.count} avis)
                 </span>
               </a>
+            )}
+            {course.salesHook && (
+              <p className="mt-4 text-lg leading-relaxed font-medium text-pretty whitespace-pre-line text-white sm:text-xl">
+                {course.salesHook}
+              </p>
+            )}
+            {course.timeCommitment && (
+              <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium">
+                <Clock
+                  aria-hidden="true"
+                  className="text-brand-accent size-4"
+                />
+                {course.timeCommitment}
+              </p>
             )}
             {lead && (
               <p className="mt-4 leading-relaxed text-pretty whitespace-pre-line text-white/85 sm:text-lg">
@@ -386,6 +433,53 @@ export function PublicCourseView({
           </aside>
 
           <div className="min-w-0 space-y-6 lg:col-start-1">
+            {course.painPoints.length > 0 && (
+              <section className={CARD}>
+                <h2 className={CARD_TITLE}>Tu te reconnais ?</h2>
+                <ul className="mt-5 space-y-3">
+                  {course.painPoints.map((item, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      <XCircle className="mt-0.5 size-5 shrink-0 text-red-500" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {course.beforeAfter.length > 0 && (
+              <section className={CARD}>
+                <h2 className={CARD_TITLE}>Avant / Après</h2>
+                <ul className="mt-5 space-y-3">
+                  {course.beforeAfter.map((pair, i) => (
+                    <li
+                      key={i}
+                      className="grid gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-3"
+                    >
+                      <p className="bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-xl p-3">
+                        <XCircle className="mt-0.5 size-4 shrink-0 text-red-500" />
+                        <span>
+                          <span className="sr-only">Avant : </span>
+                          {pair.before}
+                        </span>
+                      </p>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="text-brand-accent mx-auto size-5 rotate-90 sm:rotate-0"
+                      />
+                      <p className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 font-medium">
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                        <span>
+                          <span className="sr-only">Après : </span>
+                          {pair.after}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             {course.learningOutcomes.length > 0 && (
               <section className={CARD}>
                 <h2 className={CARD_TITLE}>Ce que tu vas apprendre</h2>
@@ -428,6 +522,33 @@ export function PublicCourseView({
               </section>
             )}
 
+            {course.timeline.length > 0 && (
+              <section className={CARD}>
+                <h2 className={CARD_TITLE}>Étape par étape</h2>
+                <ol className="mt-5 space-y-0">
+                  {course.timeline.map((step, i) => (
+                    <li key={i} className="relative flex gap-4 pb-5 last:pb-0">
+                      {i < course.timeline.length - 1 && (
+                        <span
+                          aria-hidden="true"
+                          className="bg-border absolute top-8 bottom-0 left-4 w-px"
+                        />
+                      )}
+                      <span className="bg-brand-accent text-brand-accent-foreground relative flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold">
+                        {i + 1}
+                      </span>
+                      <div className="min-w-0 pt-1">
+                        <p className="font-semibold">{step.moment}</p>
+                        <p className="text-muted-foreground mt-0.5">
+                          {step.result}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
             <section className={CARD}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 className={CARD_TITLE}>Le programme</h2>
@@ -462,6 +583,49 @@ export function PublicCourseView({
               </div>
             </section>
 
+            {testimonials.length > 0 && (
+              <section className={CARD}>
+                <h2 className={CARD_TITLE}>Témoignages</h2>
+                <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+                  {testimonials.map((t) => (
+                    <li
+                      key={t.id}
+                      className="bg-muted/40 flex flex-col rounded-2xl border p-4 sm:p-5"
+                    >
+                      <Quote
+                        aria-hidden="true"
+                        className="text-brand-accent size-6"
+                      />
+                      <p className="mt-2 flex-1 leading-relaxed whitespace-pre-line">
+                        {t.quote}
+                      </p>
+                      <div className="mt-4 flex items-center gap-3">
+                        {t.photoUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage, no remotePatterns configured (same as course-cover.tsx)
+                          <img
+                            src={t.photoUrl}
+                            alt=""
+                            loading="lazy"
+                            className="size-10 shrink-0 rounded-full object-cover"
+                          />
+                        )}
+                        <p className="text-sm leading-tight">
+                          <span className="block font-semibold">
+                            {t.firstName}
+                          </span>
+                          {t.profile && (
+                            <span className="text-muted-foreground">
+                              {t.profile}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             {rating && rating.count > 0 && (
               <CourseReviews
                 id="avis"
@@ -473,7 +637,23 @@ export function PublicCourseView({
             )}
 
             <section id="offres" className={cn(CARD, "scroll-mt-24")}>
-              <h2 className={CARD_TITLE}>Accède à cette formation</h2>
+              <h2 className={CARD_TITLE}>
+                {course.includedItems.length > 0
+                  ? "Ce que tu reçois"
+                  : "Accède à cette formation"}
+              </h2>
+              {/* Bought through the subscription only: the list stands
+                  above the formulas. Sold alone, it is the offer's own. */}
+              {salePrice === null && course.includedItems.length > 0 && (
+                <ul className="mt-5 space-y-2.5">
+                  {course.includedItems.map((item, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-500" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {salePrice !== null ? (
                 // Sold on its own: that offer alone, the subscription only
                 // mentioned (explicit user request, 21 December 2026: « il
@@ -494,13 +674,17 @@ export function PublicCourseView({
                       discount={
                         savingPercent > 0 ? `-${savingPercent} %` : null
                       }
-                      items={[
-                        "Accès à vie à cette formation",
-                        "Sans abonnement, sans renouvellement",
-                        "À ton rythme, sur téléphone ou ordinateur",
-                      ]}
+                      items={
+                        course.includedItems.length > 0
+                          ? course.includedItems
+                          : [
+                              "Accès à vie à cette formation",
+                              "Sans abonnement, sans renouvellement",
+                              "À ton rythme, sur téléphone ou ordinateur",
+                            ]
+                      }
                       href={buyHref}
-                      cta="Acheter la formation"
+                      cta={buyLabel ?? "Acheter la formation"}
                     />
                   </div>
                   <div className="bg-muted/40 mt-5 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5">
@@ -620,6 +804,45 @@ export function PublicCourseView({
               </section>
             )}
 
+            {course.importantNote && (
+              <section className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-5 sm:p-6">
+                <h2 className="flex items-center gap-2 text-lg font-semibold">
+                  <ShieldCheck
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-amber-600 dark:text-amber-400"
+                  />
+                  Note importante
+                </h2>
+                <p className="text-muted-foreground mt-3 leading-relaxed whitespace-pre-line">
+                  {course.importantNote}
+                </p>
+              </section>
+            )}
+
+            {extended && (
+              <section className="rounded-3xl bg-neutral-900 p-6 text-center text-white sm:p-8 dark:border dark:border-white/10">
+                <h2 className="text-2xl font-semibold tracking-tight text-balance">
+                  {salesTitle ?? course.title}
+                </h2>
+                <p className="mt-3 text-white/80">
+                  <span className="text-2xl font-bold text-white tabular-nums">
+                    {mainPrice}
+                  </span>{" "}
+                  · {mainNote}
+                </p>
+                <Link
+                  href={mainHref}
+                  className={cn(
+                    buttonVariants({ size: "lg" }),
+                    ACCENT_BUTTON,
+                    "mt-5 h-auto min-h-12 w-full max-w-sm px-5 py-2.5 text-base whitespace-normal",
+                  )}
+                >
+                  {mainLabel}
+                </Link>
+              </section>
+            )}
+
             <div id="partager" className="scroll-mt-24 pb-20 sm:pb-0">
               <ShareCourse url={shareUrl} courseTitle={course.title} />
             </div>
@@ -629,7 +852,8 @@ export function PublicCourseView({
 
       <StickyBuyBar
         href={mainHref}
-        label={salePrice !== null ? "Acheter" : "Rejoindre"}
+        label={buyLabel ?? (salePrice !== null ? "Acheter" : "Rejoindre")}
+        wrap={buyLabel !== null}
         price={mainPrice}
         note={mainNote}
       />

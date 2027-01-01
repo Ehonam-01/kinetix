@@ -25,7 +25,7 @@ import { EditPricingForm } from "./edit-pricing-form";
 import { EditSalesPageForm } from "./edit-sales-page-form";
 import { EditThumbnailForm } from "./edit-thumbnail-form";
 import { MoveButtons } from "./move-buttons";
-import { PageExtrasAdmin } from "./page-extras-admin";
+import { PageExtrasAdmin, TestimonialsBlock } from "./page-extras-admin";
 import { DEDICATED_PAGE_SLUGS } from "@/config/serum-mental-page";
 import {
   getCoursePageExtras,
@@ -52,9 +52,9 @@ export default async function AdminCourseDetailPage(
   const dedicatedPage =
     content.course.slug !== null &&
     DEDICATED_PAGE_SLUGS.includes(content.course.slug);
-  const extras = dedicatedPage
-    ? await getCoursePageExtras(db, courseId).catch(() => null)
-    : null;
+  // Every course's testimonials (the common page shows them too); the
+  // dedicated page's other extras only for those courses.
+  const extras = await getCoursePageExtras(db, courseId).catch(() => null);
 
   return (
     <div className="space-y-6">
@@ -186,10 +186,45 @@ export default async function AdminCourseDetailPage(
               learningOutcomes: content.course.learningOutcomes,
               targetAudience: content.course.targetAudience,
               faq: content.course.faq,
+              salesTitle: content.course.salesTitle,
+              salesHook: content.course.salesHook,
+              buyButtonLabel: content.course.buyButtonLabel,
+              timeCommitment: content.course.timeCommitment,
+              painPoints: content.course.painPoints,
+              beforeAfter: content.course.beforeAfter,
+              timeline: content.course.timeline,
+              includedItems: content.course.includedItems,
+              importantNote: content.course.importantNote,
             }}
           />
         </CardContent>
       </Card>
+
+      {!dedicatedPage && extras && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Témoignages</CardTitle>
+            <CardDescription>
+              Affichés sur la page de la formation après le programme, dès
+              qu&apos;il y en a un. Uniquement de vrais témoignages, avec
+              l&apos;accord de la personne.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TestimonialsBlock
+              courseId={courseId}
+              rows={extras.testimonials.map((t) => ({
+                id: t.id,
+                firstName: t.firstName,
+                profile: t.profile,
+                quote: t.quote,
+                photoUrl: t.photoUrl,
+              }))}
+              embedded
+            />
+          </CardContent>
+        </Card>
+      )}
 
       {dedicatedPage && (
         <Card>

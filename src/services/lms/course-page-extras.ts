@@ -349,6 +349,77 @@ export async function deleteCoursePageTestimonial(
   });
 }
 
+// An existing testimonial's words (explicit user request, 1 January 2027:
+// edit and reorder, not only add and delete). The photo is kept.
+export async function updateCoursePageTestimonial(
+  adminUserId: string,
+  id: string,
+  input: z.input<typeof testimonialSchema>,
+) {
+  const values = parse(testimonialSchema, input);
+  return db.transaction(async (tx) => {
+    await assertAdmin(tx, adminUserId);
+    const [row] = await tx
+      .update(coursePageTestimonials)
+      .set(values)
+      .where(eq(coursePageTestimonials.id, id))
+      .returning();
+    if (!row) throw new Error("Témoignage introuvable.");
+    await logAdminAction(tx, {
+      actorUserId: adminUserId,
+      action: "COURSE_PAGE_TESTIMONIAL_UPDATED",
+      targetType: "course",
+      targetId: row.courseId,
+      metadata: { testimonialId: row.id },
+    });
+    return row.courseId;
+  });
+}
+
+// One place up or down among the course's testimonials: the whole list is
+// renumbered 1..n in its new order, so equal or missing positions never
+// get in the way.
+export async function moveCoursePageTestimonial(
+  adminUserId: string,
+  id: string,
+  direction: "up" | "down",
+) {
+  return db.transaction(async (tx) => {
+    await assertAdmin(tx, adminUserId);
+    const row = await tx.query.coursePageTestimonials.findFirst({
+      where: eq(coursePageTestimonials.id, id),
+    });
+    if (!row) throw new Error("Témoignage introuvable.");
+    const rows = await tx
+      .select({ id: coursePageTestimonials.id })
+      .from(coursePageTestimonials)
+      .where(eq(coursePageTestimonials.courseId, row.courseId))
+      .orderBy(
+        asc(coursePageTestimonials.position),
+        asc(coursePageTestimonials.createdAt),
+      )
+      .for("update");
+    const index = rows.findIndex((r) => r.id === id);
+    const target = direction === "up" ? index - 1 : index + 1;
+    if (target < 0 || target >= rows.length) return row.courseId;
+    [rows[index], rows[target]] = [rows[target], rows[index]];
+    for (const [i, r] of rows.entries()) {
+      await tx
+        .update(coursePageTestimonials)
+        .set({ position: i + 1 })
+        .where(eq(coursePageTestimonials.id, r.id));
+    }
+    await logAdminAction(tx, {
+      actorUserId: adminUserId,
+      action: "COURSE_PAGE_TESTIMONIAL_MOVED",
+      targetType: "course",
+      targetId: row.courseId,
+      metadata: { testimonialId: id, direction },
+    });
+    return row.courseId;
+  });
+}
+
 export async function addCoursePageScreenshot(
   adminUserId: string,
   courseId: string,

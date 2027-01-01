@@ -84,6 +84,36 @@ export const courses = pgTable(
       .$type<{ question: string; answer: string }[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    // More of the sales page (explicit user request, 1 January 2027), all
+    // optional and written by the admin; an empty one isn't shown, and a
+    // course with none of them filled keeps the page exactly as before
+    // (lib/course-sales-page.ts hasExtendedSalesPage). Added columns only
+    // (migration 0100), nothing renamed or dropped.
+    // Shown as the page's main title; the course's title stays visible
+    // above it.
+    salesTitle: text("sales_title"),
+    salesHook: text("sales_hook"),
+    // The buy button's text, 30 characters at most; empty keeps the usual.
+    buyButtonLabel: text("buy_button_label"),
+    // « 20 minutes par jour », free text.
+    timeCommitment: text("time_commitment"),
+    painPoints: text("pain_points")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    beforeAfter: jsonb("before_after")
+      .$type<{ before: string; after: string }[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    timeline: jsonb("timeline")
+      .$type<{ moment: string; result: string }[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    includedItems: text("included_items")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    importantNote: text("important_note"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

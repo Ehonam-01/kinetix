@@ -10,6 +10,7 @@ import {
   getRatingSummaries,
   listCourseReviews,
 } from "@/services/lms/course-reviews";
+import { getCoursePageExtras } from "@/services/lms/course-page-extras";
 
 // Every page is generated on its first visit, then served statically and
 // refreshed at most every 10 minutes (ISR) — same window as the homepage
@@ -68,10 +69,13 @@ export default async function PublicCoursePage(
     permanentRedirect(`/formations/${course.slug}`);
   }
 
-  const [ratings, reviews, offer] = await Promise.all([
+  const [ratings, reviews, offer, extras] = await Promise.all([
     getRatingSummaries(db, [course.id]),
     listCourseReviews(db, course.id, 10),
     getTierPrices(db),
+    // Real testimonials entered by the admin; the page still shows without
+    // them if they can't be read.
+    getCoursePageExtras(db, course.id).catch(() => null),
   ]);
 
   return (
@@ -80,6 +84,13 @@ export default async function PublicCoursePage(
       shareUrl={`${getSiteEnv().SITE_URL}/formations/${course.slug ?? course.id}`}
       rating={ratings.get(course.id) ?? null}
       reviews={reviews}
+      testimonials={(extras?.testimonials ?? []).map((t) => ({
+        id: t.id,
+        firstName: t.firstName,
+        profile: t.profile,
+        quote: t.quote,
+        photoUrl: t.photoUrl,
+      }))}
       subscription={{
         premium: offer.premium,
         premiumRegular: offer.premiumRegular,

@@ -15,11 +15,15 @@ export function StickyBuyBar({
   label,
   price,
   note,
+  wrap = false,
 }: {
   href: string;
   label: string;
   price: string;
   note: string;
+  // The admin's own button text (30 characters at most): allowed onto two
+  // lines so it never runs past the screen on a narrow phone.
+  wrap?: boolean;
 }) {
   const [heroCtaVisible, setHeroCtaVisible] = useState(true);
 
@@ -53,6 +57,8 @@ export function StickyBuyBar({
           className={cn(
             buttonVariants({ size: "lg" }),
             "bg-brand-accent text-brand-accent-foreground hover:bg-brand-accent/90 h-11 flex-1",
+            wrap &&
+              "h-auto min-h-11 min-w-0 px-3 py-1.5 text-center text-sm leading-tight whitespace-normal",
           )}
         >
           {label}

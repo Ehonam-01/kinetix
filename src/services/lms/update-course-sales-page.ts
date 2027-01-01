@@ -42,6 +42,11 @@ export async function updateCourseSalesPage(
         learningOutcomes: page.learningOutcomes.length,
         targetAudience: page.targetAudience.length,
         faq: page.faq.length,
+        salesTitle: page.salesTitle !== null,
+        painPoints: page.painPoints.length,
+        beforeAfter: page.beforeAfter.length,
+        timeline: page.timeline.length,
+        includedItems: page.includedItems.length,
       },
     });
 

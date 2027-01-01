@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +11,7 @@ import {
   type CourseSalesPage,
 } from "@/lib/course-sales-page";
 import { updateCourseSalesPageAction } from "./actions";
+import { SalesListEditor } from "./sales-list-editor";
 
 const TEXTAREA =
   "border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full rounded-lg border bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:ring-3";
@@ -27,6 +27,25 @@ export function EditSalesPageForm({
   const [outcomes, setOutcomes] = useState(current.learningOutcomes.join("\n"));
   const [audience, setAudience] = useState(current.targetAudience.join("\n"));
   const [faq, setFaq] = useState(current.faq);
+  const [salesTitle, setSalesTitle] = useState(current.salesTitle ?? "");
+  const [salesHook, setSalesHook] = useState(current.salesHook ?? "");
+  const [buyButtonLabel, setBuyButtonLabel] = useState(
+    current.buyButtonLabel ?? "",
+  );
+  const [timeCommitment, setTimeCommitment] = useState(
+    current.timeCommitment ?? "",
+  );
+  const [painPoints, setPainPoints] = useState(
+    current.painPoints.map((text) => ({ text })),
+  );
+  const [beforeAfter, setBeforeAfter] = useState(current.beforeAfter);
+  const [timeline, setTimeline] = useState(current.timeline);
+  const [includedItems, setIncludedItems] = useState(
+    current.includedItems.map((text) => ({ text })),
+  );
+  const [importantNote, setImportantNote] = useState(
+    current.importantNote ?? "",
+  );
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -42,16 +61,6 @@ export function EditSalesPageForm({
     "Pour qui ?",
   );
 
-  function setFaqItem(
-    index: number,
-    key: "question" | "answer",
-    value: string,
-  ) {
-    setFaq((items) =>
-      items.map((item, i) => (i === index ? { ...item, [key]: value } : item)),
-    );
-  }
-
   function handleSave() {
     setError(null);
     setSaved(false);
@@ -61,6 +70,15 @@ export function EditSalesPageForm({
         learningOutcomes: splitLines(outcomes),
         targetAudience: splitLines(audience),
         faq,
+        salesTitle: salesTitle.trim() || null,
+        salesHook: salesHook.trim() || null,
+        buyButtonLabel: buyButtonLabel.trim() || null,
+        timeCommitment: timeCommitment.trim() || null,
+        painPoints: painPoints.map((row) => row.text),
+        beforeAfter,
+        timeline,
+        includedItems: includedItems.map((row) => row.text),
+        importantNote: importantNote.trim() || null,
       });
       if (result.error) setError(result.error);
       else setSaved(true);
@@ -68,7 +86,66 @@ export function EditSalesPageForm({
   }
 
   return (
-    <div className="max-w-2xl space-y-5">
+    <div className="max-w-2xl space-y-6">
+      <p className="text-muted-foreground text-xs">
+        Tous les champs sont facultatifs : un champ vide n&apos;apparaît pas sur
+        la page. Tant qu&apos;aucun des nouveaux champs (titre de vente,
+        accroche, bouton, temps, problèmes, avant / après, étapes, ce que tu
+        reçois, note, témoignages) n&apos;est rempli, la page garde
+        l&apos;affichage habituel.
+      </p>
+
+      <div className="space-y-2">
+        <Label htmlFor="sales-title">Titre de vente</Label>
+        <Input
+          id="sales-title"
+          value={salesTitle}
+          maxLength={SALES_PAGE_LIMITS.salesTitle}
+          onChange={(e) => setSalesTitle(e.target.value)}
+        />
+        <p className="text-muted-foreground text-xs">
+          Le grand titre de la page. Vide : le titre de la formation. Le nom de
+          la formation reste affiché au-dessus.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="sales-hook">Phrase d&apos;accroche</Label>
+        <textarea
+          id="sales-hook"
+          rows={2}
+          value={salesHook}
+          maxLength={SALES_PAGE_LIMITS.salesHook}
+          onChange={(e) => setSalesHook(e.target.value)}
+          className={TEXTAREA}
+        />
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="buy-button-label">Texte du bouton d&apos;achat</Label>
+          <Input
+            id="buy-button-label"
+            value={buyButtonLabel}
+            maxLength={SALES_PAGE_LIMITS.buyButtonLabel}
+            onChange={(e) => setBuyButtonLabel(e.target.value)}
+          />
+          <p className="text-muted-foreground text-xs">
+            {buyButtonLabel.trim().length}/{SALES_PAGE_LIMITS.buyButtonLabel}{" "}
+            caractères. Vide : le texte habituel.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="time-commitment">Temps demandé</Label>
+          <Input
+            id="time-commitment"
+            value={timeCommitment}
+            maxLength={SALES_PAGE_LIMITS.timeCommitment}
+            onChange={(e) => setTimeCommitment(e.target.value)}
+          />
+        </div>
+      </div>
+
       <div className="space-y-2">
         <Label htmlFor="preview-video">
           Vidéo d&apos;aperçu (lien YouTube)
@@ -85,6 +162,30 @@ export function EditSalesPageForm({
           convient.
         </p>
       </div>
+
+      <SalesListEditor
+        title="Problèmes"
+        hint="Une situation par ligne."
+        fields={[{ key: "text", label: "Problème" }]}
+        rows={painPoints}
+        onChange={setPainPoints}
+        max={SALES_PAGE_LIMITS.painPoints}
+        addLabel="Ajouter un problème"
+        rowLabel="problème"
+      />
+
+      <SalesListEditor
+        title="Avant / Après"
+        fields={[
+          { key: "before", label: "Avant" },
+          { key: "after", label: "Après" },
+        ]}
+        rows={beforeAfter}
+        onChange={setBeforeAfter}
+        max={SALES_PAGE_LIMITS.beforeAfter}
+        addLabel="Ajouter une paire"
+        rowLabel="paire"
+      />
 
       <div className="space-y-2">
         <Label htmlFor="learning-outcomes">
@@ -122,58 +223,57 @@ export function EditSalesPageForm({
         <LineProblems problems={audienceProblems} />
       </div>
 
-      <div className="space-y-3">
-        <p className="text-sm font-medium">
-          Questions fréquentes ({SALES_PAGE_LIMITS.faq} au plus)
-        </p>
-        {faq.map((item, index) => (
-          <div key={index} className="space-y-2 rounded-xl border p-3">
-            <div className="flex items-center gap-2">
-              <Input
-                aria-label={`Question ${index + 1}`}
-                value={item.question}
-                onChange={(e) => setFaqItem(index, "question", e.target.value)}
-                placeholder="Question"
-              />
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={`Retirer la question ${index + 1}`}
-                onClick={() =>
-                  setFaq((items) => items.filter((_, i) => i !== index))
-                }
-              >
-                <Trash2 />
-              </Button>
-            </div>
-            <textarea
-              aria-label={`Réponse ${index + 1}`}
-              rows={2}
-              value={item.answer}
-              onChange={(e) => setFaqItem(index, "answer", e.target.value)}
-              placeholder="Réponse"
-              className={TEXTAREA}
-            />
-          </div>
-        ))}
-        {faq.length < SALES_PAGE_LIMITS.faq && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() =>
-              setFaq((items) => [...items, { question: "", answer: "" }])
-            }
-          >
-            <Plus />
-            Ajouter une question
-          </Button>
-        )}
+      <SalesListEditor
+        title="Étapes dans le temps"
+        hint="Affichées avant le programme."
+        fields={[
+          { key: "moment", label: "Moment" },
+          { key: "result", label: "Résultat" },
+        ]}
+        rows={timeline}
+        onChange={setTimeline}
+        max={SALES_PAGE_LIMITS.timeline}
+        addLabel="Ajouter une étape"
+        rowLabel="étape"
+      />
+
+      <SalesListEditor
+        title="Ce que tu reçois"
+        hint="Affiché avec le prix et le bouton d'achat."
+        fields={[{ key: "text", label: "Élément" }]}
+        rows={includedItems}
+        onChange={setIncludedItems}
+        max={SALES_PAGE_LIMITS.includedItems}
+        addLabel="Ajouter un élément"
+        rowLabel="élément"
+      />
+
+      <SalesListEditor
+        title="Questions fréquentes"
+        hint="L'accès à vie, le paiement Mobile Money et la politique de remboursement sont déjà rappelés sur la page : inutile de les répéter ici."
+        fields={[
+          { key: "question", label: "Question" },
+          { key: "answer", label: "Réponse", multiline: true },
+        ]}
+        rows={faq}
+        onChange={setFaq}
+        max={SALES_PAGE_LIMITS.faq}
+        addLabel="Ajouter une question"
+        rowLabel="question"
+      />
+
+      <div className="space-y-2">
+        <Label htmlFor="important-note">Note importante</Label>
+        <textarea
+          id="important-note"
+          rows={4}
+          value={importantNote}
+          maxLength={SALES_PAGE_LIMITS.importantNote}
+          onChange={(e) => setImportantNote(e.target.value)}
+          className={TEXTAREA}
+        />
         <p className="text-muted-foreground text-xs">
-          L&apos;accès à vie, le paiement Mobile Money et la politique de
-          remboursement sont déjà rappelés sur la page : inutile de les répéter
-          ici.
+          Affichée après les questions fréquentes.
         </p>
       </div>
 

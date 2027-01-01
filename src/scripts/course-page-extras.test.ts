@@ -202,6 +202,69 @@ describe("course page extras (pglite, fake storage)", () => {
     ]);
   });
 
+  it("testimonials: edited in place, moved up and down, admins only", async () => {
+    const {
+      addCoursePageTestimonial,
+      getCoursePageExtras,
+      moveCoursePageTestimonial,
+      updateCoursePageTestimonial,
+    } = await import("@/services/lms/course-page-extras");
+    const courseId = await makeCourse();
+    for (const firstName of ["Ama", "Kofi", "Esi"]) {
+      await addCoursePageTestimonial(
+        admin,
+        courseId,
+        { firstName, profile: "", quote: `Le témoignage de ${firstName}.` },
+        null,
+      );
+    }
+    const names = async () =>
+      (await getCoursePageExtras(localDb, courseId)).testimonials.map(
+        (t: { firstName: string }) => t.firstName,
+      );
+    const [ama, kofi, esi] = (await getCoursePageExtras(localDb, courseId))
+      .testimonials;
+
+    await updateCoursePageTestimonial(admin, kofi.id, {
+      firstName: "Kofi",
+      profile: "Commerçant, Lomé",
+      quote: "Un texte corrigé par l'admin.",
+    });
+    const edited = (await getCoursePageExtras(localDb, courseId))
+      .testimonials[1];
+    expect(edited).toMatchObject({
+      firstName: "Kofi",
+      profile: "Commerçant, Lomé",
+      quote: "Un texte corrigé par l'admin.",
+    });
+
+    await moveCoursePageTestimonial(admin, esi.id, "up");
+    expect(await names()).toEqual(["Ama", "Esi", "Kofi"]);
+    await moveCoursePageTestimonial(admin, ama.id, "down");
+    expect(await names()).toEqual(["Esi", "Ama", "Kofi"]);
+    // Already first: nothing moves.
+    await moveCoursePageTestimonial(admin, esi.id, "up");
+    expect(await names()).toEqual(["Esi", "Ama", "Kofi"]);
+
+    await expect(
+      updateCoursePageTestimonial(member, ama.id, {
+        firstName: "Ama",
+        profile: "",
+        quote: "Texte modifié par un membre.",
+      }),
+    ).rejects.toThrow("administrateur");
+    await expect(
+      moveCoursePageTestimonial(member, ama.id, "up"),
+    ).rejects.toThrow("administrateur");
+    await expect(
+      updateCoursePageTestimonial(admin, ama.id, {
+        firstName: "Ama",
+        profile: "",
+        quote: "court",
+      }),
+    ).rejects.toThrow("trop court");
+  });
+
   it("refuses a non-admin and a non-image file", async () => {
     const { addCoursePageScreenshot, updateCoursePageVideo } =
       await import("@/services/lms/course-page-extras");

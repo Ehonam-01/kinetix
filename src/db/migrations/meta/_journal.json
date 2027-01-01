@@ -701,6 +701,13 @@
       "when": 1797685464813,
       "tag": "0099_course_page_extras",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798803518599,
+      "tag": "0100_course_sales_fields",
+      "breakpoints": true
     }
   ]
 }

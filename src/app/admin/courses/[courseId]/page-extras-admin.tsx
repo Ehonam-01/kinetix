@@ -1,7 +1,14 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { ImageIcon, Trash2, UserRound } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ImageIcon,
+  Pencil,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +18,8 @@ import {
   addCoursePageTestimonialAction,
   deleteCoursePageScreenshotAction,
   deleteCoursePageTestimonialAction,
+  moveCoursePageTestimonialAction,
+  updateCoursePageTestimonialAction,
   setCoursePageTrainerPhotoAction,
   updateCoursePageTrainerAction,
   updateCoursePageVideoAction,
@@ -316,68 +325,185 @@ function TrainerBlock({
   );
 }
 
-function TestimonialsBlock({
+// Also shown on its own for every other course (admin page, « Témoignages »
+// card: `embedded` drops the block's own frame and title).
+export function TestimonialsBlock({
   courseId,
   rows,
+  embedded = false,
 }: {
   courseId: string;
   rows: PageExtrasValues["testimonials"];
+  embedded?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const { pending, run, feedback } = useRunner();
+  const [editingId, setEditingId] = useState<string | null>(null);
   return (
-    <div className={BLOCK}>
-      <div>
-        <p className="font-medium">Témoignages</p>
-        <p className="text-muted-foreground text-xs">
-          Section « Ce qu&apos;en disent ceux qui ont suivi le programme. » :
-          visible dès qu&apos;il y en a un. Uniquement de vrais témoignages,
-          avec l&apos;accord de la personne.
-        </p>
-      </div>
+    <div className={embedded ? "space-y-3" : BLOCK}>
+      {!embedded && (
+        <div>
+          <p className="font-medium">Témoignages</p>
+          <p className="text-muted-foreground text-xs">
+            Section « Ce qu&apos;en disent ceux qui ont suivi le programme. » :
+            visible dès qu&apos;il y en a un. Uniquement de vrais témoignages,
+            avec l&apos;accord de la personne.
+          </p>
+        </div>
+      )}
       {rows.length > 0 && (
         <ul className="divide-y rounded-lg border">
-          {rows.map((t) => (
-            <li key={t.id} className="flex items-start gap-3 p-3 text-sm">
-              {t.photoUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage
-                <img
-                  src={t.photoUrl}
-                  alt=""
-                  className="size-9 shrink-0 rounded-full object-cover"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">
-                  {t.firstName}
-                  {t.profile && (
-                    <span className="text-muted-foreground font-normal">
-                      {" "}
-                      · {t.profile}
-                    </span>
-                  )}
-                </p>
-                <p className="text-muted-foreground line-clamp-2">{t.quote}</p>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={pending}
-                aria-label={`Supprimer le témoignage de ${t.firstName}`}
-                onClick={() => {
-                  if (!confirm(`Supprimer le témoignage de ${t.firstName} ?`))
-                    return;
-                  run(
-                    () => deleteCoursePageTestimonialAction(courseId, t.id),
-                    "Témoignage supprimé.",
-                  );
-                }}
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </li>
-          ))}
+          {rows.map((t, index) =>
+            editingId === t.id ? (
+              <li key={t.id} className="p-3">
+                <form
+                  className="space-y-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = new FormData(e.currentTarget);
+                    run(
+                      () =>
+                        updateCoursePageTestimonialAction(courseId, t.id, {
+                          firstName: String(form.get("firstName") ?? ""),
+                          profile: String(form.get("profile") ?? ""),
+                          quote: String(form.get("quote") ?? ""),
+                        }),
+                      "Témoignage modifié.",
+                      () => setEditingId(null),
+                    );
+                  }}
+                >
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Input
+                      name="firstName"
+                      aria-label="Prénom"
+                      defaultValue={t.firstName}
+                      required
+                    />
+                    <Input
+                      name="profile"
+                      aria-label="Ville ou métier"
+                      placeholder="Ville ou métier"
+                      defaultValue={t.profile ?? ""}
+                    />
+                  </div>
+                  <textarea
+                    name="quote"
+                    aria-label="Témoignage"
+                    rows={3}
+                    required
+                    defaultValue={t.quote}
+                    className={TEXTAREA}
+                  />
+                  <div className="flex gap-2">
+                    <Button type="submit" size="sm" disabled={pending}>
+                      {pending ? "..." : "Enregistrer"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setEditingId(null)}
+                    >
+                      Annuler
+                    </Button>
+                  </div>
+                </form>
+              </li>
+            ) : (
+              <li key={t.id} className="flex items-start gap-3 p-3 text-sm">
+                {t.photoUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage
+                  <img
+                    src={t.photoUrl}
+                    alt=""
+                    className="size-9 shrink-0 rounded-full object-cover"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">
+                    {t.firstName}
+                    {t.profile && (
+                      <span className="text-muted-foreground font-normal">
+                        {" "}
+                        · {t.profile}
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-muted-foreground line-clamp-2">
+                    {t.quote}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap justify-end">
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    disabled={pending || index === 0}
+                    aria-label={`Monter le témoignage de ${t.firstName}`}
+                    onClick={() =>
+                      run(
+                        () =>
+                          moveCoursePageTestimonialAction(courseId, t.id, "up"),
+                        "Ordre modifié.",
+                      )
+                    }
+                  >
+                    <ArrowUp className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    disabled={pending || index === rows.length - 1}
+                    aria-label={`Descendre le témoignage de ${t.firstName}`}
+                    onClick={() =>
+                      run(
+                        () =>
+                          moveCoursePageTestimonialAction(
+                            courseId,
+                            t.id,
+                            "down",
+                          ),
+                        "Ordre modifié.",
+                      )
+                    }
+                  >
+                    <ArrowDown className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    disabled={pending}
+                    aria-label={`Modifier le témoignage de ${t.firstName}`}
+                    onClick={() => setEditingId(t.id)}
+                  >
+                    <Pencil className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    disabled={pending}
+                    aria-label={`Supprimer le témoignage de ${t.firstName}`}
+                    onClick={() => {
+                      if (
+                        !confirm(`Supprimer le témoignage de ${t.firstName} ?`)
+                      )
+                        return;
+                      run(
+                        () => deleteCoursePageTestimonialAction(courseId, t.id),
+                        "Témoignage supprimé.",
+                      );
+                    }}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              </li>
+            ),
+          )}
         </ul>
       )}
       <form
@@ -405,7 +531,9 @@ function TestimonialsBlock({
             <Input id="testimonial-first-name" name="firstName" required />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="testimonial-profile">Profil (facultatif)</Label>
+            <Label htmlFor="testimonial-profile">
+              Ville ou métier (facultatif)
+            </Label>
             <Input
               id="testimonial-profile"
               name="profile"
